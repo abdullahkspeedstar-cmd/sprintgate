@@ -1,143 +1,264 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>SprintGate · Sprint timing with your phones</title>
+<title>SprintGate · Sprint timing with the phones you already have</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
-<meta name="description" content="Time sprints with two phones: one fires the start, the other's camera stops the clock at the finish line.">
+<meta name="theme-color" content="#0a0d12">
+<meta name="description" content="Camera-based sprint timing that runs in the browser. Gun starts, flying starts and split times with two or three phones.">
 <script>
 /* Old pairing links pointed at this page (…/#abcde). Send them to the timer. */
 (function(){var h=(location.hash||'').slice(1);if(/^[a-z0-9]{5}$/i.test(h))location.replace('start-timer.html#'+h)})();
 </script>
 <style>
-:root{--bg:#0b0f14;--card:#151b23;--card2:#1b2330;--ink:#f2f5f8;--mut:#8b97a6;--acc:#22d37a;--amb:#ffb020;--line:#2a333f;color-scheme:dark}
+:root{
+ --bg:#0a0d12;--s1:#10151c;--s2:#161d26;--ink:#eef2f6;--mut:#8a96a5;--dim:#5b6676;--rule:#222b36;
+ --acc:#22d37a;--acc2:#7cf0b4;--lane:rgba(238,242,246,.07);color-scheme:dark
+}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
 a{color:inherit}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.kicker{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
 
 /* header */
-header{position:sticky;top:0;z-index:10;background:rgba(11,15,20,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none;letter-spacing:-.01em}
-.brand i{width:12px;height:26px;border-radius:3px;background:var(--acc);display:block;transform:skewX(-14deg)}
-nav{margin-left:auto;display:flex;gap:4px}
-nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:10px 12px;border-radius:10px;min-height:44px;display:flex;align-items:center}
-nav a:hover{color:var(--ink);background:var(--card)}
-nav a.cta{background:var(--acc);color:#04140b;font-weight:700}
-nav a.cta:hover{background:#3be38d}
-@media (max-width:620px){nav a.hide-sm{display:none}}
+header{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.82);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none}
+.mark{width:28px;height:28px;display:block}
+nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:0 12px;height:44px;display:flex;align-items:center;border-radius:10px}
+nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--acc);color:#04140b;border:1px solid var(--acc);transition:background .15s,border-color .15s}
+.btn:hover{background:var(--acc2);border-color:var(--acc2)}
+nav a.btn{color:#04140b;margin-left:8px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--mut);background:transparent}
+.btn.sm{height:40px;padding:0 14px;font-size:15px}
+.btn svg{width:16px;height:16px}
+@media (max-width:760px){nav a.opt{display:none}}
 
 /* hero */
-.hero{padding:64px 0 40px}
-.eyebrow{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
-h1{font-size:clamp(36px,7vw,64px);line-height:1.02;letter-spacing:-.025em;margin:0 0 16px;max-width:14ch}
-.lead{font-size:clamp(17px,2.2vw,20px);color:var(--mut);max-width:52ch;margin:0 0 28px}
-.btns{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:14px;font-weight:700;text-decoration:none;background:var(--acc);color:#04140b}
-.btn:hover{background:#3be38d}
-.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.alt:hover{background:var(--card)}
+.hero{position:relative;padding:88px 0 72px;border-bottom:1px solid var(--rule);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 63px,var(--lane) 63px 64px);mask-image:linear-gradient(90deg,transparent,#000 40%,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%,#000);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.035em;margin:0 0 22px;font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{font-size:clamp(17px,1.9vw,20px);color:var(--mut);max-width:46ch;margin:0 0 32px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin:36px 0 0;padding:0;list-style:none;color:var(--mut);font-size:14px}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
 
-/* timer cards */
-section{padding:28px 0}
-h2{font-size:clamp(24px,3.6vw,32px);letter-spacing:-.015em;margin:0 0 6px}
-.sec-sub{color:var(--mut);margin:0 0 22px;max-width:60ch}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column}
-.card h3{font-size:22px;margin:0 0 6px}
-.card p{color:var(--mut);margin:0 0 16px}
-.card ul{margin:0 0 20px;padding-left:20px;color:var(--ink)}
-.card li{margin:4px 0}
-.card .btn{margin-top:auto}
-.tag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:14px;background:rgba(34,211,122,.14);color:var(--acc)}
-.tag.soon{background:rgba(255,176,32,.14);color:var(--amb)}
-.card.soon{border-style:dashed;background:transparent}
+/* hero board: an example result readout */
+.board{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--rule);border-radius:20px;padding:22px 22px 18px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+.board .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.live{display:flex;align-items:center;gap:6px;color:var(--acc)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(34,211,122,.18)}
+.big{font:800 clamp(56px,8vw,88px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em;margin:18px 0 4px;font-variant-numeric:tabular-nums}
+.big small{font-size:.32em;color:var(--mut);letter-spacing:0;margin-left:6px}
+.board .unit{color:var(--mut);font-size:14px;margin:0 0 16px}
+.rows{border-top:1px solid var(--rule)}
+.rows div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.rows span{color:var(--mut)}
+.rows b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-weight:600}
+@media (max-width:880px){.hero{padding:56px 0}.hero .wrap{grid-template-columns:1fr;gap:40px}}
+
+/* sections */
+section{padding:88px 0;border-bottom:1px solid var(--rule)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+h2{font-size:clamp(28px,3.8vw,44px);line-height:1.05;letter-spacing:-.025em;margin:0;max-width:18ch}
+.head p{color:var(--mut);margin:0;max-width:42ch}
+@media (max-width:640px){section{padding:64px 0}}
+
+/* lanes: one row per timer */
+.lanes{border-top:1px solid var(--rule)}
+.lane{display:grid;grid-template-columns:72px minmax(0,1.1fr) minmax(0,1fr) auto;gap:28px;align-items:center;padding:32px 0;border-bottom:1px solid var(--rule)}
+.no{font:800 40px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--dim);letter-spacing:-.04em;transition:color .15s}
+.lane h3{font-size:24px;letter-spacing:-.015em;margin:0 0 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;border-radius:6px;background:var(--s2);color:var(--mut);border:1px solid var(--rule)}
+.lane p{color:var(--mut);margin:0 0 12px;max-width:48ch}
+.lane ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.lane li{display:flex;gap:8px;align-items:center}
+.lane li::before{content:"";width:10px;height:2px;background:var(--acc)}
+.track{width:100%;height:auto;display:block}
+.lane:hover .no{color:var(--acc)}
+@media (max-width:980px){.lane{grid-template-columns:56px 1fr;gap:16px 20px}.lane .track,.lane .go{grid-column:2}.lane .go{justify-self:start}.no{font-size:30px}}
 
 /* steps */
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s;padding:0;margin:0;list-style:none}
-.steps li{background:var(--card);border-radius:16px;padding:20px;counter-increment:s}
-.steps li::before{content:counter(s);display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--card2);color:var(--acc);font-weight:800;margin-bottom:12px}
-.steps b{display:block;margin-bottom:4px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+.steps li{padding:26px 24px 28px;background:var(--s1);border-right:1px solid var(--rule)}
+.steps li:last-child{border-right:0}
+.steps .n{font:700 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--acc);letter-spacing:.1em}
+.steps b{display:block;font-size:18px;margin:14px 0 6px}
 .steps span{color:var(--mut);font-size:15px}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}.steps li:nth-child(2){border-right:0}.steps li:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}.steps li{border-right:0;border-bottom:1px solid var(--rule)}.steps li:last-child{border-bottom:0}}
 
-footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;color:var(--mut);font-size:14px}
+/* how timing works */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--s1);border:1px solid var(--rule);border-radius:18px;padding:26px}
+.panel h3{font-size:19px;margin:0 0 8px}
+.panel p{color:var(--mut);margin:0}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+
+/* faq */
+.faq{border-top:1px solid var(--rule)}
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-weight:700;font-size:18px;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 26px/1 ui-monospace,monospace;color:var(--mut);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--mut);margin:-6px 0 22px;max-width:70ch}
+
+footer{padding:40px 0 56px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer nav{margin-left:0}
+footer nav a{font-size:14px;height:36px;padding:0 10px}
 </style></head><body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gun" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#161d26" stroke="currentColor" stroke-width="1.6"/><path d="M9 10v4h2l3 2.5v-9L11 10z" fill="currentColor"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#161d26" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+ </defs>
+</svg>
+
 <header><div class="wrap">
- <a class="brand" href="./"><i aria-hidden="true"></i>SprintGate</a>
+ <a class="brand" href="./" aria-label="SprintGate home">
+  <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>
+  SprintGate
+ </a>
  <nav aria-label="Main">
-  <a href="#timers" class="hide-sm">Timers</a>
-  <a href="#how" class="hide-sm">How it works</a>
-  <a href="speed-gates.html" class="hide-sm">Speed gates</a>
-  <a href="gated-sprint.html" class="hide-sm">Gated sprint</a>
-  <a href="start-timer.html" class="cta">Start timer</a>
+  <a href="#timers" class="opt">Timers</a>
+  <a href="#setup" class="opt">Setup</a>
+  <a href="#faq" class="opt">FAQ</a>
+  <a class="btn sm" href="#timers">Open a timer</a>
  </nav>
 </div></header>
 
-<main class="wrap">
- <div class="hero">
-  <p class="eyebrow">Sprint timing</p>
-  <h1>Time every sprint with the phones you already have.</h1>
-  <p class="lead">Start timer: one phone fires the gun, the other’s camera stops the clock at the finish. Speed gates: two cameras time the run between two lines and give you the speed. Start gated sprint: three phones give you two splits and the total.</p>
-  <div class="btns">
-   <a class="btn" href="start-timer.html">Start timer</a>
-   <a class="btn alt" href="speed-gates.html">Speed gates</a>
+<main>
+ <div class="hero"><div class="wrap">
+  <div>
+   <p class="kicker">Camera sprint timing</p>
+   <h1>Timing gates in your <em>pocket.</em></h1>
+   <p class="lead">Turn two or three phones into a sprint timing system. A phone fires the start, phone cameras watch the lines, and the times land on every screen.</p>
+   <div class="cta">
+    <a class="btn" href="#timers">Choose a timer <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <a class="btn ghost" href="#setup">How setup works</a>
+   </div>
+   <ul class="facts">
+    <li>Runs in the browser</li><li>No app, no account</li><li>Photo of every crossing</li>
+   </ul>
   </div>
- </div>
-
- <section id="timers" aria-labelledby="tH">
-  <h2 id="tH">Timers</h2>
-  <p class="sec-sub">Pick how you want to time the run.</p>
-  <div class="grid">
-   <article class="card">
-    <span class="tag">Ready</span>
-    <h3>Start timer</h3>
-    <p>Two phones. The start phone calls the commands and fires GO, the finish phone’s camera stops the clock.</p>
-    <ul>
-     <li>“On your marks · Set · GO” with random waits</li>
-     <li>Camera finish line, vertical or horizontal</li>
-     <li>Finish photo of the crossing frame</li>
-    </ul>
-    <a class="btn" href="start-timer.html">Start timer</a>
-   </article>
-   <article class="card">
-    <span class="tag">New</span>
-    <h3>Speed gates</h3>
-    <p>Two camera gates. Crossing gate 1 starts the clock, crossing gate 2 stops it, and you get the speed between them.</p>
-    <ul>
-     <li>Flying starts: no gun, the runner starts the clock</li>
-     <li>Enter the distance between the gates</li>
-     <li>Speed in m/s, km/h or mph</li>
-    </ul>
-    <a class="btn" href="speed-gates.html">Speed gates</a>
-   </article>
-   <article class="card">
-    <span class="tag">New</span>
-    <h3>Start gated sprint</h3>
-    <p>Three phones. The start phone fires GO, gate 2 stops split 1 and starts split 2, gate 3 stops the clock.</p>
-    <ul>
-     <li>“On your marks · Set · GO” like the Start timer</li>
-     <li>Split 1, split 2 and total on every phone</li>
-     <li>Speed for each split in m/s, km/h or mph</li>
-    </ul>
-    <a class="btn" href="gated-sprint.html">Start gated sprint</a>
-   </article>
+  <div class="board" role="img" aria-label="Example result: 30 metre gated sprint, total 4.21 seconds, split 1 2.37 seconds, split 2 1.84 seconds">
+   <div class="top"><span>Gated sprint · 30 m</span><span class="live"><i></i>Example</span></div>
+   <div class="big">4.21<small>s</small></div>
+   <p class="unit">Total, start to gate 3</p>
+   <div class="rows">
+    <div><span>Split 1 · 0–10 m</span><b>2.37 s</b></div>
+    <div><span>Split 2 · 10–30 m</span><b>1.84 s</b></div>
+    <div><span>Speed · split 2</span><b>39.1 km/h</b></div>
+   </div>
   </div>
- </section>
+ </div></div>
 
- <section id="how" aria-labelledby="hH">
-  <h2 id="hH">How the Start timer works</h2>
-  <p class="sec-sub">Open this site on two phones. No app to install.</p>
+ <section id="timers" aria-labelledby="tH"><div class="wrap">
+  <div class="head">
+   <div><p class="kicker">Timers</p><h2 id="tH">Three ways to time a run</h2></div>
+   <p>Each timer opens on its own page. Open the same timer on every phone you’re using, then pick a role on each.</p>
+  </div>
+  <div class="lanes">
+
+   <article class="lane">
+    <div class="no" aria-hidden="true">01</div>
+    <div>
+     <h3>Start timer <span class="pill">2 phones</span></h3>
+     <p>The start phone calls the commands and fires the gun. The finish phone’s camera stops the clock.</p>
+     <ul><li>On your marks · Set · GO</li><li>Random holds</li><li>Finish photo</li></ul>
+    </div>
+    <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone at the start line, camera phone at the finish">
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#22d37a" stroke-width="2"/>
+     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#22d37a"/>
+     <text x="24" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">START</text><text x="296" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">FINISH</text>
+    </svg>
+    <a class="btn go" href="start-timer.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </article>
+
+   <article class="lane">
+    <div class="no" aria-hidden="true">02</div>
+    <div>
+     <h3>Speed gates <span class="pill">2 phones</span></h3>
+     <p>Flying start. Crossing the first camera starts the clock, crossing the second stops it, and you get the speed.</p>
+     <ul><li>Runner starts the clock</li><li>m/s · km/h · mph</li><li>Photo at both gates</li></ul>
+    </div>
+    <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Run-up, then camera gate 1 and camera gate 2">
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M8 36H90" stroke="#5b6676" stroke-width="2" stroke-dasharray="2 5"/><path d="M84 32l6 4-6 4" fill="none" stroke="#5b6676" stroke-width="2"/>
+     <path d="M110 36H286" stroke="#22d37a" stroke-width="2"/>
+     <line x1="110" y1="22" x2="110" y2="50" stroke="#22d37a" stroke-width="2"/><line x1="286" y1="22" x2="286" y2="50" stroke="#22d37a" stroke-width="2"/>
+     <use href="#i-cam" x="98" y="0" width="24" height="24" color="#22d37a"/><use href="#i-cam" x="274" y="0" width="24" height="24" color="#22d37a"/>
+     <text x="40" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">RUN-UP</text><text x="110" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 1</text><text x="286" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 2</text>
+    </svg>
+    <a class="btn go" href="speed-gates.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </article>
+
+   <article class="lane">
+    <div class="no" aria-hidden="true">03</div>
+    <div>
+     <h3>Start gated sprint <span class="pill">3 phones</span></h3>
+     <p>Gun start with a split. Gate 2 stops the first split and starts the second, gate 3 stops the clock.</p>
+     <ul><li>Split 1 · split 2 · total</li><li>Speed per split</li><li>Results on every phone</li></ul>
+    </div>
+    <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone, camera gate 2 in the middle, camera gate 3 at the finish">
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/><line x1="140" y1="22" x2="140" y2="50" stroke="#22d37a" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#22d37a" stroke-width="2"/>
+     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="128" y="0" width="24" height="24" color="#22d37a"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#22d37a"/>
+     <text x="24" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">START</text><text x="140" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 2</text><text x="296" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 3</text>
+    </svg>
+    <a class="btn go" href="gated-sprint.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </article>
+
+  </div>
+ </div></section>
+
+ <section id="setup" aria-labelledby="sH"><div class="wrap">
+  <div class="head">
+   <div><p class="kicker">Setup</p><h2 id="sH">From pocket to track in a minute</h2></div>
+   <p>The same four steps for every timer. Each phone needs mobile data or Wi-Fi.</p>
+  </div>
   <ol class="steps">
-   <li><b>Pick a phone for each end</b><span>Tap Start phone at the start line and Finish phone at the finish line.</span></li>
-   <li><b>Pair them</b><span>Point the finish phone at the QR code on the start phone. The clocks sync on their own.</span></li>
-   <li><b>Set the finish line</b><span>Slide the line onto the finish on the track. It turns green when something crosses.</span></li>
-   <li><b>Fire</b><span>The start phone calls the commands and fires GO. The time appears on both phones.</span></li>
+   <li><span class="n">01</span><b>Open the timer</b><span>Open the same timer page on each phone and tap the role it plays: start phone or a gate.</span></li>
+   <li><span class="n">02</span><b>Pair by QR code</b><span>Point each camera phone at the QR code on the first phone. The clocks sync on their own.</span></li>
+   <li><span class="n">03</span><b>Place the lines</b><span>Stand each camera phone side-on to the track and slide its line onto the mark. It turns green when something crosses.</span></li>
+   <li><span class="n">04</span><b>Run</b><span>Fire the start or just run through. Times, speeds and crossing photos show up on the phones.</span></li>
   </ol>
- </section>
+ </div></section>
+
+ <section aria-labelledby="hH"><div class="wrap">
+  <div class="head"><div><p class="kicker">Under the hood</p><h2 id="hH">How the timing works</h2></div></div>
+  <div class="two">
+   <div class="panel"><h3>Camera lines, not a stopwatch thumb</h3><p>Each camera phone watches a thin band around its line. When a runner’s front edge crosses, the crossing time is worked out between the camera frames on either side of the line, and that frame is saved as a photo.</p></div>
+   <div class="panel"><h3>One clock across every phone</h3><p>When the phones pair, they measure the offset between their clocks over the link. Every crossing time is moved onto the same clock before splits are worked out, so network delay stays out of the time.</p></div>
+  </div>
+ </div></section>
+
+ <section id="faq" aria-labelledby="fH"><div class="wrap">
+  <div class="head"><div><p class="kicker">FAQ</p><h2 id="fH">Questions</h2></div></div>
+  <div class="faq">
+   <details><summary>Which phones and browsers work?</summary><p>Recent iPhones and Android phones with Safari or Chrome. Camera phones work best at 60 fps, which you can pick on the gate screen.</p></details>
+   <details><summary>Do the phones need internet?</summary><p>Yes. The phones talk to each other through an internet relay, so each one needs mobile data or Wi-Fi. They don’t need to be on the same network.</p></details>
+   <details><summary>Where should I put the camera phones?</summary><p>Side-on to the track, level with the line, a few metres back so the runner fills a good part of the picture. Lean the phone on something steady so the line doesn’t move.</p></details>
+   <details><summary>Can I check a close finish?</summary><p>Every timed crossing saves the camera frame at the line. The start phone also gets a frame-by-frame playback of the crossing, at real speed or quarter speed.</p></details>
+  </div>
+ </div></section>
 </main>
 
-<footer><div class="wrap">SprintGate · rough draft</div></footer>
+<footer><div class="wrap">
+ <span>SprintGate · draft</span>
+ <nav aria-label="Timers"><a href="start-timer.html">Start timer</a><a href="speed-gates.html">Speed gates</a><a href="gated-sprint.html">Start gated sprint</a></nav>
+</div></footer>
 </body></html>

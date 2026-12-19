@@ -111,6 +111,9 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
    <p class="mut">Drag the two red dots onto the finish line on the track. The line turns green while something crosses it.</p>
    <div class="bar"><i id="mI"></i><b id="mB"></b></div>
    <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
+   <label class="chk"><input type="checkbox" id="dbgOn"> Show detector numbers</label>
+   <p class="mut hide" id="dbg" style="font:13px/1.4 ui-monospace,Menlo,Consolas,monospace"></p>
+   <label class="chk"><input type="checkbox" id="nmOn"> Save frames around near misses (score over half the trigger level)</label>
   </div>
  </div>
  <div class="card">
@@ -370,12 +373,12 @@ function onFinishMsg(m){
  else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
  else if(m.k==='go'){
   if((fstate==='armed'||fstate==='set')&&isFinite(+m.ta)){
-   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+Math.max(1000,d/12*1000);hit=0;fstate='run';fUI();
+   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+Math.max(500,d/12*1000);hit=0;clear=false;fstate='run';fUI();
   }
  }
  else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
 }
-$('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;fstate='test';fUI()};
+$('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;clear=false;fstate='test';fUI()};
 function crossed(tf,shot){
  const T=(tf-tEmit)/1000,test=fstate==='test',d=+$('dist').value||0;
  $('fTime').textContent=T.toFixed(2);const li=addRes('fRes',T,test?null:d,test);
@@ -489,18 +492,21 @@ $('sens').oninput=()=>{$('mB').style.left=($('sens').value*2)+'%'};$('sens').oni
 const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{willReadFrequently:true});
 const qc=document.createElement('canvas'),qx=qc.getContext('2d',{willReadFrequently:true});
 function loop(){
- if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';frame(c?meta.captureTime:now);loop()});
+ if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';if(meta&&meta.presentedFrames){if(lastPF&&meta.presentedFrames-lastPF>1)dropped+=meta.presentedFrames-lastPF-1;lastPF=meta.presentedFrames}frame(c?meta.captureTime:now);loop()});
  else requestAnimationFrame(n=>{frame(n);loop()});
 }
 /* The finish line is watched through a band of thin lines parallel to it, R px each side (at 320 px wide), not just the line itself.
-   Row o (o = -R..R, o = 0 is the finish line) is "on" when its longest covered stretch along the line is over the trigger level.
-   The gate (|o| <= W, as before) stops the clock. The band does two more things for fast runners:
+   Row o (o = -R..R, o = 0 is the finish line) is "on" when its coverage score is over the trigger level.
+   The gate (|o| <= W, 5 px wide) stops the clock. The band does two more things for fast runners:
    - it sees the runner's front edge on the approach, so the crossing time is interpolated between the last frame before the line
      and the first frame at or past it, instead of being rounded to the frame where the gate happened to light up;
    - if a runner jumps the gate between two frames (seen before the line, then past it), the clock still stops.
-   The photo is whichever of those two frames is closer to the crossing moment. */
-const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250;
+   The photo is whichever of those two frames is closer to the crossing moment.
+   Hysteresis: after arming, the gate must first drop under half the trigger level ("clear") before it can stop the clock.
+   Only the band's bounding box is read back from the 320 px copy of the frame. */
+const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250,WIN=36,FREEZE_MS=3000,NM=15;
 let prevL=null,appr=null,shots=[null,null],shotT=[0,0],shotI=0;
+let dbgT=0,clear=true,dropped=0,lastPF=0,litSince=0,peak=[],nmRing=[],nmIdx=0,nmEv=null,nmLast=0;
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
  const prev=lastT;lastT=t;
@@ -516,21 +522,29 @@ function frame(t){
  px.drawImage(vid,0,0,pw,ph);
  const timing=fstate==='run'||fstate==='test';
  if(timing)keepShot(t);
- const L=sampleBand(px.getImageData(0,0,pw,ph).data,pw,ph);
+ const sens=+$('sens').value,L=sampleBand(pw,ph);
  if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;return}
  const C=changed(L,bg,prevL);prevL=L;
- const rowOn=new Uint8Array(ROWS);
- for(let r=0;r<ROWS;r++)rowOn[r]=cover(C,Math.max(0,r-1),Math.min(ROWS-1,r+1))>=+$('sens').value;
- motion=cover(C,R-W,R+W);const gate=motion>=+$('sens').value;
+ const rowOn=new Uint8Array(ROWS);let any=false;
+ for(let r=0;r<ROWS;r++)if(rowOn[r]=cover(C,r,r)>=sens)any=true;
+ motion=cover(C,R-W,R+W);const gate=motion>=sens;any=any||gate;
+ if(motion<sens/2)clear=true;
  $('ln').setAttribute('stroke',gate?'#22d37a':'#ff4d3d');
- for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
- /* rows lit before (-) and past (+) the line, gate rows excluded */
+ /* background: frozen while anything in the band is lit (a crossing is in progress); if something stays lit for over 3 s,
+    rows that are not lit start updating again so a parked bag or a new shadow is eventually absorbed */
+ if(!any)litSince=0;else if(!litSince)litSince=t;
+ if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
+ peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();
+ nearMiss(t,sens);
+ /* nearest lit rows before (-) and past (+) the line, gate rows excluded; only a solid blob (3+ lit rows in a row) counts,
+    so a stray noisy row on each side cannot fake a runner jumping the gate */
  let neg=null,pos=null;
- for(let r=R-W-1;r>=0;r--)if(rowOn[r]){neg=r-R;break}
- for(let r=R+W+1;r<ROWS;r++)if(rowOn[r]){pos=r-R;break}
+ const lit=r=>r<0||r>=ROWS||rowOn[r]===1; /* beyond the band edge counts as lit: a blob leaving the band is cut off there */
+ for(let r=R-W-1;r>=0;r--)if(rowOn[r]&&lit(r-1)&&lit(r-2)){neg=r-R;break}
+ for(let r=R+W+1;r<ROWS;r++)if(rowOn[r]&&lit(r+1)&&lit(r+2)){pos=r-R;break}
  if(appr&&t-appr.t>APPR_MS)appr=null;
  const jump=appr&&(appr.s<0?pos!==null:neg!==null);
- if(timing&&t>lockUntil&&(gate||jump)){
+ if(timing&&t>lockUntil&&clear&&(gate||jump)){
   let tc=t-(t-(prev||t))/2,useOld=false;
   if(appr){
    /* front edge in "u" = distance past the line along the direction of travel: before -> u<0 (appr.u), now -> the far end of the blob at the line */
@@ -539,7 +553,7 @@ function frame(t){
    for(let r=start;r>=0&&r<ROWS;r+=step){if(rowOn[r]||Math.abs(r-R)<=W&&gate){c=u(r-R);gapN=0}else if(++gapN>GAP)break}
    if(c!==null&&c>appr.u){const f=Math.min(1,Math.max(0,-appr.u/(c-appr.u)));tc=appr.t+f*(t-appr.t);useOld=f<.5&&appr.t===prev}
   }
-  appr=null;
+  appr=null;clear=false;if(nmEv)nmEv.trig=true;
   const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
  }
  /* approaching: something lit on one side only, not yet on the line */
@@ -558,11 +572,16 @@ function takeShot(t){
  if(i<0||!shots[i])return snap();
  const c=shots[i];shots[i]=null;shotT[i]=0;return c;
 }
-function sampleBand(data,pw,ph){
+/* luminance along the band; reads back only the band's bounding box */
+function sampleBand(pw,ph){
  const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
+ const xs=[ax+nx*R,ax-nx*R,bx+nx*R,bx-nx*R],ys=[ay+ny*R,ay-ny*R,by+ny*R,by-ny*R];
+ const x0=Math.max(0,Math.floor(Math.min(...xs))-1),y0=Math.max(0,Math.floor(Math.min(...ys))-1);
+ const x1=Math.min(pw-1,Math.ceil(Math.max(...xs))+1),y1=Math.min(ph-1,Math.ceil(Math.max(...ys))+1);
+ const rw=Math.max(1,x1-x0+1),rh=Math.max(1,y1-y0+1),data=px.getImageData(x0,y0,rw,rh).data;
  const L=new Float32Array(ROWS*N);let k=0;
  for(let o=-R;o<=R;o++)for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f+nx*o,y=ay+(by-ay)*f+ny*o;
-  const xi=Math.min(pw-1,Math.max(0,Math.round(x))),yi=Math.min(ph-1,Math.max(0,Math.round(y))),j=(yi*pw+xi)*4;
+  const xi=Math.min(x1,Math.max(x0,Math.round(x)))-x0,yi=Math.min(y1,Math.max(y0,Math.round(y)))-y0,j=(yi*rw+xi)*4;
   L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}
  return L;
 }
@@ -576,16 +595,60 @@ function changed(L,bg,pl){
  for(let q=0;q<L.length;q++)C[q]=Math.abs(d[q]-med)>20||Math.abs(d[q])>50||(pl&&Math.abs(L[q]-pl[q])>28)?1:0;
  return C;
 }
-/* rows r0..r1 together: a point along the line is covered if any of those rows changed there.
-   Score = longest covered stretch (short gaps allowed), in % of the line. */
+/* rows r0..r1 together: a point along the line is covered if any of those rows changed there (so a 1-frame blur smear counts).
+   Score, in % of the line = the larger of
+   - the longest covered stretch (short gaps allowed): a near runner covering a lot of the line;
+   - the covered points inside the best window of 30% of the line: a far or low-contrast runner whose cover is broken up.
+   Empty sky or floor elsewhere on the line never dilutes either. */
 function cover(C,r0,r1){
- let best=0,run=0,gap=0;
+ let best=0,run=0,gap=0,win=0,bestW=0;const cv=new Uint8Array(N);
  for(let i=0;i<N;i++){
-  let c=false;for(let r=r0;r<=r1&&!c;r++)c=C[r*N+i]===1;
+  let c=false;for(let r=r0;r<=r1&&!c;r++)c=C[r*N+i]===1;cv[i]=c?1:0;
   if(c){run+=1+gap;gap=0;if(run>best)best=run}else if(run&&gap<GAP)gap++;else{run=0;gap=0}
  }
- return best/N*100;
+ /* window count: only points with a covered neighbour, so scattered single-pixel noise does not add up */
+ for(let i=0;i<N;i++){const p=cv[i]&&(i>0&&cv[i-1]||i<N-1&&cv[i+1])?1:0;cv[i]|=p<<1;
+  win+=p;if(i>=WIN)win-=cv[i-WIN]>>1;if(win>bestW)bestW=win}
+ return Math.max(best,bestW)/N*100;
 }
+/* near misses: the gate score went over half the trigger level but never reached it. With the option on, the last 2x15+1
+   frames (320 px copies) are kept, and a contact sheet of the 15 frames either side of the peak is added to the results. */
+function nearMiss(t,sens){
+ if(!$('nmOn').checked){nmEv=null;return}
+ let c=nmRing[nmIdx];if(!c||c.width!==pc.width||c.height!==pc.height){c=document.createElement('canvas');c.width=pc.width;c.height=pc.height;nmRing[nmIdx]=c}
+ c.getContext('2d').drawImage(pc,0,0);c.t=t;c.sc=motion;nmIdx=(nmIdx+1)%(2*NM+1);
+ if(!nmEv&&motion>=sens/2)nmEv={peak:0,left:NM,trig:false};
+ if(!nmEv)return;
+ if(motion>=sens)nmEv.trig=true;
+ if(motion>nmEv.peak){nmEv.peak=motion;nmEv.left=NM}else if(--nmEv.left<=0){
+  const e=nmEv;nmEv=null;
+  if(!e.trig&&t-nmLast>2000){nmLast=t;saveSheet(e.peak,sens)}
+ }
+}
+function saveSheet(pk,sens){
+ const fr=[];for(let i=0;i<2*NM+1;i++){const c=nmRing[(nmIdx+i)%(2*NM+1)];if(c&&c.t)fr.push(c)}
+ if(!fr.length)return;
+ const w=fr[0].width,h=fr[0].height,cols=6,rows=Math.ceil(fr.length/cols),sh=document.createElement('canvas');sh.width=w*cols;sh.height=h*rows+28;
+ const x=sh.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,sh.width,sh.height);
+ x.fillStyle='#fff';x.font='600 16px system-ui,sans-serif';x.textBaseline='top';
+ x.fillText('Near miss · peak '+pk.toFixed(1)+' · trigger '+sens+' · '+Math.round(1000/frameMs)+' fps · '+new Date().toLocaleString(),8,6);
+ const tp=fr.reduce((a,c)=>c.sc>a.sc?c:a).t;
+ fr.forEach((c,i)=>{const ox=(i%cols)*w,oy=28+(i/cols|0)*h;x.drawImage(c,ox,oy);
+  x.strokeStyle=c.t===tp?'#ffb020':'#22d37a';x.lineWidth=c.t===tp?3:1;x.beginPath();x.moveTo(ox+A.x*w,oy+A.y*h);x.lineTo(ox+B.x*w,oy+B.y*h);x.stroke();
+  if(c.t===tp)x.strokeRect(ox+1.5,oy+1.5,w-3,h-3);
+  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(ox,oy,w,18);x.fillStyle='#fff';x.font='12px ui-monospace,Menlo,monospace';
+  x.fillText(((c.t-tp)>=0?'+':'')+Math.round(c.t-tp)+' ms  score '+c.sc.toFixed(1),ox+4,oy+3)});
+ const li=document.createElement('li');li.append('Near miss ');const s=document.createElement('small');s.textContent='peak '+pk.toFixed(1)+' of '+sens;li.append(s);$('fRes').prepend(li);
+ sh.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b),name='sprintgate-nearmiss-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';
+  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open near-miss frames');
+  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.append(btn)},'image/jpeg',.85);
+}
+function dbgText(){
+ const sens=+$('sens').value,pk=peak.reduce((a,p)=>Math.max(a,p[1]),0);
+ $('dbg').textContent='score '+motion.toFixed(1)+'  peak(1 s) '+pk.toFixed(1)+'\ntrigger '+sens+'  reset below '+(sens/2).toFixed(1)+(clear?'':'  (waiting for line to clear)')+'\n'+Math.round(1000/frameMs)+' fps  '+dropped+' frames dropped';
+}
+['dbgOn','nmOn'].forEach(k=>{const e=$(k),v=store(k);if(v!=null)e.checked=v==='1';e.addEventListener('change',()=>{store(k,e.checked?'1':'0');$('dbg').classList.toggle('hide',!$('dbgOn').checked)})});
+$('dbg').classList.toggle('hide',!$('dbgOn').checked);$('dbg').style.whiteSpace='pre-line';
 
 /* clocks on screen + timeouts */
 (function tick(){
@@ -595,7 +658,7 @@ function cover(C,r0,r1){
  if(role==='finish'&&(fstate==='run'||fstate==='test'))$('fTime').textContent=Math.max(0,(now-tEmit)/1000).toFixed(2);
  if(role==='finish'&&fstate==='run'&&now-tEmit>90000){arm();setT('fState','Timed out. Armed again.','warn')}
  if(role==='finish'&&fstate==='test'&&now-tEmit>15000)arm();
- if(role==='finish'){$('mI').style.width=Math.min(100,motion*2)+'%';if(stream&&now-fpsInfoT>1000){fpsInfoT=now;fpsInfo()}}
+ if(role==='finish'){$('mI').style.width=Math.min(100,motion*2)+'%';if($('dbgOn').checked&&now-(dbgT||0)>200){dbgT=now;dbgText()}if(stream&&now-fpsInfoT>1000){fpsInfoT=now;fpsInfo()}}
  requestAnimationFrame(tick);
 })();
 

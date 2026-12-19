@@ -113,7 +113,10 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
    <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
    <label class="chk"><input type="checkbox" id="dbgOn"> Show detector numbers</label>
    <p class="mut hide" id="dbg" style="font:13px/1.4 ui-monospace,Menlo,Consolas,monospace"></p>
+   <canvas id="dv" class="hide" style="display:block;width:100%;border-radius:8px;image-rendering:pixelated" aria-label="What the detector sees: its own copy of the frame with the sampled pixels"></canvas>
+   <p class="mut hide" id="logRow" style="font-size:13px">Above: the detector's own copy of the frame. Dots are the exact pixels it samples: green unchanged, red changed, yellow the band edges and the area read. <button type="button" class="alt" id="logDl" style="margin-top:6px">Download frame log (CSV)</button></p>
    <label class="chk"><input type="checkbox" id="nmOn"> Save frames around near misses (score over half the trigger level)</label>
+   <label class="chk"><input type="checkbox" id="recOn"> Record a clip of each run and each test (to replay later)</label>
   </div>
  </div>
  <div class="card">
@@ -123,6 +126,11 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
    <div><label for="dist">Distance (m)</label><input type="number" id="dist" value="40" min="0" inputmode="decimal"></div>
    <div><button class="alt" id="wave">Test: wave through the line</button></div>
   </div>
+  <details><summary>Diagnostics: replay a clip through the detector</summary>
+   <p class="mut">Pick a clip saved by "Record a clip of each run" (or any video of the line). Every frame goes through the same detector, and you get a per-frame CSV, a summary and the frames around the crossing. Clips saved here remember where the line was.</p>
+   <input type="file" id="rpFile" accept="video/*">
+   <p class="st" id="rpState"></p>
+  </details>
   <ol id="fRes"></ol>
  </div>
 </section>
@@ -359,6 +367,7 @@ async function doSync(){
  send({k:'synced',e:syncErr});linkUI();arm();
 }
 function arm(){
+ if(rec&&!rec.stopping){rec.stopping=true;recStop(0)}
  if(!linked){fstate='idle';fUI();return}
  fstate=stream?'armed':'nocam';bg=null;hit=0;fUI();
 }
@@ -373,13 +382,14 @@ function onFinishMsg(m){
  else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
  else if(m.k==='go'){
   if((fstate==='armed'||fstate==='set')&&isFinite(+m.ta)){
-   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+Math.max(500,d/12*1000);hit=0;clear=false;fstate='run';fUI();
+   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+Math.max(500,d/12*1000);hit=0;clear=false;fstate='run';fUI();recStart();
   }
  }
  else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
 }
-$('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;clear=false;fstate='test';fUI()};
+$('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;clear=false;fstate='test';fUI();recStart()};
 function crossed(tf,shot){
+ if(rec){rec.stopping=true;recStop(1500)}
  const T=(tf-tEmit)/1000,test=fstate==='test',d=+$('dist').value||0;
  $('fTime').textContent=T.toFixed(2);const li=addRes('fRes',T,test?null:d,test);
  if(shot&&li)try{stamp(shot,T,test?0:d,test);attachPhoto(li,shot,T,test)}catch(e){}
@@ -402,8 +412,7 @@ function snap(){
 }
 function stamp(c,T,d,test){
  const x=c.getContext('2d'),w=c.width,h=c.height,u=Math.max(w,h)/100;
- x.lineWidth=Math.max(2,u*.45);x.strokeStyle='#22d37a';x.setLineDash([u*1.6,u*1.1]);
- x.beginPath();x.moveTo(A.x*w,A.y*h);x.lineTo(B.x*w,B.y*h);x.stroke();x.setLineDash([]);
+ drawROI(x,0,0,w,h,lastC); /* the exact pixels the detector sampled, not the on-screen line */
  const big=(test?'Test  ':'')+T.toFixed(2)+' s',small=(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h · ':'')+new Date().toLocaleString();
  const fb=Math.round(u*5.2),fs=Math.round(u*2.2);
  x.font='800 '+fb+'px system-ui,sans-serif';const wb=x.measureText(big).width;x.font='500 '+fs+'px system-ui,sans-serif';const ws=x.measureText(small).width;
@@ -492,8 +501,9 @@ $('sens').oninput=()=>{$('mB').style.left=($('sens').value*2)+'%'};$('sens').oni
 const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{willReadFrequently:true});
 const qc=document.createElement('canvas'),qx=qc.getContext('2d',{willReadFrequently:true});
 function loop(){
- if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';if(meta&&meta.presentedFrames){if(lastPF&&meta.presentedFrames-lastPF>1)dropped+=meta.presentedFrames-lastPF-1;lastPF=meta.presentedFrames}frame(c?meta.captureTime:now);loop()});
- else requestAnimationFrame(n=>{frame(n);loop()});
+ /* while a clip is being replayed the camera frames are not analysed */
+ if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';if(meta&&meta.presentedFrames){if(lastPF&&meta.presentedFrames-lastPF>1)dropped+=meta.presentedFrames-lastPF-1;lastPF=meta.presentedFrames}if(!rp)frame(c?meta.captureTime:now);loop()});
+ else requestAnimationFrame(n=>{if(!rp)frame(n);loop()});
 }
 /* The finish line is watched through a band of thin lines parallel to it, R px each side (at 320 px wide), not just the line itself.
    Row o (o = -R..R, o = 0 is the finish line) is "on" when its coverage score is over the trigger level.
@@ -503,62 +513,116 @@ function loop(){
    - if a runner jumps the gate between two frames (seen before the line, then past it), the clock still stops.
    The photo is whichever of those two frames is closer to the crossing moment.
    Hysteresis: after arming, the gate must first drop under half the trigger level ("clear") before it can stop the clock.
-   Only the band's bounding box is read back from the 320 px copy of the frame. */
+   Only the band's bounding box is read back from the 320 px copy of the frame.
+   Diagnostics: every frame can be logged (CSV), including each early return and each blocked trigger with its reason;
+   the exact pixels sampled are kept (roi) and drawn on photos, near-miss sheets, replay sheets and the live detector view;
+   a saved clip can be replayed through this same function (rp). */
 const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250,WIN=36,FREEZE_MS=3000,NM=15;
 let prevL=null,appr=null,shots=[null,null],shotT=[0,0],shotI=0;
 let dbgT=0,clear=true,dropped=0,lastPF=0,litSince=0,peak=[],nmRing=[],nmIdx=0,nmEv=null,nmLast=0;
+let srcV=null,rp=null,fIdx=0,LOG=[],roi=null,lastC=null,lastStretch=0,lastWin=0,camSet={},dvN=0;
+const LOG_COLS='frameIndex,timestampMs,dtMs,lateFrame,detectorState,armed,gateScore,stretchScore,windowScore,threshold,minLuma,maxLuma,litRowBefore,litRowPast,exposure,event,crossingMs';
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
- const prev=lastT;lastT=t;
- const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
- if(!code&&window.jsQR&&++scanN%4===0){
+ const prev=lastT,dt=prev?t-prev:0;lastT=t;fIdx++;
+ const V=srcV||vid,vw=V.videoWidth,vh=V.videoHeight,sens=+$('sens').value;
+ const exp=rp?(rp.fd||frameMs):fpsSet?1000/fpsSet:frameMs;
+ const row={i:fIdx,t,dt,late:dt>2*exp?1:0,st:rp?'replay':fstate,armed:0,gate:'',str:'',win:'',thr:sens,minL:'',maxL:'',neg:'',pos:'',ev:'',tc:''};
+ const out=ev=>{row.ev=ev;logRow(row)};
+ if(!vw){out('return:no-video-size');return}
+ if(!rp&&!code&&window.jsQR&&++scanN%4===0){
   const s=Math.min(1,560/Math.max(vw,vh));qc.width=vw*s|0;qc.height=vh*s|0;qx.drawImage(vid,0,0,qc.width,qc.height);
   const r=jsQR(qx.getImageData(0,0,qc.width,qc.height).data,qc.width,qc.height);
   const m=r&&r.data.match(/#([a-z0-9]{5})$/i);if(m)join(m[1]);
  }
- if(!linked&&fstate!=='test')return;
+ if(!rp&&!linked&&fstate!=='test'){out('return:not-linked');return}
  const pw=PW,ph=Math.max(2,Math.round(PW*vh/vw));
  if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
- px.drawImage(vid,0,0,pw,ph);
- const timing=fstate==='run'||fstate==='test';
- if(timing)keepShot(t);
- const sens=+$('sens').value,L=sampleBand(pw,ph);
- if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;return}
- const C=changed(L,bg,prevL);prevL=L;
+ px.drawImage(V,0,0,pw,ph);
+ const timing=!!rp||fstate==='run'||fstate==='test';
+ if(timing&&!rp)keepShot(t);
+ const L=sampleBand(pw,ph);
+ {let a=255,b=0;for(let q=(R-W)*N;q<(R+W+1)*N;q++){if(L[q]<a)a=L[q];if(L[q]>b)b=L[q]}row.minL=a|0;row.maxL=b|0}
+ if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;out('return:baseline-init');return}
+ const C=changed(L,bg,prevL);prevL=L;lastC=C;
  const rowOn=new Uint8Array(ROWS);let any=false;
  for(let r=0;r<ROWS;r++)if(rowOn[r]=cover(C,r,r)>=sens)any=true;
  motion=cover(C,R-W,R+W);const gate=motion>=sens;any=any||gate;
+ row.gate=motion.toFixed(1);row.str=lastStretch.toFixed(1);row.win=lastWin.toFixed(1);
  if(motion<sens/2)clear=true;
- $('ln').setAttribute('stroke',gate?'#22d37a':'#ff4d3d');
+ if(!rp)$('ln').setAttribute('stroke',gate?'#22d37a':'#ff4d3d');
  /* background: frozen while anything in the band is lit (a crossing is in progress); if something stays lit for over 3 s,
     rows that are not lit start updating again so a parked bag or a new shadow is eventually absorbed */
  if(!any)litSince=0;else if(!litSince)litSince=t;
  if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
- peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();
- nearMiss(t,sens);
+ if(!rp){peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();nearMiss(t,sens,C);detView(C)}
+ else rp.C.push({C,t});
  /* nearest lit rows before (-) and past (+) the line, gate rows excluded; only a solid blob (3+ lit rows in a row) counts,
     so a stray noisy row on each side cannot fake a runner jumping the gate */
  let neg=null,pos=null;
  const lit=r=>r<0||r>=ROWS||rowOn[r]===1; /* beyond the band edge counts as lit: a blob leaving the band is cut off there */
  for(let r=R-W-1;r>=0;r--)if(rowOn[r]&&lit(r-1)&&lit(r-2)){neg=r-R;break}
  for(let r=R+W+1;r<ROWS;r++)if(rowOn[r]&&lit(r+1)&&lit(r+2)){pos=r-R;break}
+ row.neg=neg===null?'':neg;row.pos=pos===null?'':pos;
  if(appr&&t-appr.t>APPR_MS)appr=null;
  const jump=appr&&(appr.s<0?pos!==null:neg!==null);
- if(timing&&t>lockUntil&&clear&&(gate||jump)){
-  let tc=t-(t-(prev||t))/2,useOld=false;
-  if(appr){
-   /* front edge in "u" = distance past the line along the direction of travel: before -> u<0 (appr.u), now -> the far end of the blob at the line */
-   const s=appr.s,u=o=>-s*o;let c=null;
-   const start=gate?R:R+(s<0?pos:neg),step=s<0?1:-1;let gapN=0;
-   for(let r=start;r>=0&&r<ROWS;r+=step){if(rowOn[r]||Math.abs(r-R)<=W&&gate){c=u(r-R);gapN=0}else if(++gapN>GAP)break}
-   if(c!==null&&c>appr.u){const f=Math.min(1,Math.max(0,-appr.u/(c-appr.u)));tc=appr.t+f*(t-appr.t);useOld=f<.5&&appr.t===prev}
+ row.armed=timing&&t>lockUntil&&clear?1:0;
+ if(gate||jump){
+  const why=!timing?'blocked:not-timing('+fstate+')':t<=lockUntil?'blocked:lockout-after-go':!clear?'blocked:waiting-for-line-to-clear':'';
+  if(why){row.ev=why+(jump&&!gate?' (jump)':'')}
+  else{
+   let tc=t-(t-(prev||t))/2,useOld=false;
+   if(appr){
+    /* front edge in "u" = distance past the line along the direction of travel: before -> u<0 (appr.u), now -> the far end of the blob at the line */
+    const s=appr.s,u=o=>-s*o;let c=null;
+    const start=gate?R:R+(s<0?pos:neg),step=s<0?1:-1;let gapN=0;
+    for(let r=start;r>=0&&r<ROWS;r+=step){if(rowOn[r]||Math.abs(r-R)<=W&&gate){c=u(r-R);gapN=0}else if(++gapN>GAP)break}
+    if(c!==null&&c>appr.u){const f=Math.min(1,Math.max(0,-appr.u/(c-appr.u)));tc=appr.t+f*(t-appr.t);useOld=f<.5&&appr.t===prev}
+   }
+   appr=null;clear=false;if(nmEv)nmEv.trig=true;
+   row.tc=tc.toFixed(1);out(gate?'TRIGGER':'TRIGGER(jump)');
+   if(rp){rp.trig.push({i:fIdx,tc});return}
+   const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
   }
-  appr=null;clear=false;if(nmEv)nmEv.trig=true;
-  const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
  }
  /* approaching: something lit on one side only, not yet on the line */
  if(!gate&&(neg===null)!==(pos===null)){const s=neg!==null?-1:1;appr={t,s,u:-s*(s<0?neg:pos)}}
  else if(gate||neg!==null&&pos!==null)appr=null;
+ out(row.ev);
+}
+function logRow(r){
+ if(!rp&&!$('dbgOn').checked)return;
+ const s=[r.i,r.t.toFixed(1),r.dt.toFixed(1),r.late,r.st,r.armed,r.gate,r.str,r.win,r.thr,r.minL,r.maxL,r.neg,r.pos,rp?'':(camSet.exposureTime??''),'"'+r.ev+'"',r.tc].join(',');
+ if(rp){rp.rows.push(s);rp.meta.push(r)}else{LOG.push(s);if(LOG.length>20000)LOG.splice(0,5000)}
+}
+function logHeader(extra){
+ const V=srcV||vid,s=stream?stream.getVideoTracks()[0].getSettings():{};
+ return ['# SprintGate detector log '+new Date().toISOString(),'# '+navigator.userAgent,
+  '# video '+V.videoWidth+'x'+V.videoHeight+' -> detector copy '+pc.width+'x'+pc.height+' (getImageData rows are tightly packed, no stride padding)',
+  '# orientation '+(screen.orientation?screen.orientation.type:window.orientation)+' · line A('+A.x.toFixed(4)+','+A.y.toFixed(4)+') B('+B.x.toFixed(4)+','+B.y.toFixed(4)+') as fractions of the video frame',
+  '# roi read box (detector px) '+(roi?roi.box.join(','):'n/a')+' · gate sample #0 at ('+(roi?roi.gx[0]+','+roi.gy[0]:'')+') last at ('+(roi?roi.gx[roi.gx.length-1]+','+roi.gy[roi.gy.length-1]:'')+')',
+  '# trigger '+$('sens').value+' · fps asked '+fpsMode+' · camera settings '+JSON.stringify(s),
+  '# exposure column: exposureTime from the camera settings, in 100 microsecond units, empty if this browser does not report it',
+  ...(extra||[]),LOG_COLS].join('\n');
+}
+function csvLink(text,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.textContent=label;a.style.cssText='display:block;margin:4px 0;color:#22d37a';return a}
+const stampName=()=>new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+const lineTag=()=>'L'+[A.x,A.y,B.x,B.y].map(v=>v.toFixed(4)).join('_');
+/* the exact detector samples: gate points coloured by changed (red) or not (green), band edges and the read-back box in yellow.
+   (ox,oy,w,h) is where the full video frame sits in context x. */
+function drawROI(x,ox,oy,w,h,C){
+ if(!roi)return;const sx=w/roi.pw,sy=h/roi.ph,d=Math.max(1.5,sx*.9);
+ x.save();x.strokeStyle='#ffd400';x.lineWidth=Math.max(1,sx*.5);x.setLineDash([]);
+ x.strokeRect(ox+roi.box[0]*sx,oy+roi.box[1]*sy,roi.box[2]*sx,roi.box[3]*sy);
+ x.fillStyle='#ffd400';for(let k=0;k<roi.ex.length;k++)x.fillRect(ox+(roi.ex[k]+.5)*sx-d/2,oy+(roi.ey[k]+.5)*sy-d/2,d,d);
+ for(let k=0;k<roi.gx.length;k++){x.fillStyle=C&&C[(R-W)*N+k]?'#ff2d2d':'#22d37a';x.fillRect(ox+(roi.gx[k]+.5)*sx-d/2,oy+(roi.gy[k]+.5)*sy-d/2,d,d)}
+ x.restore();
+}
+/* live "what the detector sees": its own 320 px copy with the sampled pixels on top */
+function detView(C){
+ if(!$('dbgOn').checked||++dvN%2)return;const c=$('dv');
+ if(c.width!==pc.width*2||c.height!==pc.height*2){c.width=pc.width*2;c.height=pc.height*2}
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(pc,0,0,c.width,c.height);drawROI(x,0,0,c.width,c.height,C);
 }
 /* the last two camera frames while timing, so the photo can be the one nearest the crossing */
 function keepShot(t){
@@ -572,7 +636,7 @@ function takeShot(t){
  if(i<0||!shots[i])return snap();
  const c=shots[i];shots[i]=null;shotT[i]=0;return c;
 }
-/* luminance along the band; reads back only the band's bounding box */
+/* luminance along the band; reads back only the band's bounding box. The exact indices used are kept in roi. */
 function sampleBand(pw,ph){
  const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
  const xs=[ax+nx*R,ax-nx*R,bx+nx*R,bx-nx*R],ys=[ay+ny*R,ay-ny*R,by+ny*R,by-ny*R];
@@ -580,9 +644,13 @@ function sampleBand(pw,ph){
  const x1=Math.min(pw-1,Math.ceil(Math.max(...xs))+1),y1=Math.min(ph-1,Math.ceil(Math.max(...ys))+1);
  const rw=Math.max(1,x1-x0+1),rh=Math.max(1,y1-y0+1),data=px.getImageData(x0,y0,rw,rh).data;
  const L=new Float32Array(ROWS*N);let k=0;
+ const keep=!roi||roi.pw!==pw||roi.ph!==ph||roi.ax!==ax||roi.ay!==ay||roi.bx!==bx||roi.by!==by;
+ const gx=[],gy=[],ex=[],ey=[];
  for(let o=-R;o<=R;o++)for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f+nx*o,y=ay+(by-ay)*f+ny*o;
-  const xi=Math.min(x1,Math.max(x0,Math.round(x)))-x0,yi=Math.min(y1,Math.max(y0,Math.round(y)))-y0,j=(yi*rw+xi)*4;
+  const X=Math.min(x1,Math.max(x0,Math.round(x))),Y=Math.min(y1,Math.max(y0,Math.round(y))),j=((Y-y0)*rw+(X-x0))*4;
+  if(keep){if(Math.abs(o)<=W){gx.push(X);gy.push(Y)}else if(Math.abs(o)===R&&i%3===0){ex.push(X);ey.push(Y)}}
   L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}
+ if(keep)roi={pw,ph,ax,ay,bx,by,box:[x0,y0,rw,rh],gx,gy,ex,ey};
  return L;
 }
 /* a pixel is changed if it differs from the background (after removing an overall brightness shift), from the previous frame
@@ -609,46 +677,114 @@ function cover(C,r0,r1){
  /* window count: only points with a covered neighbour, so scattered single-pixel noise does not add up */
  for(let i=0;i<N;i++){const p=cv[i]&&(i>0&&cv[i-1]||i<N-1&&cv[i+1])?1:0;cv[i]|=p<<1;
   win+=p;if(i>=WIN)win-=cv[i-WIN]>>1;if(win>bestW)bestW=win}
+ lastStretch=best/N*100;lastWin=bestW/N*100;
  return Math.max(best,bestW)/N*100;
 }
 /* near misses: the gate score went over half the trigger level but never reached it. With the option on, the last 2x15+1
    frames (320 px copies) are kept, and a contact sheet of the 15 frames either side of the peak is added to the results. */
-function nearMiss(t,sens){
+function nearMiss(t,sens,C){
  if(!$('nmOn').checked){nmEv=null;return}
  let c=nmRing[nmIdx];if(!c||c.width!==pc.width||c.height!==pc.height){c=document.createElement('canvas');c.width=pc.width;c.height=pc.height;nmRing[nmIdx]=c}
- c.getContext('2d').drawImage(pc,0,0);c.t=t;c.sc=motion;nmIdx=(nmIdx+1)%(2*NM+1);
+ c.getContext('2d').drawImage(pc,0,0);c.t=t;c.sc=motion;c.C=C;nmIdx=(nmIdx+1)%(2*NM+1);
  if(!nmEv&&motion>=sens/2)nmEv={peak:0,left:NM,trig:false};
  if(!nmEv)return;
  if(motion>=sens)nmEv.trig=true;
  if(motion>nmEv.peak){nmEv.peak=motion;nmEv.left=NM}else if(--nmEv.left<=0){
   const e=nmEv;nmEv=null;
-  if(!e.trig&&t-nmLast>2000){nmLast=t;saveSheet(e.peak,sens)}
+  if(!e.trig&&t-nmLast>2000){nmLast=t;const fr=[];for(let i=0;i<2*NM+1;i++){const c=nmRing[(nmIdx+i)%(2*NM+1)];if(c&&c.t)fr.push({c,t:c.t,sc:c.sc,C:c.C,lab:''})}
+   const li=document.createElement('li');li.append('Near miss ');const s=document.createElement('small');s.textContent='peak '+e.peak.toFixed(1)+' of '+sens;li.append(s);$('fRes').prepend(li);
+   sheet(li,fr,'Near miss · peak '+e.peak.toFixed(1)+' · trigger '+sens+' · '+Math.round(1000/frameMs)+' fps · '+new Date().toLocaleString(),'sprintgate-nearmiss-'+stampName()+'.jpg')}
  }
 }
-function saveSheet(pk,sens){
- const fr=[];for(let i=0;i<2*NM+1;i++){const c=nmRing[(nmIdx+i)%(2*NM+1)];if(c&&c.t)fr.push(c)}
+/* contact sheet of detector-size frames, each with the exact sampled pixels drawn and its score; the highest score is outlined */
+function sheet(li,fr,title,name){
  if(!fr.length)return;
- const w=fr[0].width,h=fr[0].height,cols=6,rows=Math.ceil(fr.length/cols),sh=document.createElement('canvas');sh.width=w*cols;sh.height=h*rows+28;
+ const w=fr[0].c.width,h=fr[0].c.height,cols=Math.min(6,fr.length),rows=Math.ceil(fr.length/cols),sh=document.createElement('canvas');sh.width=w*cols;sh.height=h*rows+28;
  const x=sh.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,sh.width,sh.height);
- x.fillStyle='#fff';x.font='600 16px system-ui,sans-serif';x.textBaseline='top';
- x.fillText('Near miss · peak '+pk.toFixed(1)+' · trigger '+sens+' · '+Math.round(1000/frameMs)+' fps · '+new Date().toLocaleString(),8,6);
- const tp=fr.reduce((a,c)=>c.sc>a.sc?c:a).t;
- fr.forEach((c,i)=>{const ox=(i%cols)*w,oy=28+(i/cols|0)*h;x.drawImage(c,ox,oy);
-  x.strokeStyle=c.t===tp?'#ffb020':'#22d37a';x.lineWidth=c.t===tp?3:1;x.beginPath();x.moveTo(ox+A.x*w,oy+A.y*h);x.lineTo(ox+B.x*w,oy+B.y*h);x.stroke();
-  if(c.t===tp)x.strokeRect(ox+1.5,oy+1.5,w-3,h-3);
-  x.fillStyle='rgba(0,0,0,.6)';x.fillRect(ox,oy,w,18);x.fillStyle='#fff';x.font='12px ui-monospace,Menlo,monospace';
-  x.fillText(((c.t-tp)>=0?'+':'')+Math.round(c.t-tp)+' ms  score '+c.sc.toFixed(1),ox+4,oy+3)});
- const li=document.createElement('li');li.append('Near miss ');const s=document.createElement('small');s.textContent='peak '+pk.toFixed(1)+' of '+sens;li.append(s);$('fRes').prepend(li);
- sh.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b),name='sprintgate-nearmiss-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';
-  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open near-miss frames');
-  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.append(btn)},'image/jpeg',.85);
+ x.fillStyle='#fff';x.font='600 16px system-ui,sans-serif';x.textBaseline='top';x.fillText(title,8,6);
+ const tp=fr.reduce((a,f)=>f.sc>a.sc?f:a).t;
+ fr.forEach((f,i)=>{const ox=(i%cols)*w,oy=28+(i/cols|0)*h;x.drawImage(f.c,ox,oy,w,h);drawROI(x,ox,oy,w,h,f.C);
+  if(f.t===tp){x.strokeStyle='#ffb020';x.lineWidth=3;x.strokeRect(ox+1.5,oy+1.5,w-3,h-3)}
+  x.fillStyle='rgba(0,0,0,.65)';x.fillRect(ox,oy,w,18);x.fillStyle='#fff';x.font='12px ui-monospace,Menlo,monospace';
+  x.fillText((f.lab||'')+((f.t-tp)>=0?'+':'')+Math.round(f.t-tp)+' ms  score '+f.sc.toFixed(1)+(f.ev?'  '+f.ev:''),ox+4,oy+3)});
+ sh.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b);
+  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open frames');
+  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.append(btn)},'image/jpeg',.88);
 }
 function dbgText(){
  const sens=+$('sens').value,pk=peak.reduce((a,p)=>Math.max(a,p[1]),0);
- $('dbg').textContent='score '+motion.toFixed(1)+'  peak(1 s) '+pk.toFixed(1)+'\ntrigger '+sens+'  reset below '+(sens/2).toFixed(1)+(clear?'':'  (waiting for line to clear)')+'\n'+Math.round(1000/frameMs)+' fps  '+dropped+' frames dropped';
+ const ex=camSet.exposureTime!=null?(camSet.exposureTime/10).toFixed(1)+' ms exposure ('+(camSet.exposureMode||'?')+')':'exposure not reported by this browser';
+ $('dbg').textContent='score '+motion.toFixed(1)+' (stretch '+lastStretch.toFixed(1)+', window '+lastWin.toFixed(1)+')  peak(1 s) '+pk.toFixed(1)+'\ntrigger '+sens+'  reset below '+(sens/2).toFixed(1)+(clear?'':'  (waiting for line to clear)')+
+  '\n'+Math.round(1000/frameMs)+' fps real ('+tsSrc+' timestamps)  '+dropped+' frames dropped\n'+ex+'\nlogged frames '+LOG.length;
 }
-['dbgOn','nmOn'].forEach(k=>{const e=$(k),v=store(k);if(v!=null)e.checked=v==='1';e.addEventListener('change',()=>{store(k,e.checked?'1':'0');$('dbg').classList.toggle('hide',!$('dbgOn').checked)})});
-$('dbg').classList.toggle('hide',!$('dbgOn').checked);$('dbg').style.whiteSpace='pre-line';
+['dbgOn','nmOn','recOn'].forEach(k=>{const e=$(k),v=store(k);if(v!=null)e.checked=v==='1';e.addEventListener('change',()=>{store(k,e.checked?'1':'0');dbgUI()})});
+function dbgUI(){const on=$('dbgOn').checked;['dbg','dv','logRow'].forEach(i=>$(i).classList.toggle('hide',!on));if(on)LOG=[]}
+dbgUI();$('dbg').style.whiteSpace='pre-line';
+setInterval(()=>{try{if(stream)camSet=stream.getVideoTracks()[0].getSettings()||{}}catch(e){}},1000);
+$('logDl').onclick=()=>{const a=csvLink(logHeader()+'\n'+LOG.join('\n'),'sprintgate-log-'+stampName()+'.csv','');document.body.append(a);a.click();a.remove()};
+
+/* clips: with "Record each run" on, the camera is recorded from GO (or the test button) until 1.5 s after the stop,
+   together with that run's frame log. The file name carries the line position so a replay uses the same line. */
+let rec=null;
+function recStart(){
+ if(!$('recOn').checked||!stream||!window.MediaRecorder||rec)return;
+ const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+ try{const mr=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});rec={mr,parts:[],log0:LOG.length,mt:mr.mimeType||mt};setTimeout(()=>{if(rec&&rec.mr===mr)recStop(0)},30000);
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)rec.parts.push(e.data)};mr.onstop=recDone;mr.start(500)}catch(e){rec=null}
+}
+function recStop(ms){if(rec&&rec.mr.state==='recording')setTimeout(()=>{try{rec&&rec.mr.state==='recording'&&rec.mr.stop()}catch(e){}},ms||0)}
+function recDone(){
+ const r=rec;rec=null;if(!r||!r.parts.length)return;
+ const ext=/mp4/.test(r.mt)?'mp4':'webm',b=new Blob(r.parts,{type:r.parts[0].type||r.mt}),base='sprintgate-clip-'+stampName()+'-'+lineTag();
+ const li=document.createElement('li');li.append('Clip ');const s=document.createElement('small');s.textContent=(b.size/1e6).toFixed(1)+' MB';li.append(s);
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base+'.'+ext;a.textContent='Save clip';a.style.cssText='display:block;margin:4px 0;color:#22d37a';li.append(a);
+ if($('dbgOn').checked)li.append(csvLink(logHeader(['# frames logged live during this clip'])+'\n'+LOG.slice(Math.max(0,r.log0-5)).join('\n'),base+'-live.csv','Save live frame log (CSV)'));
+ $('fRes').prepend(li);
+}
+
+/* offline replay: a saved clip is played at quarter speed and every decoded frame goes through frame() above, unchanged.
+   Output: a CSV row per frame, a summary, and a sheet of the 15 frames around the trigger (or the highest score). */
+$('rpFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)await replay(f)};
+const once=(el,ev)=>new Promise(r=>el.addEventListener(ev,r,{once:true}));
+async function replay(f){
+ if(rp||fstate==='run'){setT('rpState','Finish the run first.','warn');return}
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);
+ setT('rpState','Loading '+f.name+'…','warn');
+ try{await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>{v.onerror=()=>j(new Error('This browser cannot decode the clip'))})])}catch(er){setT('rpState',er.message,'bad');return}
+ const keep={A,B,bg,prevL,appr,clear,lastT,fIdx,lockUntil,litSince,frameMs};
+ const n='(\\d*\\.?\\d+)',m=f.name.match(new RegExp('L'+n+'_'+n+'_'+n+'_'+n));if(m){A={x:+m[1],y:+m[2]};B={x:+m[3],y:+m[4]}}
+ rp={v,rows:[],meta:[],C:[],trig:[],fd:0};srcV=v;bg=null;prevL=null;appr=null;clear=true;lastT=0;fIdx=0;lockUntil=-Infinity;litSince=0;
+ setT('rpState','Replaying '+f.name+' at quarter speed…','warn');
+ await new Promise(res=>{
+  let done=false;const fin=()=>{if(!done){done=true;res()}};v.onended=fin;
+  if(v.requestVideoFrameCallback){const cb=(now,mt)=>{if(done)return;try{frame(mt.mediaTime*1000)}catch(er){rp.rows.push('# error '+er.message)}if(rp.meta.length>8&&!rp.fd){const d=rp.meta.slice(1).map(r=>r.dt).filter(x=>x>0).sort((a,b)=>a-b);rp.fd=d[d.length>>1]||0}v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);v.playbackRate=.25;v.play().catch(fin)}
+  else{ /* no per-frame callback: step through by seeking 1/60 s at a time */
+   (async()=>{for(let t=0;t<v.duration;t+=1/60){v.currentTime=t;await once(v,'seeked');frame(t*1000)}fin()})()}
+ });
+ v.pause();
+ /* summary */
+ const M=rp.meta,dts=M.map(r=>r.dt).filter(x=>x>0).sort((a,b)=>a-b),med=dts[dts.length>>1]||0;
+ const evs={};M.forEach(r=>{if(r.ev){const k=r.ev.replace(/ \(jump\)/,'');evs[k]=(evs[k]||0)+1}});
+ const best=M.reduce((a,r)=>r.gate!==''&&+r.gate>(a?+a.gate:-1)?r:a,null);
+ const key=rp.trig.length?M.find(r=>r.i===rp.trig[0].i):best;
+ const sum=[(M.length)+' frames, '+(v.duration||0).toFixed(2)+' s · real frame interval median '+med.toFixed(1)+' ms ('+(med?Math.round(1000/med):0)+' fps), max '+(dts[dts.length-1]||0).toFixed(1)+' ms, '+M.filter(r=>r.late).length+' late frames (> 2× median)',
+  'highest gate score '+(best?best.gate+' at frame '+best.i+' ('+best.t.toFixed(0)+' ms)':'n/a')+' · trigger level '+$('sens').value,
+  rp.trig.length?'TRIGGERED at frame '+rp.trig.map(x=>x.i+' (crossing '+x.tc.toFixed(1)+' ms)').join(', '):'NO TRIGGER in this clip',
+  'events: '+(Object.entries(evs).map(([k,n])=>k+' ×'+n).join(', ')||'none')];
+ const li=document.createElement('li');li.append('Replay of '+f.name);sum.forEach(s=>{const d=document.createElement('small');d.style.display='block';d.textContent=s;li.append(d)});
+ li.append(csvLink(logHeader(['# replay of '+f.name,...sum.map(s=>'# '+s)])+'\n'+rp.rows.join('\n'),'sprintgate-replay-'+stampName()+'.csv','Save replay frame log (CSV)'));
+ $('fRes').prepend(li);
+ /* second pass: seek back to the 15 frames around the key frame and draw them with the exact samples */
+ if(key){
+  const k=M.indexOf(key),sel=M.slice(Math.max(0,k-7),k+8),fr=[];
+  for(const r of sel){const c=document.createElement('canvas');c.width=pc.width;c.height=pc.height;v.currentTime=r.t/1000+.0005;await once(v,'seeked');
+   c.getContext('2d').drawImage(v,0,0,c.width,c.height);const cc=rp.C.find(z=>z.t===r.t);fr.push({c,t:r.t,sc:+r.gate||0,C:cc&&cc.C,lab:'#'+r.i+' ',ev:r.ev})}
+  sheet(li,fr,'Replay '+f.name+' · frames around '+(rp.trig.length?'the trigger':'the highest score')+' · trigger '+$('sens').value,'sprintgate-replay-'+stampName()+'.jpg');
+ }
+ window.lastReplay={rows:rp.rows,summary:sum,trig:rp.trig};
+ ({A,B,bg,prevL,appr,clear,lastT,fIdx,lockUntil,litSince,frameMs}=keep);srcV=vid;rp=null;bg=null;URL.revokeObjectURL(v.src);
+ setT('rpState','Replay done: see the results list below.','ok');drawLine();
+}
 
 /* clocks on screen + timeouts */
 (function tick(){

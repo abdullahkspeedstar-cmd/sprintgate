@@ -127,24 +127,29 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ================= link: two internet relays at once, duplicates dropped ================= */
 function connect(){
  if(!window.mqtt){setT(role==='start'?'sLink':'fLink','The link library did not load. Reload the page.','bad');return}
- for(const url of BROKERS){
-  let c;try{c=mqtt.connect(url,{clientId:'sg5'+me+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:2000,keepalive:20})}catch(e){continue}
+ BROKERS.forEach((url,bi)=>{
+  let c;try{c=mqtt.connect(url,{clientId:'sg5'+me+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:2000,keepalive:20})}catch(e){return}
   c.on('connect',()=>{c.subscribe(TOP+code+'/'+role,{qos:0});linkUI()});
-  c.on('message',(t,p)=>{let m;try{m=JSON.parse(new TextDecoder().decode(p))}catch(e){return}recv(m)});
+  c.on('message',(t,p)=>{let m;try{m=JSON.parse(new TextDecoder().decode(p))}catch(e){return}recv(m,bi)});
   c.on('error',()=>{});c.on('close',linkUI);
-  clients.push(c);
- }
+  clients[bi]=c;
+ });
  beatIv=setInterval(beat,1000);linkUI();
 }
-const up=()=>clients.filter(c=>c.connected).length;
+const up=()=>clients.filter(c=>c&&c.connected).length;
+/* clock-sync messages: every arrival counts, and the reply goes back through the same relay, so each ping/pong pair takes one path */
+function sendVia(bi,o){const c=clients[bi];if(c&&c.connected)try{c.publish(TOP+code+'/'+(role==='start'?'finish':'start'),JSON.stringify(o),{qos:0})}catch(e){}}
 function send(o,qos){
  if(!o.id){o.id=me+'.'+(++seq);o.from=me}
  const s=JSON.stringify(o),t=TOP+code+'/'+(role==='start'?'finish':'start');
- for(const c of clients)if(c.connected)try{c.publish(t,s,{qos:qos||0})}catch(e){}
+ for(const c of clients)if(c&&c.connected)try{c.publish(t,s,{qos:qos||0})}catch(e){}
 }
 function sendTwice(o){send(o,1);setTimeout(()=>send(o,1),250)}
-function recv(m){
- if(!m||m.from===me||typeof m.k!=='string'||typeof m.id!=='string'||seen.has(m.id))return;
+function recv(m,bi){
+ if(!m||m.from===me||typeof m.k!=='string')return;
+ if(m.k==='ping'&&role==='start'){sendVia(bi,{k:'pong',from:me,t0:m.t0,ta:performance.now()});return}
+ if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0&&isFinite(+m.ta))samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2});return}
+ if(typeof m.id!=='string'||seen.has(m.id))return;
  seen.add(m.id);if(seen.size>3000)seen=new Set([m.id]);
  lastHeard=performance.now();
  if(!linked){linked=true;onLink()}
@@ -250,7 +255,7 @@ $('codeIn').onkeydown=e=>{if(e.key==='Enter')join($('codeIn').value)};
 async function doSync(){
  if(!linked||fstate==='run')return;
  fstate='sync';fUI();samples=[];
- for(let i=0;i<25&&linked;i++){send({k:'ping',t0:performance.now()});await sleep(60)}
+ for(let i=0;i<30&&linked;i++){const t0=performance.now();clients.forEach((c,bi)=>sendVia(bi,{k:'ping',from:me,t0}));await sleep(60)}
  await sleep(900);
  if(!samples.length){fstate='idle';fUI();setT('fState','Clock sync failed. Retrying…','bad');setTimeout(doSync,2000);return}
  const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2;

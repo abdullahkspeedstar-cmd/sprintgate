@@ -38,7 +38,9 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
 input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 ol{margin:8px 0;padding-left:24px;font-variant-numeric:tabular-nums}li{margin:4px 0}li small{color:var(--mut)}
-details summary{cursor:pointer;color:var(--mut);padding:8px 0}
+details summary{cursor:pointer;color:var(--mut);padding:8px 0;min-height:44px}
+.trio{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:8px;align-items:center;margin:6px 0}.trio span{font-size:14px}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0}label.chk input{width:22px;height:22px;flex:none}
 </style></head><body><main>
 <h1>SprintGate</h1>
 <p class="sub">Two-phone sprint timer. The gun starts the clock, the camera stops it.</p>
@@ -63,9 +65,23 @@ details summary{cursor:pointer;color:var(--mut);padding:8px 0}
   <button id="fire" disabled>FIRE</button>
   <button class="alt hide" id="cancel">Cancel (false start)</button>
   <ol id="sRes"></ol>
-  <details><summary>Sound offset</summary>
-   <label for="sOff">Offset in ms. The clock starts when the speaker plays the beep, plus this offset. Raise it if times come out too long, lower it if too short.</label>
-   <div class="row"><input type="number" id="sOff" value="0" inputmode="numeric"><button class="alt" id="testBeep">Test beep</button></div>
+  <details open><summary>Start commands: On your marks · Set · GO</summary>
+   <p class="mut">Each wait is picked at random between the two numbers, so the athlete can’t guess the gun. Make both numbers the same for a fixed wait.</p>
+   <div class="trio"><span>Before “On your marks”</span><input type="number" id="w1a" value="3" step="0.5" min="0" inputmode="decimal" aria-label="Before On your marks, shortest seconds"><input type="number" id="w1b" value="3" step="0.5" min="0" inputmode="decimal" aria-label="Before On your marks, longest seconds"></div>
+   <div class="trio"><span>“On your marks” → “Set”</span><input type="number" id="w2a" value="8" step="0.5" min="0" inputmode="decimal" aria-label="On your marks to Set, shortest seconds"><input type="number" id="w2b" value="10" step="0.5" min="0" inputmode="decimal" aria-label="On your marks to Set, longest seconds"></div>
+   <div class="trio"><span>“Set” → GO beep</span><input type="number" id="w3a" value="1.5" step="0.1" min="0.5" inputmode="decimal" aria-label="Set to GO, shortest seconds"><input type="number" id="w3b" value="2.5" step="0.1" min="0.5" inputmode="decimal" aria-label="Set to GO, longest seconds"></div>
+   <p class="mut" style="text-align:right">seconds: shortest · longest</p>
+   <label class="chk"><input type="checkbox" id="voice" checked> Say “On your marks” and “Set” out loud (otherwise short tones)</label>
+  </details>
+  <details><summary>Calibration: start the clock when the athlete hears GO</summary>
+   <p class="mut">The clock starts when this phone’s speaker plays GO, plus the sound’s travel time to the athlete, plus the offset. Auto-calibrate measures this phone’s speaker delay with its microphone.</p>
+   <button class="alt" id="calib">Auto-calibrate (quiet place, phone on a table, 5 beeps)</button>
+   <p class="mut" id="calRes"></p>
+   <div class="row">
+    <div><label for="spk">Speaker to athlete (m)</label><input type="number" id="spk" value="1" min="0" step="0.5" inputmode="decimal"></div>
+    <div><label for="sOff">Offset (ms)</label><input type="number" id="sOff" value="0" inputmode="numeric"></div>
+   </div>
+   <button class="alt" id="testBeep">Test beep</button>
   </details>
  </div>
 </section>
@@ -115,7 +131,8 @@ let A={x:.5,y:.08},B={x:.5,y:.92};
 
 const setT=(id,t,c)=>{const e=$(id);e.textContent=t;e.className='st'+(c?' '+c:'')};
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('sg5.'+k);localStorage.setItem('sg5.'+k,v)}catch(e){return null}};
-['sOff','dist','sens'].forEach(k=>{const v=store(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store(k,$(k).value))});
+['sOff','dist','sens','spk','w1a','w1b','w2a','w2b','w3a','w3b'].forEach(k=>{const v=store(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store(k,$(k).value))});
+{const v=store('voice');if(v!=null)$('voice').checked=v==='1';$('voice').addEventListener('change',()=>store('voice',$('voice').checked?'1':'0'))}
 try{const l=JSON.parse(store('line')||'null');if(l&&l.A&&l.B){A=l.A;B=l.B}}catch(e){}
 function show(v){['home','vStart','vFinish'].forEach(i=>$(i).classList.toggle('hide',i!==v));$('back').classList.toggle('hide',v==='home')}
 $('back').onclick=()=>{location.hash='';location.reload()};
@@ -213,7 +230,7 @@ async function unlockAudio(){
  const t=performance.now();while(actx.state!=='running'&&performance.now()-t<1500)await sleep(20);
 }
 /* schedule the gun beep w s ahead; cb(ta) gets the performance.now() time the speaker actually played it */
-function beep(w,cb){
+function beep(w,cb,raw){
  const t0=actx.currentTime+w,o=actx.createOscillator(),g=actx.createGain();
  o.type='square';o.frequency.value=2800;g.gain.value=1;o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+.45);
  let done=false;
@@ -222,18 +239,80 @@ function beep(w,cb){
   const ts=actx.getOutputTimestamp?actx.getOutputTimestamp():null;
   if(ts&&ts.contextTime>0&&ts.performanceTime>0){if(ts.contextTime>=t0)ta=ts.performanceTime-(ts.contextTime-t0)*1000}
   else if(actx.currentTime>=t0)ta=performance.now()-(actx.currentTime-t0)*1000+(actx.outputLatency||actx.baseLatency||0)*1000;
-  if(ta!=null){done=true;clearInterval(iv);cb(ta+(+$('sOff').value||0))}
+  if(ta!=null){done=true;clearInterval(iv);cb(raw?ta:ta+(+$('sOff').value||0)+Math.max(0,+$('spk').value||0)/343*1000)}
  },2);
  return{cancel(){done=true;clearInterval(iv);try{o.stop()}catch(e){}}};
 }
 $('testBeep').onclick=async()=>{await unlockAudio();beep(.05,()=>{})};
+/* auto-calibrate: play 5 beeps, hear them with this phone's mic, offset = when the sound really came out − when the phone said it did */
+let calibrating=false;
+$('calib').onclick=async()=>{
+ if(calibrating||firing)return;
+ const out=t=>{$('calRes').textContent=t};
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){out('This browser gives no microphone. Set the offset by hand.');return}
+ calibrating=true;$('calib').disabled=true;await unlockAudio();out('Listening… keep quiet.');
+ let ms=null,sp=null,src=null;
+ try{
+  try{ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){out('Microphone blocked ('+e.name+'). Allow the microphone for this site, or set the offset by hand.');return}
+  const inLat=+(ms.getAudioTracks()[0].getSettings().latency)||0,sr=actx.sampleRate;
+  src=actx.createMediaStreamSource(ms);sp=actx.createScriptProcessor(1024,1,1);const mute=actx.createGain();mute.gain.value=0;
+  src.connect(sp);sp.connect(mute);mute.connect(actx.destination);
+  const chunks=[];let cum=0,env=Infinity;
+  /* env = earliest moment a sample could have arrived: performance time of sample n ≈ env + n/sr */
+  sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));cum+=d.length;const b=performance.now()-cum/sr*1000;if(b<env)env=b};
+  await sleep(800);
+  const tas=[];
+  for(let i=0;i<5;i++){out('Beep '+(i+1)+' of 5…');tas.push(await new Promise(r=>beep(.25,r,true)));await sleep(750)}
+  await sleep(300);
+  sp.onaudioprocess=null;
+  const all=new Float32Array(cum);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+  const quiet=Array.from(all.subarray(0,Math.min(all.length,sr*.5|0)),Math.abs).sort((a,b)=>a-b);
+  const noise=quiet.length?quiet[quiet.length>>1]:0,thr=Math.max(.02,noise*10);
+  const idx=t=>Math.round((t-env)/1000*sr)-1;
+  const corr=[];
+  for(const ta of tas){
+   const a=Math.max(0,idx(ta-40)),b=Math.min(all.length,idx(ta+450));
+   for(let i=a;i<b;i++)if(Math.abs(all[i])>thr){corr.push(env+(i+1)/sr*1000-inLat*1000-ta);break}
+  }
+  if(corr.length<3){out('Didn’t hear the beeps clearly ('+corr.length+' of 5). Turn the volume up, find a quieter spot and try again.');return}
+  corr.sort((a,b)=>a-b);const med=corr[corr.length>>1],spread=(corr[corr.length-1]-corr[0])/2;
+  if(Math.abs(med)>400){out('Measurement looked wrong ('+Math.round(med)+' ms). Try again somewhere quiet.');return}
+  $('sOff').value=Math.round(med);store('sOff',$('sOff').value);
+  out('Done: this phone’s sound comes out '+Math.round(med)+' ms '+(med>=0?'after':'before')+' it reports (±'+Math.max(1,Math.round(spread))+' ms over '+corr.length+' beeps). Offset set to '+Math.round(med)+' ms.');
+ }catch(e){out('Calibration failed: '+(e&&e.message||e))}
+ finally{
+  try{sp&&sp.disconnect();src&&src.disconnect()}catch(e){}
+  if(ms)ms.getTracks().forEach(t=>t.stop());
+  calibrating=false;$('calib').disabled=false;
+ }
+};
+/* start commands: wait → "On your marks" → wait → "Set" → wait → GO beep (each wait random between its two numbers) */
+let seqT=[];
+const rnd=(a,b)=>{a=Math.max(0,+$(a).value||0);b=Math.max(0,+$(b).value||0);if(b<a)[a,b]=[b,a];return a+Math.random()*(b-a)};
+function tone(f,dur,n){for(let i=0;i<n;i++){const t=actx.currentTime+.02+i*(dur+.12),o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.6;o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur)}}
+function say(text,f,n){
+ if($('voice').checked&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;u.volume=1;speechSynthesis.speak(u);return}catch(e){}
+ }
+ tone(f,.18,n);
+}
 $('fire').onclick=async()=>{
+ if(calibrating)return;
  await unlockAudio();firing=true;fireT=performance.now();$('fire').disabled=true;tStart=0;
- setT('sState','Set…','warn');$('cancel').classList.remove('hide');$('sTime').textContent='0.00';
- sendTwice({k:'set'});
- pend=beep(2+Math.random()*1.5,ta=>{pend=null;tStart=ta;sendTwice({k:'go',ta});setT('sState','GO! Timing…','ok')});
+ if(window.speechSynthesis&&window.SpeechSynthesisUtterance)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+ $('cancel').classList.remove('hide');$('sTime').textContent='0.00';
+ const d1=rnd('w1a','w1b')*1000,d2=rnd('w2a','w2b')*1000,d3=Math.max(.5,rnd('w3a','w3b'));
+ setT('sState','Get ready…','warn');
+ seqT=[
+  setTimeout(()=>{say('On your marks',660,1);sendTwice({k:'marks'});setT('sState','On your marks','warn')},d1),
+  setTimeout(()=>{say('Set',880,2);sendTwice({k:'set'});setT('sState','Set…','warn');
+   pend=beep(d3,ta=>{pend=null;tStart=ta;fireT=performance.now();sendTwice({k:'go',ta});setT('sState','GO! Timing…','ok')});
+  },d1+d2)
+ ];
 };
 $('cancel').onclick=()=>{
+ seqT.forEach(clearTimeout);seqT=[];try{speechSynthesis.cancel()}catch(e){}
  if(pend){pend.cancel();pend=null}sendTwice({k:'cancel'});
  firing=false;tStart=0;$('cancel').classList.add('hide');$('sTime').textContent='0.00';setT('sState','Cancelled','warn');setTimeout(updFire,1200);
 };
@@ -268,6 +347,7 @@ function fUI(){
 }
 function onFinishMsg(m){
  if(m.k==='pong'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
+ else if(m.k==='marks'){if(fstate==='armed')setT('fState','On your marks','warn')}
  else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
  else if(m.k==='go'){
   if((fstate==='armed'||fstate==='set')&&isFinite(+m.ta)){
@@ -363,7 +443,7 @@ function frame(t){
 (function tick(){
  const now=performance.now();
  if(role==='start'&&firing&&tStart)$('sTime').textContent=Math.max(0,(now-tStart)/1000).toFixed(2);
- if(role==='start'&&firing&&now-fireT>90000){firing=false;$('cancel').classList.add('hide');setT('sState','No finish received.','warn');updFire()}
+ if(role==='start'&&firing&&tStart&&now-fireT>90000){firing=false;$('cancel').classList.add('hide');setT('sState','No finish received.','warn');updFire()}
  if(role==='finish'&&(fstate==='run'||fstate==='test'))$('fTime').textContent=Math.max(0,(now-tEmit)/1000).toFixed(2);
  if(role==='finish'&&fstate==='run'&&now-tEmit>90000){arm();setT('fState','Timed out. Armed again.','warn')}
  if(role==='finish'&&fstate==='test'&&now-tEmit>15000)arm();

@@ -38,6 +38,8 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
 input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 ol{margin:8px 0;padding-left:24px;font-variant-numeric:tabular-nums}li{margin:4px 0}li small{color:var(--mut)}
+.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:#1b2330;color:var(--ink);border:1px solid #2c3746;border-radius:10px}
+.seg button[aria-pressed="true"]{background:#22d37a;color:#06130c;border-color:#22d37a;font-weight:700}
 details summary{cursor:pointer;color:var(--mut);padding:8px 0;min-height:44px}
 .trio{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:8px;align-items:center;margin:6px 0}.trio span{font-size:14px}
 label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0}label.chk input{width:22px;height:22px;flex:none}
@@ -95,6 +97,9 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
    <div class="guide" id="guide"></div>
   </div>
   <p class="mut" id="camInfo">Opening camera…</p>
+  <div class="seg" id="fpsSeg" role="group" aria-label="Camera frame rate">
+   <button type="button" data-f="30">30 fps</button><button type="button" data-f="60">60 fps</button><button type="button" data-f="max">Max</button>
+  </div>
   <button class="alt hide" id="camBtn">Allow camera</button>
   <div id="lineUI" class="hide">
    <p class="mut">Drag the two red dots onto the finish line on the track. The line turns green while something crosses it.</p>
@@ -376,16 +381,43 @@ function addRes(id,T,d,test){
 async function openCam(){
  if(stream)return;
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camInfo').textContent='This browser gives no camera. Use Chrome or Safari, over https.';return}
- try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}})}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:fpsMode==='30'?30:60},width:{ideal:1280},height:{ideal:720}}})}
  catch(e){stream=null;$('camInfo').textContent='Camera blocked ('+e.name+'). Allow camera access for this site in the browser settings, then tap Allow camera.';$('camBtn').classList.remove('hide');return}
  $('camBtn').classList.add('hide');
  const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
- const s=stream.getVideoTracks()[0].getSettings();
- $('camInfo').textContent='Camera '+(s.width||'?')+'×'+(s.height||'?')+' at '+Math.round(s.frameRate||0)+' fps';
+ await applyFps();
  if(fstate==='nocam')arm();
  loop();
 }
 $('camBtn').onclick=openCam;
+
+/* frame rate: 30, 60, or the most this phone's browser gives (trading resolution for speed if it has to) */
+let fpsMode=['30','60','max'].includes(store('fps'))?store('fps'):'60',fpsSet=0,fpsCap=0,fpsInfoT=0;
+function fpsButtons(){document.querySelectorAll('#fpsSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===fpsMode?'true':'false'))}
+fpsButtons();
+async function tryCons(tr,c){try{await tr.applyConstraints(c);return true}catch(e){return false}}
+async function applyFps(){
+ if(!stream)return;
+ const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
+ fpsCap=cap.frameRate&&cap.frameRate.max||0;
+ if(fpsMode==='max'){
+  const want=fpsCap||240;
+  await tryCons(tr,{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:want}});
+  if(fpsCap&&(tr.getSettings().frameRate||0)<fpsCap-1)await tryCons(tr,{width:{ideal:640},height:{ideal:480},frameRate:{ideal:want}});
+ }else{
+  const f=+fpsMode;
+  if(!await tryCons(tr,{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:f,max:f}}))await tryCons(tr,{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:f}});
+ }
+ fpsSet=Math.round(tr.getSettings().frameRate||0);frameMs=fpsSet?1000/fpsSet:33;lastT=0;bg=null;fpsInfo();
+}
+function fpsInfo(){
+ if(!stream)return;const s=stream.getVideoTracks()[0].getSettings(),meas=frameMs>0?Math.round(1000/frameMs):0;
+ $('camInfo').textContent='Camera '+(s.width||'?')+'×'+(s.height||'?')+' · '+(fpsMode==='max'?'Max':fpsMode+' fps')+' asked · running at '+meas+' fps'+(fpsMode==='max'&&fpsCap?' (phone allows up to '+Math.round(fpsCap)+')':'');
+}
+document.querySelectorAll('#fpsSeg button').forEach(b=>b.onclick=async()=>{
+ if(fstate==='run'){setT('fState','Change the frame rate between runs, not during one.','warn');return}
+ fpsMode=b.dataset.f;store('fps',fpsMode);fpsButtons();await applyFps();
+});
 
 /* finish line: drag either end */
 function drawLine(){
@@ -464,7 +496,7 @@ function score(L,bg,pl){
  if(role==='finish'&&(fstate==='run'||fstate==='test'))$('fTime').textContent=Math.max(0,(now-tEmit)/1000).toFixed(2);
  if(role==='finish'&&fstate==='run'&&now-tEmit>90000){arm();setT('fState','Timed out. Armed again.','warn')}
  if(role==='finish'&&fstate==='test'&&now-tEmit>15000)arm();
- if(role==='finish'){$('mI').style.width=Math.min(100,motion*2)+'%'}
+ if(role==='finish'){$('mI').style.width=Math.min(100,motion*2)+'%';if(stream&&now-fpsInfoT>1000){fpsInfoT=now;fpsInfo()}}
  requestAnimationFrame(tick);
 })();
 

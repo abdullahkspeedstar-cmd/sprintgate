@@ -99,7 +99,7 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
   <p class="st warn" id="fLink">Point the camera at the QR code on the start phone</p>
   <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video>
    <svg class="ov hide" id="ov" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line id="ln" stroke="#ff4d3d" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>
-   <div class="dot hide" id="dA"></div><div class="dot hide" id="dB"></div>
+   <div class="dot hide" id="dA"></div>
    <div class="guide" id="guide"></div>
   </div>
   <p class="mut" id="camInfo">Opening camera…</p>
@@ -108,7 +108,10 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
   </div>
   <button class="alt hide" id="camBtn">Allow camera</button>
   <div id="lineUI" class="hide">
-   <p class="mut">Drag the two red dots onto the finish line on the track. The line turns green while something crosses it.</p>
+   <div class="seg" id="lmSeg" role="group" aria-label="Finish line direction">
+    <button type="button" data-m="v">Vertical line</button><button type="button" data-m="h">Horizontal line</button>
+   </div>
+   <p class="mut">Slide the line (drag anywhere on the picture) onto the finish line on the track. It stays straight and runs edge to edge. Use Horizontal if the phone is turned sideways to the track. The line turns green while something crosses it.</p>
    <div class="bar"><i id="mI"></i><b id="mB"></b></div>
    <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
    <label class="chk"><input type="checkbox" id="dbgOn"> Show detector numbers</label>
@@ -163,7 +166,11 @@ const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('sg5.'+k);l
 if(store('det')!=='2'){try{localStorage.removeItem('sg5.sens')}catch(e){}store('det','2')}
 ['sOff','dist','sens','spk','w1a','w1b','w2a','w2b','w3a','w3b'].forEach(k=>{const v=store(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store(k,$(k).value))});
 {const v=store('voice');if(v!=null)$('voice').checked=v==='1';$('voice').addEventListener('change',()=>store('voice',$('voice').checked?'1':'0'))}
-try{const l=JSON.parse(store('line')||'null');if(l&&l.A&&l.B){A=l.A;B=l.B}}catch(e){}
+/* the finish line is straight, edge to edge, either vertical or horizontal; only its position slides */
+let lineMode='v',linePos=.5;
+try{const l=JSON.parse(store('line2')||'null');if(l&&(l.m==='v'||l.m==='h')&&l.p>=0&&l.p<=1){lineMode=l.m;linePos=l.p}else{const o=JSON.parse(store('line')||'null');if(o&&o.A&&o.B)linePos=(o.A.x+o.B.x)/2}}catch(e){}
+function setLine(){if(lineMode==='v'){A={x:linePos,y:.03};B={x:linePos,y:.97}}else{A={x:.03,y:linePos};B={x:.97,y:linePos}}}
+setLine();
 function show(v){['home','vStart','vFinish'].forEach(i=>$(i).classList.toggle('hide',i!==v));$('back').classList.toggle('hide',v==='home')}
 $('back').onclick=()=>{location.hash='';location.reload()};
 async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
@@ -216,7 +223,7 @@ function linkUI(){
 function onLink(){
  linkUI();
  if(role==='start'){$('pairBox').classList.add('hide');updFire()}
- else{['ov','dA','dB','lineUI'].forEach(i=>$(i).classList.remove('hide'));$('guide').classList.add('hide');drawLine();bg=null;doSync()}
+ else{['ov','dA','lineUI'].forEach(i=>$(i).classList.remove('hide'));$('guide').classList.add('hide');drawLine();bg=null;doSync()}
 }
 function onUnlink(){
  linkUI();
@@ -481,20 +488,28 @@ document.querySelectorAll('#fpsSeg button').forEach(b=>b.onclick=async()=>{
  fpsMode=b.dataset.f;store('fps',fpsMode);fpsButtons();await applyFps();
 });
 
-/* finish line: drag either end */
+/* finish line: drag anywhere on the picture to slide it; the handle dot sits in its middle */
 function drawLine(){
  const l=$('ln');l.setAttribute('x1',A.x*1000);l.setAttribute('y1',A.y*1000);l.setAttribute('x2',B.x*1000);l.setAttribute('y2',B.y*1000);
- $('dA').style.left=A.x*100+'%';$('dA').style.top=A.y*100+'%';$('dB').style.left=B.x*100+'%';$('dB').style.top=B.y*100+'%';
+ $('dA').style.left=(A.x+B.x)*50+'%';$('dA').style.top=(A.y+B.y)*50+'%';
+ document.querySelectorAll('#lmSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===lineMode?'true':'false'));
 }
 const cam=$('cam'),cl=v=>Math.min(1,Math.max(0,v));let drag=null;
-const pos=e=>{const r=cam.getBoundingClientRect();return{x:cl((e.clientX-r.left)/r.width),y:cl((e.clientY-r.top)/r.height),w:r.width,h:r.height}};
+const pos=e=>{const r=cam.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}};
+const saveLine=()=>store('line2',JSON.stringify({m:lineMode,p:linePos}));
 cam.addEventListener('pointerdown',e=>{
- if(!linked)return;const p=pos(e),d=q=>Math.hypot((q.x-p.x)*p.w,(q.y-p.y)*p.h);
- drag=d(A)<=d(B)?'A':'B';cam.setPointerCapture(e.pointerId);e.preventDefault();
+ if(!linked)return;
+ if(fstate==='run'){setT('fState','Move the line between runs, not during one.','warn');return}
+ const p=pos(e);drag={p,start:linePos};cam.setPointerCapture(e.pointerId);e.preventDefault();
 });
-cam.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);if(drag==='A')A={x:p.x,y:p.y};else B={x:p.x,y:p.y};bg=null;drawLine()});
-const endDrag=()=>{if(drag){drag=null;store('line',JSON.stringify({A,B}))}};
+cam.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);linePos=cl(drag.start+(lineMode==='v'?p.x-drag.p.x:p.y-drag.p.y));setLine();bg=null;drawLine()});
+const endDrag=()=>{if(drag){drag=null;saveLine()}};
 cam.addEventListener('pointerup',endDrag);cam.addEventListener('pointercancel',endDrag);
+document.querySelectorAll('#lmSeg button').forEach(b=>b.onclick=()=>{
+ if(fstate==='run'){setT('fState','Change the line between runs, not during one.','warn');return}
+ if(lineMode===b.dataset.m)return;lineMode=b.dataset.m;linePos=.5;setLine();bg=null;drawLine();saveLine();
+});
+drawLine();
 $('sens').oninput=()=>{$('mB').style.left=($('sens').value*2)+'%'};$('sens').oninput();
 
 /* every camera frame: scan for the QR code until linked, then watch the line */

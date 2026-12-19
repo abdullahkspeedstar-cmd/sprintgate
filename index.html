@@ -382,7 +382,7 @@ function onFinishMsg(m){
  else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
  else if(m.k==='go'){
   if((fstate==='armed'||fstate==='set')&&isFinite(+m.ta)){
-   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+Math.max(500,d/12*1000);hit=0;clear=false;fstate='run';fUI();recStart();
+   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+500; /* short and fixed: the old distance/12 m/s lockout (3.3 s at 40 m) hid every crossing in the first seconds, and a wrong distance setting made it hide real ones. The re-arm rule (line must clear first) covers someone standing on the line at GO. */hit=0;clear=false;fstate='run';fUI();recStart();
   }
  }
  else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
@@ -502,7 +502,7 @@ const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{wi
 const qc=document.createElement('canvas'),qx=qc.getContext('2d',{willReadFrequently:true});
 function loop(){
  /* while a clip is being replayed the camera frames are not analysed */
- if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';if(meta&&meta.presentedFrames){if(lastPF&&meta.presentedFrames-lastPF>1)dropped+=meta.presentedFrames-lastPF-1;lastPF=meta.presentedFrames}if(!rp)frame(c?meta.captureTime:now);loop()});
+ if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';if(meta&&meta.presentedFrames){camSkip=lastPF?Math.max(0,meta.presentedFrames-lastPF-1):0;dropped+=camSkip;lastPF=meta.presentedFrames}if(!rp)frame(c?meta.captureTime:now);loop()});
  else requestAnimationFrame(n=>{if(!rp)frame(n);loop()});
 }
 /* The finish line is watched through a band of thin lines parallel to it, R px each side (at 320 px wide), not just the line itself.
@@ -520,11 +520,11 @@ function loop(){
 const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250,WIN=36,FREEZE_MS=3000,NM=15;
 let prevL=null,appr=null,shots=[null,null],shotT=[0,0],shotI=0;
 let dbgT=0,clear=true,dropped=0,lastPF=0,litSince=0,peak=[],nmRing=[],nmIdx=0,nmEv=null,nmLast=0;
-let rowLit=new Float64Array(ROWS),srcV=null,rp=null,fIdx=0,LOG=[],roi=null,lastC=null,lastStretch=0,lastWin=0,camSet={},dvN=0;
-const LOG_COLS='frameIndex,timestampMs,dtMs,lateFrame,detectorState,armed,gateScore,stretchScore,windowScore,threshold,minLuma,maxLuma,litRowBefore,litRowPast,exposure,event,crossingMs';
+let camSkip=0,t0f=0,rowLit=new Float64Array(ROWS),srcV=null,rp=null,fIdx=0,LOG=[],roi=null,lastC=null,lastStretch=0,lastWin=0,camSet={},dvN=0;
+const LOG_COLS='frameIndex,timestampMs,dtMs,lateFrame,detectorState,armed,gateScore,stretchScore,windowScore,threshold,minLuma,maxLuma,litRowBefore,litRowPast,exposure,event,crossingMs,procMs,cameraFramesSkipped';
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
- const prev=lastT,dt=prev?t-prev:0;lastT=t;fIdx++;
+ t0f=performance.now();const prev=lastT,dt=prev?t-prev:0;lastT=t;fIdx++;
  const V=srcV||vid,vw=V.videoWidth,vh=V.videoHeight,sens=+$('sens').value;
  const exp=rp?(rp.fd||frameMs):frameMs; /* measured, not the asked rate: iPhone reports 60 but delivers 30 */
  const row={i:fIdx,t,dt,late:dt>2*exp?1:0,st:rp?'replay':fstate,armed:0,gate:'',str:'',win:'',thr:sens,minL:'',maxL:'',neg:'',pos:'',ev:'',tc:''};
@@ -557,7 +557,7 @@ function frame(t){
  /* a row lit for over 3 s without a break is not a runner: something moved and stayed (or was there when the baseline
     was taken and then left). It is absorbed into the background too, otherwise it stays lit forever and the approach
     tracker below takes it for a runner coming from that side. */
- for(let r=0;r<ROWS;r++)rowLit[r]=rowOn[r]?(rowLit[r]||t):0;
+ for(let r=0;r<ROWS;r++)rowLit[r]=rowOn[r]||gate&&Math.abs(r-R)<=W?(rowLit[r]||t):0; /* gate rows count as lit while the gate is: a ghost on the line (something there when the baseline was taken) is absorbed too */
  if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)||rowLit[r]&&t-rowLit[r]>FREEZE_MS){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
  if(!rp){peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();nearMiss(t,sens,C);detView(C)}
  else rp.C.push({C,t});
@@ -597,7 +597,7 @@ function frame(t){
 }
 function logRow(r){
  if(!rp&&!$('dbgOn').checked)return;
- const s=[r.i,r.t.toFixed(1),r.dt.toFixed(1),r.late,r.st,r.armed,r.gate,r.str,r.win,r.thr,r.minL,r.maxL,r.neg,r.pos,rp?'':(camSet.exposureTime??''),'"'+r.ev+'"',r.tc].join(',');
+ const s=[r.i,r.t.toFixed(1),r.dt.toFixed(1),r.late,r.st,r.armed,r.gate,r.str,r.win,r.thr,r.minL,r.maxL,r.neg,r.pos,rp?'':(camSet.exposureTime??''),'"'+r.ev+'"',r.tc,(performance.now()-t0f).toFixed(1),rp?'':camSkip].join(',');
  if(rp){rp.rows.push(s);rp.meta.push(r)}else{LOG.push(s);if(LOG.length>20000)LOG.splice(0,5000)}
 }
 function logHeader(extra){
@@ -733,7 +733,7 @@ $('logDl').onclick=()=>{const a=csvLink(logHeader()+'\n'+LOG.join('\n'),'sprintg
 let rec=null;
 function recStart(){
  if(!$('recOn').checked||!stream||!window.MediaRecorder||rec)return;
- const mt=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+ const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=h264','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
  try{const mr=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});rec={mr,parts:[],log0:LOG.length,mt:mr.mimeType||mt};setTimeout(()=>{if(rec&&rec.mr===mr)recStop(0)},30000);
   mr.ondataavailable=e=>{if(e.data&&e.data.size)rec.parts.push(e.data)};mr.onstop=recDone;mr.start(500)}catch(e){rec=null}
 }

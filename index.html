@@ -102,15 +102,14 @@ li small{color:var(--mut)}li img{display:block;width:100%;max-width:320px;border
 </section>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const PFX='sprintgate-v2-';
 const LIBQ=['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
 const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
-const PEERJS=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
-let role='',peer=null,conn=null,isLinked=false,actx=null,state='idle',busy=false,bArmed=false;
+const PEERJS=['https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+let role='',peer=null,isLinked=false,actx=null,state='idle',busy=false,bArmed=false;
 let tEmit=0,lockUntil=0,armedAt=0,setAt=0,offset=0,syncErr=0,samples=[],selfTest=false,heat=0,results=[];
 let stream=null,camLoop=false,bg=null,hit=0,hitT=0,hitPrev=0,lastT=0,frameMs=33,motion=0,tsSrc='',scanning=false,scanN=0,pendingOsc=null,wakeLock=null;
 let A={x:.5,y:.06},B={x:.5,y:.94};
@@ -158,21 +157,78 @@ function fireBeep(w,onAudible){
 }
 $('testBeep').onclick=async()=>{await audio();fireBeep(.05,()=>{})};
 
-/* ---- link: direct phone-to-phone connection (PeerJS) ---- */
-async function needPeer(){
- if(window.Peer)return true;
- if(await loadJs(PEERJS,()=>window.Peer))return true;
- ls('The linking library could not load. Check the internet connection on this phone.');return false;
+/* ---- link: an internet relay (MQTT over secure WebSocket) that works on any network,
+   upgraded to a direct phone-to-phone channel (PeerJS) when the networks allow it ---- */
+const MQ=['https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'];
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const TOP='sprintgate-kx7/v3/',me=Math.random().toString(36).slice(2,10);
+let mq=null,room='',lastHeard=0,dc=null,peerOpen=false,triedDirect=false,joinHint=null;
+const other=()=>role==='start'?'finish':'start';
+async function relay(code){
+ if(mq)return true;
+ if(!(await loadJs(MQ,()=>window.mqtt))){ls('The linking library could not load. Check this phone’s internet connection.');return false}
+ room=code;
+ for(const url of BROKERS){
+  ls('Connecting to the link server…');
+  mq=await new Promise(res=>{let ok=false;
+   const cl=mqtt.connect(url,{clientId:'sg'+me+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:6000,reconnectPeriod:0,keepalive:20});
+   const t=setTimeout(()=>{if(!ok){try{cl.end(true)}catch(e){}res(null)}},7000);
+   cl.once('connect',()=>{ok=true;clearTimeout(t);res(cl)});
+   cl.once('error',()=>{if(!ok){clearTimeout(t);try{cl.end(true)}catch(e){}res(null)}});
+  });
+  if(mq)break;
+ }
+ if(!mq){ls('Could not reach the link server. Check this phone’s internet connection, or switch between Wi-Fi and mobile data.');return false}
+ mq.options.reconnectPeriod=2000;
+ const sub=()=>mq.subscribe(TOP+room+'/'+role,{qos:0});sub();mq.on('connect',sub);
+ mq.on('message',(t,p)=>{let m;try{m=JSON.parse(new TextDecoder().decode(p))}catch(e){return}recv(m)});
+ return true;
 }
-function wire(c){
- conn=c;
- c.on('open',onLinked);
- c.on('data',d=>handle(d));
- c.on('close',()=>{isLinked=false;conn=null;ls('Link lost. '+(role==='start'?'Waiting for the finish phone to rejoin…':'Join again.'));updGo();updArm()});
- c.on('error',e=>ls('Link error: '+(e.type||e.message)));
+function recv(m){
+ if(!m||m.from===me||typeof m.k!=='string')return;
+ lastHeard=performance.now();
+ if(!isLinked)onLinked();
+ if(m.k==='hb'){if(role==='finish'&&m.pid&&!dc&&!triedDirect)tryDirect(m.pid);return}
+ handle(m);
 }
-function send(o){if(conn&&conn.open)try{conn.send(o)}catch(e){}}
-function onLinked(){isLinked=true;ls('Linked ✓');$('qrS').classList.add('hide');scanning=false;updGo();updArm()}
+function send(o){
+ o.from=me;
+ if(dc&&dc.open){try{dc.send(o);return}catch(e){}}
+ if(mq&&mq.connected)mq.publish(TOP+room+'/'+other(),JSON.stringify(o),{qos:0});
+}
+function onLinked(){
+ isLinked=true;clearTimeout(joinHint);
+ ls('Linked ✓ '+(dc&&dc.open?'(direct)':'(via link server)'));
+ $('qrS').classList.add('hide');scanning=false;updGo();updArm();
+}
+function wireDc(c){
+ c.on('open',()=>{dc=c;if(isLinked)ls('Linked ✓ (direct)')});
+ c.on('data',recv);
+ c.on('close',()=>{if(dc===c){dc=null;if(isLinked)ls('Linked ✓ (via link server)')}});
+ c.on('error',()=>{});
+}
+async function startDirect(code){ /* start phone: listen for an optional direct channel */
+ try{if(!(await loadJs(PEERJS,()=>window.Peer)))return;
+  peer=new Peer(PFX+code,{debug:0});
+  peer.on('open',()=>peerOpen=true);
+  peer.on('connection',c=>{if(dc&&dc.open){c.close();return}wireDc(c)});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+  peer.on('error',()=>{});
+ }catch(e){}
+}
+async function tryDirect(pid){ /* finish phone: try the direct channel; the relay keeps working if it fails */
+ triedDirect=true;
+ try{if(!(await loadJs(PEERJS,()=>window.Peer)))return;
+  peer=new Peer({debug:0});
+  peer.on('open',()=>wireDc(peer.connect(pid,{reliable:true})));
+  peer.on('error',()=>{});
+ }catch(e){}
+}
+setInterval(()=>{
+ if(!mq||role==='solo')return;
+ send({k:'hb',pid:role==='start'&&peerOpen?PFX+room:undefined});
+ if(isLinked&&performance.now()-lastHeard>8000){isLinked=false;ls('Link lost. Reconnecting… keep both phones open on this page.');updGo();updArm()}
+},2000);
 function handle(m){
  if(!m||typeof m.k!=='string')return;
  if(m.k==='ping'&&role==='start')send({k:'pong',t0:m.t0,ta:performance.now()});
@@ -184,28 +240,28 @@ function handle(m){
 }
 function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
 async function hostStart(){
- if(!(await needPeer()))return;
- const c=newCode();$('code').textContent=c.toUpperCase();ls('Connecting…');
+ const c=newCode();$('code').textContent=c.toUpperCase();
  if(await loadJs(LIBQ,()=>window.qrcode)){try{drawQR($('qrS'),location.href.split('#')[0]+'#'+c)}catch(e){$('qrS').classList.add('hide')}}else $('qrS').classList.add('hide');
- if(peer)try{peer.destroy()}catch(e){}
- peer=new Peer(PFX+c,{debug:0});
- peer.on('open',()=>ls('Waiting for the finish phone…'));
- peer.on('connection',cn=>{if(conn&&conn.open){cn.close();return}wire(cn)});
- peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
- peer.on('error',e=>{if(e.type==='unavailable-id')hostStart();else if(!isLinked)ls('Link server problem: '+e.type+'. Check the internet connection.')});
+ if(!(await relay(c)))return;
+ if(!isLinked)ls('Waiting for the finish phone…');
+ startDirect(c);
 }
 async function joinCode(s){
  const m=(s||'').trim().toLowerCase().match(/(?:#|^)([a-z0-9]{4})$/),c=m&&m[1];
  if(!c){ls('Type the 4-letter code shown on the start phone.');return}
- if(isLinked)return;
- $('codeIn').value=c.toUpperCase();scanning=false;
- if(!(await needPeer()))return;
- ls('Linking…');
- if(peer)try{peer.destroy()}catch(e){}
- peer=new Peer({debug:0});
- peer.on('open',()=>wire(peer.connect(PFX+c,{reliable:true})));
- peer.on('error',e=>{ls(e.type==='peer-unavailable'?'No start phone with code '+c.toUpperCase()+'. Check the code and that the start phone is open on it.':'Link problem: '+e.type+'. Check the internet connection.');if(!isLinked)scanning=!!stream});
+ if(isLinked||busyJoin)return;
+ if(mq&&room!==c){try{mq.end(true)}catch(e){}mq=null}
+ busyJoin=true;$('codeIn').value=c.toUpperCase();scanning=false;
+ const ok=await relay(c);busyJoin=false;
+ if(!ok){scanning=!!stream;return}
+ if(!isLinked){
+  ls('Looking for the start phone on code '+c.toUpperCase()+'…');
+  send({k:'hb'});
+  clearTimeout(joinHint);
+  joinHint=setTimeout(()=>{if(!isLinked)ls('No start phone answering on code '+c.toUpperCase()+' yet. Check the code, and keep the start phone open on its code screen.')},9000);
+ }
 }
+let busyJoin=false;
 $('joinB').onclick=()=>joinCode($('codeIn').value);
 $('codeIn').onkeydown=e=>{if(e.key==='Enter')joinCode($('codeIn').value)};
 function drawQR(c,text){

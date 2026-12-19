@@ -1,506 +1,378 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>SprintGate</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a7d4f">
+<html lang="en"><head><meta charset="utf-8">
+<title>SprintGate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
 <style>
-:root{--bg:#fff;--fg:#14181f;--mut:#5b6573;--card:#f0f2f5;--acc:#0a7d4f;--accfg:#fff;--red:#d92d20;color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1319;--fg:#eef1f5;--mut:#9aa5b4;--card:#1a212b;--acc:#2ecc8f;--accfg:#06150e;--red:#ff5a4e}}
+:root{--bg:#0b0f14;--card:#151b23;--ink:#f2f5f8;--mut:#8b97a6;--acc:#22d37a;--red:#ff4d3d;--amb:#ffb020;--line:#2a333f;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
 main{max-width:560px;margin:0 auto;padding:16px}
-h1{margin:0 0 4px;font-size:32px;line-height:1.05}p{margin:6px 0;color:var(--mut)}
-.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
-button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;min-height:48px;background:var(--acc);color:var(--accfg);width:100%;margin:6px 0;touch-action:manipulation}
-button.alt{background:transparent;color:var(--fg);border:1px solid var(--mut)}
+h1{font-size:30px;line-height:1.05;margin:4px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px;min-height:52px;width:100%;background:var(--acc);color:#04140b;margin:6px 0;touch-action:manipulation}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.3}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button:disabled{opacity:.4}
-label{display:block;margin:10px 0 2px;font-size:14px;color:var(--mut)}
-label.chk{display:flex;gap:8px;align-items:center;color:var(--fg)}label.chk input{width:22px;height:22px}
-input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--mut);background:var(--bg);color:var(--fg)}
+.huge{font-size:24px;min-height:130px}.huge small{display:block;font-size:15px;font-weight:500;opacity:.8}
+#fire{font-size:40px;min-height:150px;letter-spacing:.05em}
+.time{font:800 76px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 4px}
+.st{font-weight:600;text-align:center;margin:8px 0}
+.ok{color:var(--acc)}.warn{color:var(--amb)}.bad{color:var(--red)}
+.mut{color:var(--mut);font-size:14px;margin:6px 0}
+.hide{display:none!important}
+.qr{display:block;margin:6px auto;width:min(78vw,300px);background:#fff;border-radius:12px;image-rendering:pixelated}
+.code{font:800 40px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.25em;text-align:center;margin:4px 0}
+.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;min-height:180px;touch-action:none;user-select:none;-webkit-user-select:none}
+video{display:block;width:100%}
+.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.dot{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px solid #fff;background:rgba(255,77,61,.8);pointer-events:none;box-shadow:0 0 0 1px #0009}
+.guide{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.45);pointer-events:none}
+.bar{height:10px;border-radius:5px;background:#0008;position:relative;overflow:hidden;margin:8px 0}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc)}
+.bar b{position:absolute;top:0;bottom:0;width:3px;background:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{padding:0;border:0;accent-color:var(--acc)}
-.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 130px}
-.big{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0;line-height:1.1}
-.mid{text-align:center;color:var(--mut)}
-.hide{display:none!important}.ls,#fstat,#sstat2{font-weight:600;color:var(--fg)}
-.qr{width:100%;max-width:240px;display:block;margin:8px auto;background:#fff;border-radius:8px;image-rendering:pixelated}
-.wrap{position:relative;border-radius:12px;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
-video{width:100%;display:block}
-#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(255,59,48,.75);pointer-events:none;box-shadow:0 0 0 1px #0008}
-.h.m{width:24px;height:24px;margin:-12px 0 0 -12px;background:rgba(255,255,255,.5)}
-.guide{display:none;position:absolute;left:50%;top:50%;width:60%;max-height:80%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.4);pointer-events:none}
-.scan #ov,.scan .h{display:none}.scan .guide{display:block}
-.ok{color:var(--acc)!important}
-.meter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;position:relative;margin-top:6px}
-.meter i{display:block;height:100%;width:0;background:var(--acc)}
-.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--red)}
-ol{padding-left:24px;margin:6px 0;font-variant-numeric:tabular-nums}li{margin:8px 0}
-li small{color:var(--mut)}li img{display:block;width:100%;max-width:320px;border-radius:8px;margin-top:4px}
-</style></head>
-<body><main>
+ol{margin:8px 0;padding-left:24px;font-variant-numeric:tabular-nums}li{margin:4px 0}li small{color:var(--mut)}
+details summary{cursor:pointer;color:var(--mut);padding:8px 0}
+</style></head><body><main>
 <h1>SprintGate</h1>
-<p>Sprint timing with two phones: a gun beep at the start, a camera finish line at the end.</p>
+<p class="sub">Two-phone sprint timer. The gun starts the clock, the camera stops it.</p>
 
-<section id="pick">
- <div class="card"><button id="rS">Start phone</button><p>At the start line. Shows a code and fires the gun.</p></div>
- <div class="card"><button id="rF">Finish phone</button><p>At the finish line, on a tripod or propped up, camera looking across the track. Stops the clock when a runner crosses your line.</p></div>
- <div class="card"><button class="alt" id="rO">One phone at the finish (solo)</button><p>The finish phone beeps the start itself and allows for the sound’s travel time to the start line.</p></div>
+<section id="home">
+ <button class="huge" id="bStart">Start phone<small>at the start line · fires the gun</small></button>
+ <button class="huge alt" id="bFinish">Finish phone<small>at the finish line · camera stops the clock</small></button>
+ <p class="mut">Open this page on both phones. Tap Start phone on one and Finish phone on the other, then point the finish phone at the QR code.</p>
 </section>
 
-<section id="sec-s" class="hide">
- <div class="card"><b>1. Link the phones</b>
-  <p>On the finish phone, open this page, tap “Finish phone” and point it at this QR code, or type the code.</p>
-  <canvas id="qrS" class="qr"></canvas>
-  <div class="big" id="code" style="font-size:48px;letter-spacing:.2em">····</div>
-  <p class="ls">Preparing…</p>
+<section id="vStart" class="hide">
+ <div class="card">
+  <p class="st warn" id="sLink">Connecting…</p>
+  <div id="pairBox">
+   <canvas id="qr" class="qr"></canvas>
+   <div class="code" id="code">·····</div>
+   <p class="mut" style="text-align:center">On the other phone tap Finish phone and point its camera at this code.</p>
+  </div>
  </div>
- <div class="card"><b>2. Fire</b>
-  <div class="big" id="sstat" style="font-size:40px">Not linked</div>
-  <p class="mid">Max volume, phone’s own speaker (not Bluetooth), pointed down the track.</p>
-  <button id="go" disabled>Fire the gun</button>
+ <div class="card">
+  <div class="time" id="sTime">0.00</div>
+  <p class="st" id="sState">Waiting for the finish phone</p>
+  <button id="fire" disabled>FIRE</button>
   <button class="alt hide" id="cancel">Cancel (false start)</button>
-  <div class="row">
-   <div><label for="sOff">Sound offset (ms)</label><input type="number" id="sOff" value="0" inputmode="numeric"></div>
-   <div><button class="alt" id="testBeep">Test beep</button></div>
-  </div>
-  <p style="font-size:13px">The clock starts at the moment the phone’s audio hardware plays the beep. If the beep comes out late on your phone, enter a positive number of ms to move the start later; negative moves it earlier.</p>
+  <ol id="sRes"></ol>
+  <details><summary>Sound offset</summary>
+   <label for="sOff">Offset in ms. The clock starts when the speaker plays the beep, plus this offset. Raise it if times come out too long, lower it if too short.</label>
+   <div class="row"><input type="number" id="sOff" value="0" inputmode="numeric"><button class="alt" id="testBeep">Test beep</button></div>
+  </details>
  </div>
- <button class="alt back">Back</button>
 </section>
 
-<section id="sec-f" class="hide">
- <div class="card"><b id="camT">1. Scan the start phone’s QR code</b>
-  <p class="ls" id="lsF">Point this camera at the QR code on the start phone.</p>
-  <div class="wrap" id="wrap"><video id="vid" playsinline muted></video>
-   <svg id="ov" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line id="ln" stroke="#ff3b30" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
-   <div class="h" id="hA"></div><div class="h" id="hB"></div><div class="h m" id="hM"></div>
-   <div class="guide"></div>
+<section id="vFinish" class="hide">
+ <div class="card">
+  <p class="st warn" id="fLink">Point the camera at the QR code on the start phone</p>
+  <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video>
+   <svg class="ov hide" id="ov" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line id="ln" stroke="#ff4d3d" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>
+   <div class="dot hide" id="dA"></div><div class="dot hide" id="dB"></div>
+   <div class="guide" id="guide"></div>
   </div>
-  <p id="info">Opening camera…</p>
-  <button id="enable" class="hide">Open camera</button>
-  <div id="linkCard">
-   <label for="codeIn">No camera, or it won’t scan? Type the code shown on the start phone:</label>
-   <div class="row"><input type="text" id="codeIn" maxlength="4" placeholder="4-letter code" autocapitalize="characters" autocomplete="off"><button class="alt" id="joinB" style="flex:0 0 100px">Join</button></div>
-  </div>
-  <div id="lineBits" class="hide">
-   <p style="font-size:13px">Drag the red dots onto the finish line painted on the track (both ends, so it can sit at an angle). Drag the middle dot to move the whole line. The line turns green when something crosses it.</p>
-   <div class="meter"><i id="mI"></i><b id="mB"></b></div>
-   <p id="live" style="font-size:13px">motion 0%</p>
-   <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="10">
-   <button class="alt" id="resetLine">Reset line to the middle</button>
+  <p class="mut" id="camInfo">Opening camera…</p>
+  <button class="alt hide" id="camBtn">Allow camera</button>
+  <div id="manual" class="row"><input id="codeIn" maxlength="5" placeholder="or type the code" autocapitalize="characters" autocomplete="off" aria-label="Code from the start phone"><button class="alt" id="join" style="flex:0 0 96px">Join</button></div>
+  <div id="lineUI" class="hide">
+   <p class="mut">Drag the two red dots onto the finish line on the track. The line turns green while something crosses it.</p>
+   <div class="bar"><i id="mI"></i><b id="mB"></b></div>
+   <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="3" max="40" value="12">
   </div>
  </div>
- <div class="card"><b id="timeT">2. Time</b>
-  <div class="big" id="time">0.00</div>
-  <p class="mid" id="unc">seconds</p>
-  <p class="mid" id="fstat">Link the phones and open the camera.</p>
-  <button id="arm" disabled>Arm: sync clocks and wait for the gun</button>
-  <button class="alt hide" id="stopRun">Cancel this run</button>
-  <button class="alt" id="test" disabled>Self-test: wave a hand through the line</button>
+ <div class="card">
+  <div class="time" id="fTime">0.00</div>
+  <p class="st" id="fState">Not linked</p>
   <div class="row">
-   <div><label for="dist">Distance (m)</label><input type="number" id="dist" value="100" min="0" inputmode="decimal"></div>
-   <div><label for="cOff">Camera delay (ms)</label><input type="number" id="cOff" value="0" inputmode="numeric"></div>
+   <div><label for="dist">Distance (m)</label><input type="number" id="dist" value="40" min="0" inputmode="decimal"></div>
+   <div><button class="alt" id="wave">Test: wave through the line</button></div>
   </div>
-  <label class="chk hide" id="sndWrap"><input type="checkbox" id="snd" checked> Allow for the beep’s travel time to the start line</label>
-  <ol id="res"></ol>
-  <button class="alt" id="copy">Copy results</button>
+  <ol id="fRes"></ol>
  </div>
- <button class="alt back">Back</button>
 </section>
+<button class="alt hide" id="back">Back</button>
 </main>
-
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/qrcode.min.js"></script>
+<script src="lib/jsQR.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
-const PFX='sprintgate-v2-';
-const LIBQ=['lib/qrcode.min.js','https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'];
-const LIBS=['lib/jsQR.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
-const PEERJS=['lib/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
-let role='',peer=null,isLinked=false,actx=null,state='idle',busy=false,bArmed=false;
-let tEmit=0,lockUntil=0,armedAt=0,setAt=0,offset=0,syncErr=0,samples=[],selfTest=false,heat=0,results=[];
-let stream=null,camLoop=false,bg=null,hit=0,hitT=0,hitPrev=0,lastT=0,frameMs=33,motion=0,tsSrc='',scanning=false,scanN=0,pendingOsc=null,wakeLock=null;
-let A={x:.5,y:.06},B={x:.5,y:.94};
-const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{willReadFrequently:true});
-const sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
-const ls=t=>document.querySelectorAll('.ls').forEach(e=>e.textContent=t);
-const fstat=t=>$('fstat').textContent=t;
-function loadJs(urls,test){return new Promise(res=>{let i=0;(function n(){if(test())return res(true);if(i>=urls.length)return res(false);const s=document.createElement('script');s.src=urls[i++];s.onload=n;s.onerror=n;document.head.appendChild(s)})()})}
-function pick(r){$('pick').classList.add('hide');$(r).classList.remove('hide')}
-document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{location.hash='';location.reload()});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const TOP='sprintgate5/',me=Math.random().toString(36).slice(2,9);
+let role='',code='',clients=[],seen=new Set(),seq=0,linked=false,lastHeard=0,beatIv=null;
+let offset=0,syncErr=null,samples=[];
+let actx=null,firing=false,tStart=0,fArmed=false,pend=null,fireT=0;
+let fstate='idle',tEmit=0,lockUntil=0,stream=null,bg=null,hit=0,hitT=0,hitPrev=0,lastT=0,frameMs=33,motion=0,scanN=0,tsSrc='display';
+let A={x:.5,y:.08},B={x:.5,y:.92};
 
-/* ---- saved settings (this phone only) ---- */
-const KEEP=['sOff','dist','cOff','sens'];
-function loadSet(){try{const s=JSON.parse(localStorage.getItem('sprintgate2')||'{}');KEEP.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.A&&s.B){A=s.A;B=s.B}}catch(e){}}
-function saveSet(){try{const s={A,B};KEEP.forEach(k=>s[k]=$(k).value);localStorage.setItem('sprintgate2',JSON.stringify(s))}catch(e){}}
-KEEP.forEach(k=>$(k).addEventListener('change',saveSet));
-loadSet();
-async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role)keepAwake()});
+const setT=(id,t,c)=>{const e=$(id);e.textContent=t;e.className='st'+(c?' '+c:'')};
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('sg5.'+k);localStorage.setItem('sg5.'+k,v)}catch(e){return null}};
+['sOff','dist','sens'].forEach(k=>{const v=store(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store(k,$(k).value))});
+try{const l=JSON.parse(store('line')||'null');if(l&&l.A&&l.B){A=l.A;B=l.B}}catch(e){}
+function show(v){['home','vStart','vFinish'].forEach(i=>$(i).classList.toggle('hide',i!==v));$('back').classList.toggle('hide',v==='home')}
+$('back').onclick=()=>{location.hash='';location.reload()};
+async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role)wake()});
 
-/* ---- audio: the clock starts when the hardware actually plays the beep ---- */
-async function audio(){
+/* ================= link: two internet relays at once, duplicates dropped ================= */
+function connect(){
+ if(!window.mqtt){setT(role==='start'?'sLink':'fLink','The link library did not load. Reload the page.','bad');return}
+ for(const url of BROKERS){
+  let c;try{c=mqtt.connect(url,{clientId:'sg5'+me+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:2000,keepalive:20})}catch(e){continue}
+  c.on('connect',()=>{c.subscribe(TOP+code+'/'+role,{qos:0});linkUI()});
+  c.on('message',(t,p)=>{let m;try{m=JSON.parse(new TextDecoder().decode(p))}catch(e){return}recv(m)});
+  c.on('error',()=>{});c.on('close',linkUI);
+  clients.push(c);
+ }
+ beatIv=setInterval(beat,1000);linkUI();
+}
+const up=()=>clients.filter(c=>c.connected).length;
+function send(o,qos){
+ if(!o.id){o.id=me+'.'+(++seq);o.from=me}
+ const s=JSON.stringify(o),t=TOP+code+'/'+(role==='start'?'finish':'start');
+ for(const c of clients)if(c.connected)try{c.publish(t,s,{qos:qos||0})}catch(e){}
+}
+function sendTwice(o){send(o,1);setTimeout(()=>send(o,1),250)}
+function recv(m){
+ if(!m||m.from===me||typeof m.k!=='string'||typeof m.id!=='string'||seen.has(m.id))return;
+ seen.add(m.id);if(seen.size>3000)seen=new Set([m.id]);
+ lastHeard=performance.now();
+ if(!linked){linked=true;onLink()}
+ (role==='start'?onStartMsg:onFinishMsg)(m);
+}
+function beat(){
+ if(role==='start')send({k:'hb'});
+ else send({k:'hb',armed:fstate==='armed'});
+ if(linked&&performance.now()-lastHeard>6000){linked=false;onUnlink()}
+ linkUI();
+}
+function linkUI(){
+ const id=role==='start'?'sLink':'fLink';if(!role)return;
+ if(linked)setT(id,'Linked ✓'+(syncErr!=null?' · clocks synced ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
+ else if(role==='finish'&&!code)setT(id,'Point the camera at the QR code on the start phone','warn');
+ else if(!up())setT(id,'Connecting to the internet… (check this phone’s data or Wi-Fi)','warn');
+ else setT(id,role==='start'?'Ready to pair: scan this code with the finish phone':'Looking for start phone '+code.toUpperCase()+'… keep it open on its code','warn');
+}
+function onLink(){
+ linkUI();
+ if(role==='start'){$('pairBox').classList.add('hide');updFire()}
+ else{['ov','dA','dB','lineUI'].forEach(i=>$(i).classList.remove('hide'));$('guide').classList.add('hide');$('manual').classList.add('hide');drawLine();bg=null;doSync()}
+}
+function onUnlink(){
+ linkUI();
+ if(role==='start'){fArmed=false;$('pairBox').classList.remove('hide');updFire();setT('sLink','Link lost. Reconnecting… keep both phones on this page.','bad')}
+ else{if(fstate!=='run')fstate='idle';fUI();setT('fLink','Link lost. Reconnecting… keep both phones on this page.','bad')}
+}
+
+/* ================= start phone ================= */
+const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c};
+function drawQR(text){
+ const c=$('qr');try{const q=qrcode(0,'M');q.addData(text);q.make();
+  const n=q.getModuleCount(),m=4,s=8;c.width=c.height=(n+2*m)*s;
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
+ }catch(e){c.classList.add('hide')}
+}
+$('bStart').onclick=()=>{
+ role='start';show('vStart');unlockAudio();wake();
+ code=newCode();$('code').textContent=code.toUpperCase();
+ drawQR(location.origin+location.pathname+'#'+code);connect();
+};
+function updFire(){
+ if(firing)return;
+ $('fire').disabled=!(linked&&fArmed);
+ setT('sState',!linked?'Waiting for the finish phone':fArmed?'Ready. Runner on the line, then FIRE.':'Finish phone is getting ready…',linked&&fArmed?'ok':'');
+}
+function onStartMsg(m){
+ if(m.k==='ping')send({k:'pong',t0:m.t0,ta:performance.now()});
+ else if(m.k==='hb'){fArmed=!!m.armed;updFire()}
+ else if(m.k==='synced'){syncErr=+m.e||0;linkUI()}
+ else if(m.k==='result'){
+  firing=false;$('cancel').classList.add('hide');
+  const T=+m.T;$('sTime').textContent=T.toFixed(2);addRes('sRes',T,m.d);
+  setT('sState','Finish: '+T.toFixed(2)+' s','ok');fArmed=false;setTimeout(updFire,1500);
+ }
+}
+async function unlockAudio(){
  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
  try{await actx.resume()}catch(e){}
- const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start();
- const t=performance.now();while(actx.state!=='running'&&performance.now()-t<1500)await new Promise(r=>setTimeout(r,20));
- return actx;
+ try{const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start()}catch(e){}
+ const t=performance.now();while(actx.state!=='running'&&performance.now()-t<1500)await sleep(20);
 }
-/* schedule a beep w seconds ahead; onAudible(ta) gets the performance.now() time the sound left the speaker */
-function fireBeep(w,onAudible){
+/* schedule the gun beep w s ahead; cb(ta) gets the performance.now() time the speaker actually played it */
+function beep(w,cb){
  const t0=actx.currentTime+w,o=actx.createOscillator(),g=actx.createGain();
- o.type='square';o.frequency.value=3000;g.gain.value=1;o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+.4);
+ o.type='square';o.frequency.value=2800;g.gain.value=1;o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+.45);
  let done=false;
  const iv=setInterval(()=>{
   if(done)return;let ta=null;
   const ts=actx.getOutputTimestamp?actx.getOutputTimestamp():null;
-  if(ts&&ts.contextTime>0&&ts.performanceTime>0){
-   if(ts.contextTime>=t0)ta=ts.performanceTime-(ts.contextTime-t0)*1000;
-  }else if(actx.currentTime>=t0){
-   ta=performance.now()-(actx.currentTime-t0)*1000+(actx.outputLatency||actx.baseLatency||0)*1000;
-  }
-  if(ta!=null){done=true;clearInterval(iv);onAudible(ta+(+$('sOff').value||0))}
+  if(ts&&ts.contextTime>0&&ts.performanceTime>0){if(ts.contextTime>=t0)ta=ts.performanceTime-(ts.contextTime-t0)*1000}
+  else if(actx.currentTime>=t0)ta=performance.now()-(actx.currentTime-t0)*1000+(actx.outputLatency||actx.baseLatency||0)*1000;
+  if(ta!=null){done=true;clearInterval(iv);cb(ta+(+$('sOff').value||0))}
  },2);
- return {o,cancel(){done=true;clearInterval(iv);try{o.stop()}catch(e){}}};
+ return{cancel(){done=true;clearInterval(iv);try{o.stop()}catch(e){}}};
 }
-$('testBeep').onclick=async()=>{await audio();fireBeep(.05,()=>{})};
-
-/* ---- link: an internet relay (MQTT over secure WebSocket) that works on any network,
-   upgraded to a direct phone-to-phone channel (PeerJS) when the networks allow it ---- */
-const MQ=['lib/mqtt.min.js','https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js'];
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
-const TOP='sprintgate-kx7/v3/',me=Math.random().toString(36).slice(2,10);
-let mq=null,room='',lastHeard=0,dc=null,peerOpen=false,triedDirect=false,joinHint=null;
-const other=()=>role==='start'?'finish':'start';
-async function relay(code){
- if(mq)return true;
- if(!(await loadJs(MQ,()=>window.mqtt))){ls('The linking library could not load. Check this phone’s internet connection.');return false}
- room=code;
- for(const url of BROKERS){
-  ls('Connecting to the link server…');
-  mq=await new Promise(res=>{let ok=false;
-   const cl=mqtt.connect(url,{clientId:'sg'+me+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:6000,reconnectPeriod:0,keepalive:20});
-   const t=setTimeout(()=>{if(!ok){try{cl.end(true)}catch(e){}res(null)}},7000);
-   cl.once('connect',()=>{ok=true;clearTimeout(t);res(cl)});
-   cl.once('error',()=>{if(!ok){clearTimeout(t);try{cl.end(true)}catch(e){}res(null)}});
-  });
-  if(mq)break;
- }
- if(!mq){ls('Could not reach the link server. Check this phone’s internet connection, or switch between Wi-Fi and mobile data.');return false}
- mq.options.reconnectPeriod=2000;
- const sub=()=>mq.subscribe(TOP+room+'/'+role,{qos:0});sub();mq.on('connect',sub);
- mq.on('message',(t,p)=>{let m;try{m=JSON.parse(new TextDecoder().decode(p))}catch(e){return}recv(m)});
- return true;
-}
-function recv(m){
- if(!m||m.from===me||typeof m.k!=='string')return;
- lastHeard=performance.now();
- if(!isLinked)onLinked();
- if(m.k==='hb'){if(role==='finish'&&m.pid&&!dc&&!triedDirect)tryDirect(m.pid);return}
- handle(m);
-}
-function send(o){
- o.from=me;
- if(dc&&dc.open){try{dc.send(o);return}catch(e){}}
- if(mq&&mq.connected)mq.publish(TOP+room+'/'+other(),JSON.stringify(o),{qos:0});
-}
-let syncedE=null;
-function linkStatus(){
- if(!isLinked)return;
- ls('Linked ✓'+(syncedE!=null?' · clocks synced ±'+Math.max(1,Math.round(syncedE))+' ms':' · syncing clocks…')+' · '+(dc&&dc.open?'direct':'via link server'));
- document.querySelectorAll('.ls').forEach(e=>e.classList.add('ok'));
-}
-function onLinked(){
- isLinked=true;clearTimeout(joinHint);
- $('qrS').classList.add('hide');scanning=false;
- if(role==='finish'){
-  $('wrap').classList.remove('scan');$('lineBits').classList.remove('hide');$('linkCard').classList.add('hide');
-  $('camT').textContent='1. Finish line camera';drawLine();bg=null;
-  if(syncedE==null)setTimeout(autoSync,400);
- }
- linkStatus();updGo();updArm();
-}
-async function autoSync(){
- if(state!=='idle'||!isLinked)return;
- state='syncing';fstat('Syncing clocks…');
- const ok=await sync();state='idle';
- if(ok){syncedE=syncErr;send({k:'synced',e:syncErr});fstat('Synced. Set the line on the track, then arm.')}
- else fstat('Clock sync failed. Tap Arm to try again.');
- linkStatus();updArm();
-}
-function wireDc(c){
- c.on('open',()=>{dc=c;linkStatus()});
- c.on('data',recv);
- c.on('close',()=>{if(dc===c){dc=null;linkStatus()}});
- c.on('error',()=>{});
-}
-async function startDirect(code){ /* start phone: listen for an optional direct channel */
- try{if(!(await loadJs(PEERJS,()=>window.Peer)))return;
-  peer=new Peer(PFX+code,{debug:0});
-  peer.on('open',()=>peerOpen=true);
-  peer.on('connection',c=>{if(dc&&dc.open){c.close();return}wireDc(c)});
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('error',()=>{});
- }catch(e){}
-}
-async function tryDirect(pid){ /* finish phone: try the direct channel; the relay keeps working if it fails */
- triedDirect=true;
- try{if(!(await loadJs(PEERJS,()=>window.Peer)))return;
-  peer=new Peer({debug:0});
-  peer.on('open',()=>wireDc(peer.connect(pid,{reliable:true})));
-  peer.on('error',()=>{});
- }catch(e){}
-}
-setInterval(()=>{
- if(!mq||role==='solo')return;
- send({k:'hb',pid:role==='start'&&peerOpen?PFX+room:undefined});
- if(isLinked&&performance.now()-lastHeard>8000){isLinked=false;document.querySelectorAll('.ls').forEach(e=>e.classList.remove('ok'));ls('Link lost. Reconnecting… keep both phones open on this page.');updGo();updArm()}
-},2000);
-function handle(m){
- if(!m||typeof m.k!=='string')return;
- if(m.k==='ping'&&role==='start')send({k:'pong',t0:m.t0,ta:performance.now()});
- else if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
- else if(m.k==='armed'&&role==='start'){bArmed=!!m.v;updGo()}
- else if(m.k==='synced'&&role==='start'){syncedE=+m.e||0;linkStatus()}
- else if(m.k==='set'&&role==='finish')gotSet();
- else if(m.k==='start'&&role==='finish')gotStart(+m.ta);
- else if(m.k==='cancel'&&role==='finish')gotCancel('Start cancelled (false start). Arm again.');
-}
-function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
-async function hostStart(){
- const c=newCode();$('code').textContent=c.toUpperCase();
- if(await loadJs(LIBQ,()=>window.qrcode)){try{drawQR($('qrS'),location.href.split('#')[0]+'#'+c)}catch(e){$('qrS').classList.add('hide')}}else $('qrS').classList.add('hide');
- if(!(await relay(c)))return;
- if(!isLinked)ls('Waiting for the finish phone…');
- startDirect(c);
-}
-async function joinCode(s){
- const m=(s||'').trim().toLowerCase().match(/(?:#|^)([a-z0-9]{4})$/),c=m&&m[1];
- if(!c){ls('Type the 4-letter code shown on the start phone.');return}
- if(isLinked||busyJoin)return;
- if(mq&&room!==c){try{mq.end(true)}catch(e){}mq=null}
- busyJoin=true;$('codeIn').value=c.toUpperCase();scanning=false;
- const ok=await relay(c);busyJoin=false;
- if(!ok){scanning=!!stream;return}
- if(!isLinked){
-  ls('Looking for the start phone on code '+c.toUpperCase()+'…');
-  send({k:'hb'});
-  clearTimeout(joinHint);
-  joinHint=setTimeout(()=>{if(!isLinked)ls('No start phone answering on code '+c.toUpperCase()+' yet. Check the code, and keep the start phone open on its code screen.')},9000);
- }
-}
-let busyJoin=false;
-$('joinB').onclick=()=>joinCode($('codeIn').value);
-$('codeIn').onkeydown=e=>{if(e.key==='Enter')joinCode($('codeIn').value)};
-function drawQR(c,text){
- const q=qrcode(0,'M');q.addData(text);q.make();
- const n=q.getModuleCount(),m=4,s=6;c.width=c.height=(n+2*m)*s;
- const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
- for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
-}
-
-/* ---- roles ---- */
-$('rS').onclick=()=>{pick('sec-s');role='start';audio();keepAwake();hostStart()};
-function finishRole(r){
- pick('sec-f');role=r;keepAwake();
- if(r==='solo'){$('linkCard').classList.add('hide');$('lsF').classList.add('hide');$('lineBits').classList.remove('hide');$('sndWrap').classList.remove('hide');$('camT').textContent='1. Camera and finish line';
-  $('arm').textContent='Start: beep in 3 to 5 s';fstat('Set the line on the track, then tap Start.')}
- else{$('wrap').classList.add('scan');fstat('Scan the start phone’s QR code first.')}
- openCam().then(ok=>{if(ok&&r==='finish'&&!isLinked)startScan()});
-}
-$('rF').onclick=()=>{finishRole('finish');audio()};
-$('rO').onclick=()=>{finishRole('solo');audio()};
-
-/* ---- clock sync (offset = start-phone clock minus finish-phone clock) ---- */
-function sync(n=30){
- return new Promise(res=>{samples=[];let i=0;
-  const iv=setInterval(()=>{
-   if(i++>=n){clearInterval(iv);setTimeout(()=>{
-    if(samples.length){const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2}
-    res(samples.length>0)},500);return}
-   send({k:'ping',t0:performance.now()})},40)});
-}
-
-/* ---- start phone ---- */
-function updGo(){
- if(role!=='start'||busy)return;$('go').disabled=!(isLinked&&bArmed);
- $('sstat').textContent=!isLinked?'Not linked':bArmed?'Ready':'Waiting for the finish phone to arm';
-}
-$('go').onclick=async()=>{
- busy=true;$('go').disabled=true;$('sstat').textContent='Set…';
- await audio();send({k:'set'});$('cancel').classList.remove('hide');
- pendingOsc=fireBeep(2+Math.random()*2,ta=>{
-  send({k:'start',ta});pendingOsc=null;
-  $('sstat').textContent='GO!';$('cancel').classList.add('hide');
-  setTimeout(()=>{busy=false;bArmed=false;updGo()},2500);
- });
+$('testBeep').onclick=async()=>{await unlockAudio();beep(.05,()=>{})};
+$('fire').onclick=async()=>{
+ await unlockAudio();firing=true;fireT=performance.now();$('fire').disabled=true;tStart=0;
+ setT('sState','Set…','warn');$('cancel').classList.remove('hide');$('sTime').textContent='0.00';
+ sendTwice({k:'set'});
+ pend=beep(2+Math.random()*1.5,ta=>{pend=null;tStart=ta;sendTwice({k:'go',ta});setT('sState','GO! Timing…','ok')});
 };
 $('cancel').onclick=()=>{
- if(pendingOsc){pendingOsc.cancel();pendingOsc=null}send({k:'cancel'});
- $('cancel').classList.add('hide');busy=false;bArmed=false;$('sstat').textContent='Cancelled';setTimeout(updGo,1500);
+ if(pend){pend.cancel();pend=null}sendTwice({k:'cancel'});
+ firing=false;tStart=0;$('cancel').classList.add('hide');$('sTime').textContent='0.00';setT('sState','Cancelled','warn');setTimeout(updFire,1200);
 };
 
-/* ---- finish phone: camera ---- */
-function updArm(){
- const ok=!!stream&&state==='idle';
- $('arm').disabled=!(ok&&(role==='solo'||isLinked));$('test').disabled=!ok;
+/* ================= finish phone ================= */
+$('bFinish').onclick=()=>startFinish('');
+function startFinish(c){role='finish';show('vFinish');wake();unlockAudio();openCam();if(c)join(c);else linkUI()}
+function join(c){
+ c=(c||'').trim().toLowerCase();
+ if(code||!/^[a-z0-9]{5}$/.test(c)){if(!code)setT('fLink','The code has 5 letters or numbers.','bad');return}
+ code=c;$('codeIn').value=c.toUpperCase();connect();
+ if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
 }
-async function openCam(){
- if(stream)return true;
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('info').textContent='This browser gives no camera here. Open the page over https in Chrome or Safari.';return false}
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',frameRate:{ideal:120,min:24},width:{ideal:1280},height:{ideal:720}},audio:false})}
- catch(e){stream=null;$('info').textContent='Camera blocked ('+e.name+'). Allow camera access for this site, then tap Open camera.';$('enable').classList.remove('hide');return false}
- vid.srcObject=stream;try{await vid.play()}catch(e){}
- const s=stream.getVideoTracks()[0].getSettings();
- $('info').textContent='Camera '+s.width+'×'+s.height+' at '+Math.round(s.frameRate||0)+' fps.';
- $('enable').classList.add('hide');drawLine();
- if(!camLoop){camLoop=true;loop()}
- updArm();if(role==='finish'&&isLinked)fstat('Set the line, then arm.');
- return true;
+$('join').onclick=()=>join($('codeIn').value);
+$('codeIn').onkeydown=e=>{if(e.key==='Enter')join($('codeIn').value)};
+
+async function doSync(){
+ if(!linked||fstate==='run')return;
+ fstate='sync';fUI();samples=[];
+ for(let i=0;i<25&&linked;i++){send({k:'ping',t0:performance.now()});await sleep(60)}
+ await sleep(900);
+ if(!samples.length){fstate='idle';fUI();setT('fState','Clock sync failed. Retrying…','bad');setTimeout(doSync,2000);return}
+ const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2;
+ send({k:'synced',e:syncErr});linkUI();arm();
 }
-$('enable').onclick=()=>openCam();
-async function startScan(){
- if(!(await loadJs(LIBS,()=>window.jsQR)))return;
- if(!isLinked)scanning=true;
+function arm(){
+ if(!linked){fstate='idle';fUI();return}
+ fstate=stream?'armed':'nocam';bg=null;hit=0;fUI();
+}
+function fUI(){
+ const s={idle:['Not linked',''],sync:['Syncing clocks…','warn'],armed:['Armed ✓ Waiting for the gun','ok'],nocam:['Camera needed: allow camera access','bad'],
+  set:['Set…','warn'],run:['Running… the camera stops the clock','ok'],test:['Wave a hand through the line','warn'],done:['Done','ok']}[fstate]||['',''];
+ setT('fState',s[0],s[1]);
+}
+function onFinishMsg(m){
+ if(m.k==='pong'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
+ else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
+ else if(m.k==='go'){
+  if((fstate==='armed'||fstate==='set')&&isFinite(+m.ta)){
+   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+Math.max(1000,d/12*1000);hit=0;fstate='run';fUI();
+  }
+ }
+ else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
+}
+$('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;fstate='test';fUI()};
+function crossed(tf){
+ const T=(tf-tEmit)/1000,test=fstate==='test',d=+$('dist').value||0;
+ $('fTime').textContent=T.toFixed(2);addRes('fRes',T,test?null:d,test);
+ if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
+ if(test){arm();setT('fState','Test: line triggered ✓','ok');return}
+ sendTwice({k:'result',T,d});fstate='done';fUI();
+ setTimeout(doSync,2500);
+}
+function addRes(id,T,d,test){
+ const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
+ const s=document.createElement('small');s.textContent=test?'test':(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h':'');li.append(s);$(id).prepend(li);
 }
 
-/* ---- finish line: two draggable ends plus a middle handle ---- */
+/* camera */
+async function openCam(){
+ if(stream)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camInfo').textContent='This browser gives no camera. Use Chrome or Safari, over https.';return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:60},width:{ideal:1280},height:{ideal:720}}})}
+ catch(e){stream=null;$('camInfo').textContent='Camera blocked ('+e.name+'). Allow camera access for this site in the browser settings, then tap Allow camera.';$('camBtn').classList.remove('hide');return}
+ $('camBtn').classList.add('hide');
+ const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
+ const s=stream.getVideoTracks()[0].getSettings();
+ $('camInfo').textContent='Camera '+(s.width||'?')+'×'+(s.height||'?')+' at '+Math.round(s.frameRate||0)+' fps';
+ if(fstate==='nocam')arm();
+ loop();
+}
+$('camBtn').onclick=openCam;
+
+/* finish line: drag either end */
 function drawLine(){
  const l=$('ln');l.setAttribute('x1',A.x*1000);l.setAttribute('y1',A.y*1000);l.setAttribute('x2',B.x*1000);l.setAttribute('y2',B.y*1000);
- const p=(e,q)=>{e.style.left=q.x*100+'%';e.style.top=q.y*100+'%'};
- p($('hA'),A);p($('hB'),B);p($('hM'),{x:(A.x+B.x)/2,y:(A.y+B.y)/2});
+ $('dA').style.left=A.x*100+'%';$('dA').style.top=A.y*100+'%';$('dB').style.left=B.x*100+'%';$('dB').style.top=B.y*100+'%';
 }
-const wrap=$('wrap');let drag=null,dragFrom=null;
-const cl=v=>Math.min(1,Math.max(0,v));
-function rel(e){const r=wrap.getBoundingClientRect();return {x:cl((e.clientX-r.left)/r.width),y:cl((e.clientY-r.top)/r.height),w:r.width,h:r.height}}
-wrap.addEventListener('pointerdown',e=>{
- const p=rel(e),M={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
- const d=q=>Math.hypot((q.x-p.x)*p.w,(q.y-p.y)*p.h);
- const ds=[['A',d(A)],['B',d(B)],['M',d(M)]].sort((a,b)=>a[1]-b[1]);
- drag=ds[0][0];dragFrom={p,A:{...A},B:{...B}};wrap.setPointerCapture(e.pointerId);e.preventDefault();
+const cam=$('cam'),cl=v=>Math.min(1,Math.max(0,v));let drag=null;
+const pos=e=>{const r=cam.getBoundingClientRect();return{x:cl((e.clientX-r.left)/r.width),y:cl((e.clientY-r.top)/r.height),w:r.width,h:r.height}};
+cam.addEventListener('pointerdown',e=>{
+ if(!linked)return;const p=pos(e),d=q=>Math.hypot((q.x-p.x)*p.w,(q.y-p.y)*p.h);
+ drag=d(A)<=d(B)?'A':'B';cam.setPointerCapture(e.pointerId);e.preventDefault();
 });
-wrap.addEventListener('pointermove',e=>{
- if(!drag)return;const p=rel(e);
- if(drag==='A')A={x:p.x,y:p.y};else if(drag==='B')B={x:p.x,y:p.y};
- else{const dx=p.x-dragFrom.p.x,dy=p.y-dragFrom.p.y;A={x:cl(dragFrom.A.x+dx),y:cl(dragFrom.A.y+dy)};B={x:cl(dragFrom.B.x+dx),y:cl(dragFrom.B.y+dy)}}
- bg=null;drawLine();
-});
-const endDrag=()=>{if(drag){drag=null;saveSet()}};
-wrap.addEventListener('pointerup',endDrag);wrap.addEventListener('pointercancel',endDrag);
-$('resetLine').onclick=()=>{A={x:.5,y:.06};B={x:.5,y:.94};bg=null;drawLine();saveSet()};
-$('sens').oninput=()=>{$('mB').style.left=$('sens').value*2+'%'};$('sens').oninput();drawLine();
+cam.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);if(drag==='A')A={x:p.x,y:p.y};else B={x:p.x,y:p.y};bg=null;drawLine()});
+const endDrag=()=>{if(drag){drag=null;store('line',JSON.stringify({A,B}))}};
+cam.addEventListener('pointerup',endDrag);cam.addEventListener('pointercancel',endDrag);
+$('sens').oninput=()=>{$('mB').style.left=($('sens').value*2)+'%'};$('sens').oninput();
 
-/* ---- motion detection along the line ---- */
+/* every camera frame: scan for the QR code until linked, then watch the line */
+const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{willReadFrequently:true});
+const qc=document.createElement('canvas'),qx=qc.getContext('2d',{willReadFrequently:true});
 function loop(){
- if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{
-  const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';frame(c?meta.captureTime:now);loop()});
- else requestAnimationFrame(n=>{tsSrc='display';frame(n);loop()});
+ if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';frame(c?meta.captureTime:now);loop()});
+ else requestAnimationFrame(n=>{frame(n);loop()});
 }
-const N=90,OFF=[-1,0,1];
+const N=90;
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
- const prevT=lastT;lastT=t;
+ const prev=lastT;lastT=t;
  const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
- if(scanning&&++scanN%6===0&&window.jsQR){
-  const s=Math.min(1,640/vw);sc.width=vw*s|0;sc.height=vh*s|0;sx.drawImage(vid,0,0,sc.width,sc.height);
-  const r=jsQR(sx.getImageData(0,0,sc.width,sc.height).data,sc.width,sc.height,{inversionAttempts:'dontInvert'});
-  if(r&&/#[a-z0-9]{4}$/i.test(r.data)){scanning=false;joinCode(r.data)}
+ if(!code&&window.jsQR&&++scanN%4===0){
+  const s=Math.min(1,560/Math.max(vw,vh));qc.width=vw*s|0;qc.height=vh*s|0;qx.drawImage(vid,0,0,qc.width,qc.height);
+  const r=jsQR(qx.getImageData(0,0,qc.width,qc.height).data,qc.width,qc.height);
+  const m=r&&r.data.match(/#([a-z0-9]{5})$/i);if(m)join(m[1]);
  }
+ if(!linked&&fstate!=='test')return;
  const pw=200,ph=Math.max(2,Math.round(200*vh/vw));
  if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
- px.drawImage(vid,0,0,pw,ph);
- const data=px.getImageData(0,0,pw,ph).data;
+ px.drawImage(vid,0,0,pw,ph);const data=px.getImageData(0,0,pw,ph).data;
  const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
  const L=new Float32Array(N*3);let k=0;
  for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f,y=ay+(by-ay)*f;
-  for(const o of OFF){const xi=Math.min(pw-1,Math.max(0,Math.round(x+nx*o))),yi=Math.min(ph-1,Math.max(0,Math.round(y+ny*o))),j=(yi*pw+xi)*4;
+  for(let o=-1;o<=1;o++){const xi=Math.min(pw-1,Math.max(0,Math.round(x+nx*o))),yi=Math.min(ph-1,Math.max(0,Math.round(y+ny*o))),j=(yi*pw+xi)*4;
    L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}}
  if(!bg||bg.length!==L.length){bg=L;return}
  const d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
  const med=Float32Array.from(d).sort()[d.length>>1];
  let ch=0;for(let i=0;i<d.length;i++)if(Math.abs(d[i]-med)>22)ch++;
- const frac=ch/d.length*100;motion=frac;
- const th=+$('sens').value,on=frac>=th;
- $('ln').setAttribute('stroke',on?'#2ecc8f':'#ff3b30');
+ motion=ch/d.length*100;const on=motion>=+$('sens').value;
+ $('ln').setAttribute('stroke',on?'#22d37a':'#ff4d3d');
  if(!on)for(let i=0;i<L.length;i++)bg[i]=bg[i]*.9+L[i]*.1;
- if(state==='running'&&t>lockUntil){
-  if(on){if(!hit){hitT=t;hitPrev=prevT||t}if(++hit>=2)finish(hitT-(hitT-hitPrev)/2)}else hit=0;
+ if((fstate==='run'||fstate==='test')&&t>lockUntil){
+  if(on){if(!hit){hitT=t;hitPrev=prev||t}if(++hit>=2)crossed(hitT-(hitT-hitPrev)/2)}else hit=0;
  }
 }
 
-/* ---- finish phone: timing ---- */
-$('arm').onclick=async()=>{
- if(role==='solo')return soloStart();
- $('arm').disabled=true;state='syncing';fstat('Syncing clocks…');
- if(!(await sync())){state='idle';updArm();fstat('Clock sync failed. Is the start phone still linked?');return}
- syncedE=syncErr;send({k:'synced',e:syncErr});linkStatus();
- state='armed';armedAt=performance.now();send({k:'armed',v:true});
- $('stopRun').classList.remove('hide');
- fstat('Armed (clocks matched to ±'+syncErr.toFixed(1)+' ms). Waiting for the gun…');
-};
-function gotSet(){if(state==='armed'){state='set';setAt=performance.now();fstat('Set…')}}
-function gotStart(ta){
- if((state!=='armed'&&state!=='set')||!isFinite(ta))return;
- tEmit=ta-offset;begin(false);
-}
-async function soloStart(){
- $('arm').disabled=true;await audio();syncErr=0;state='set';setAt=performance.now();fstat('Set…');
- $('stopRun').classList.remove('hide');
- pendingOsc=fireBeep(3+Math.random()*2,ta=>{pendingOsc=null;tEmit=ta;begin(false)});
-}
-function begin(isTest){
- const d=+$('dist').value||0;selfTest=isTest;hit=0;heat+=isTest?0:1;
- lockUntil=tEmit+(isTest?300:Math.max(800,d/12*1000));state='running';
- fstat(isTest?'Wave a hand through the line.':'Gun fired. Timing…');
-}
-$('test').onclick=()=>{tEmit=performance.now();$('stopRun').classList.remove('hide');begin(true)};
-function gotCancel(msg){
- if(pendingOsc){pendingOsc.cancel();pendingOsc=null}
- state='idle';$('stopRun').classList.add('hide');$('time').textContent='0.00';
- if(role==='finish')send({k:'armed',v:false});
- fstat(msg);updArm();
-}
-$('stopRun').onclick=()=>gotCancel('Run cancelled.');
-function finish(tf){
- state='idle';$('stopRun').classList.add('hide');if(role==='finish')send({k:'armed',v:false});
- const d=+$('dist').value||0;
- let T=(tf-tEmit-(+$('cOff').value||0))/1000;
- if(role==='solo'&&!selfTest&&$('snd').checked)T-=d/343;
- const u=Math.round(frameMs/2+(role==='finish'&&!selfTest?syncErr:0)+5);
- $('time').textContent=T.toFixed(2);
- $('unc').textContent='seconds · ±'+u+' ms · '+Math.round(1000/frameMs)+' fps · '+(tsSrc==='capture'?'camera capture time':'frame display time (set Camera delay)');
- fstat(selfTest?'Self-test done.':'Done. '+(role==='solo'?'Tap Start':'Arm')+' for the next run.');
- const r={heat,T,d,test:selfTest,img:snap()};results.push(r);addRow(r);updArm();
- if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
-}
-function snap(){
- try{const w=320,h=Math.round(320*vid.videoHeight/vid.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;
-  const x=c.getContext('2d');x.drawImage(vid,0,0,w,h);x.strokeStyle='#ff3b30';x.lineWidth=2;x.beginPath();x.moveTo(A.x*w,A.y*h);x.lineTo(B.x*w,B.y*h);x.stroke();
-  return c.toDataURL('image/jpeg',.7)}catch(e){return ''}
-}
-function addRow(r){
- const li=document.createElement('li');li.append(r.T.toFixed(2)+' s ');
- const s=document.createElement('small');s.textContent=r.test?'self-test':'run '+r.heat+(r.d?' · '+r.d+' m · '+(r.d/r.T*3.6).toFixed(1)+' km/h':'');li.append(s);
- if(r.img){const im=new Image();im.src=r.img;im.alt='Camera frame at the finish';li.append(im)}
- $('res').prepend(li);
-}
-$('copy').onclick=async()=>{
- const t=results.filter(r=>!r.test).map(r=>'Run '+r.heat+': '+r.T.toFixed(2)+' s'+(r.d?' ('+r.d+' m)':'')).join('\n')||'No results yet';
- try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}
- setTimeout(()=>$('copy').textContent='Copy results',1500);
-};
+/* clocks on screen + timeouts */
+(function tick(){
+ const now=performance.now();
+ if(role==='start'&&firing&&tStart)$('sTime').textContent=Math.max(0,(now-tStart)/1000).toFixed(2);
+ if(role==='start'&&firing&&now-fireT>90000){firing=false;$('cancel').classList.add('hide');setT('sState','No finish received.','warn');updFire()}
+ if(role==='finish'&&(fstate==='run'||fstate==='test'))$('fTime').textContent=Math.max(0,(now-tEmit)/1000).toFixed(2);
+ if(role==='finish'&&fstate==='run'&&now-tEmit>90000){arm();setT('fState','Timed out. Armed again.','warn')}
+ if(role==='finish'&&fstate==='test'&&now-tEmit>15000)arm();
+ if(role==='finish'){$('mI').style.width=Math.min(100,motion*2)+'%'}
+ requestAnimationFrame(tick);
+})();
 
-setInterval(()=>{
- if(state==='running')$('time').textContent=Math.max(0,(performance.now()-tEmit)/1000).toFixed(2);
- $('mI').style.width=Math.min(100,motion*2)+'%';
- $('live').textContent='motion '+motion.toFixed(0)+'% · trigger '+$('sens').value+'% · '+state;
- if(state==='armed'&&performance.now()-armedAt>180000)gotCancel('Disarmed after 3 minutes. Arm again.');
- if(state==='set'&&performance.now()-setAt>12000)gotCancel('No gun heard from the start phone. Arm again.');
- if(state==='running'&&performance.now()-tEmit>120000)gotCancel('Timed out after 2 minutes.');
-},50);
-
-/* opened from the start phone's QR code with the phone's camera app */
-const h0=(location.hash||'').slice(1);
-if(/^[a-z0-9]{4}$/i.test(h0)){finishRole('finish');joinCode(h0)}
+/* opened from the QR code with the phone's own camera app */
+const h=(location.hash||'').slice(1);
+if(/^[a-z0-9]{5}$/i.test(h))startFinish(h);
 }
 </script>
 </body></html>

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SprintGate</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a7d4f">
+<style>
+:root{--bg:#fff;--fg:#14181f;--mut:#5b6573;--card:#f0f2f5;--acc:#0a7d4f;--accfg:#fff;--red:#d92d20;color-scheme:light dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1319;--fg:#eef1f5;--mut:#9aa5b4;--card:#1a212b;--acc:#2ecc8f;--accfg:#06150e;--red:#ff5a4e}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:32px;line-height:1.05}p{margin:6px 0;color:var(--mut)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 16px;min-height:48px;background:var(--acc);color:var(--accfg);width:100%;margin:6px 0;touch-action:manipulation}
+button.alt{background:transparent;color:var(--fg);border:1px solid var(--mut)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4}
+label{display:block;margin:10px 0 2px;font-size:14px;color:var(--mut)}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--fg)}label.chk input{width:22px;height:22px}
+input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--mut);background:var(--bg);color:var(--fg)}
+input[type=range]{padding:0;border:0;accent-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}.row>*{flex:1 1 130px}
+.big{font-size:64px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:4px 0;line-height:1.1}
+.mid{text-align:center;color:var(--mut)}
+.hide{display:none!important}.ls,#fstat,#sstat2{font-weight:600;color:var(--fg)}
+.qr{width:100%;max-width:240px;display:block;margin:8px auto;background:#fff;border-radius:8px;image-rendering:pixelated}
+.wrap{position:relative;border-radius:12px;overflow:hidden;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+video{width:100%;display:block}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.h{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(255,59,48,.75);pointer-events:none;box-shadow:0 0 0 1px #0008}
+.h.m{width:24px;height:24px;margin:-12px 0 0 -12px;background:rgba(255,255,255,.5)}
+.meter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;position:relative;margin-top:6px}
+.meter i{display:block;height:100%;width:0;background:var(--acc)}
+.meter b{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--red)}
+ol{padding-left:24px;margin:6px 0;font-variant-numeric:tabular-nums}li{margin:8px 0}
+li small{color:var(--mut)}li img{display:block;width:100%;max-width:320px;border-radius:8px;margin-top:4px}
+</style></head>
+<body><main>
+<h1>SprintGate</h1>
+<p>Sprint timing with two phones: a gun beep at the start, a camera finish line at the end.</p>
+
+<section id="pick">
+ <div class="card"><button id="rS">Start phone</button><p>At the start line. Shows a code and fires the gun.</p></div>
+ <div class="card"><button id="rF">Finish phone</button><p>At the finish line, on a tripod or propped up, camera looking across the track. Stops the clock when a runner crosses your line.</p></div>
+ <div class="card"><button class="alt" id="rO">One phone at the finish (solo)</button><p>The finish phone beeps the start itself and allows for the sound’s travel time to the start line.</p></div>
+</section>
+
+<section id="sec-s" class="hide">
+ <div class="card"><b>1. Link the phones</b>
+  <p>On the finish phone, open this page, tap “Finish phone” and point it at this QR code, or type the code.</p>
+  <canvas id="qrS" class="qr"></canvas>
+  <div class="big" id="code" style="font-size:48px;letter-spacing:.2em">····</div>
+  <p class="ls">Preparing…</p>
+ </div>
+ <div class="card"><b>2. Fire</b>
+  <div class="big" id="sstat" style="font-size:40px">Not linked</div>
+  <p class="mid">Max volume, phone’s own speaker (not Bluetooth), pointed down the track.</p>
+  <button id="go" disabled>Fire the gun</button>
+  <button class="alt hide" id="cancel">Cancel (false start)</button>
+  <div class="row">
+   <div><label for="sOff">Sound offset (ms)</label><input type="number" id="sOff" value="0" inputmode="numeric"></div>
+   <div><button class="alt" id="testBeep">Test beep</button></div>
+  </div>
+  <p style="font-size:13px">The clock starts at the moment the phone’s audio hardware plays the beep. If the beep comes out late on your phone, enter a positive number of ms to move the start later; negative moves it earlier.</p>
+ </div>
+ <button class="alt back">Back</button>
+</section>
+
+<section id="sec-f" class="hide">
+ <div class="card" id="linkCard"><b>1. Link</b>
+  <p class="ls">Not linked. Point the camera at the start phone’s QR code, or type its code.</p>
+  <div class="row"><input type="text" id="codeIn" maxlength="4" placeholder="4-letter code" autocapitalize="characters" autocomplete="off"><button class="alt" id="joinB" style="flex:0 0 100px">Join</button></div>
+ </div>
+ <div class="card"><b id="camT">2. Camera and finish line</b>
+  <div class="wrap" id="wrap"><video id="vid" playsinline muted></video>
+   <svg id="ov" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line id="ln" stroke="#ff3b30" stroke-width="4" vector-effect="non-scaling-stroke"/></svg>
+   <div class="h" id="hA"></div><div class="h" id="hB"></div><div class="h m" id="hM"></div>
+  </div>
+  <p id="info">Opening camera…</p>
+  <button id="enable" class="hide">Open camera</button>
+  <p style="font-size:13px">Drag the red dots onto the finish line painted on the track (both ends, so it can sit at an angle). Drag the middle dot to move the whole line. The line turns green when something crosses it.</p>
+  <div class="meter"><i id="mI"></i><b id="mB"></b></div>
+  <p id="live" style="font-size:13px">motion 0%</p>
+  <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="10">
+  <button class="alt" id="resetLine">Reset line to the middle</button>
+ </div>
+ <div class="card"><b id="timeT">3. Time</b>
+  <div class="big" id="time">0.00</div>
+  <p class="mid" id="unc">seconds</p>
+  <p class="mid" id="fstat">Link the phones and open the camera.</p>
+  <button id="arm" disabled>Arm: sync clocks and wait for the gun</button>
+  <button class="alt hide" id="stopRun">Cancel this run</button>
+  <button class="alt" id="test" disabled>Self-test: wave a hand through the line</button>
+  <div class="row">
+   <div><label for="dist">Distance (m)</label><input type="number" id="dist" value="100" min="0" inputmode="decimal"></div>
+   <div><label for="cOff">Camera delay (ms)</label><input type="number" id="cOff" value="0" inputmode="numeric"></div>
+  </div>
+  <label class="chk hide" id="sndWrap"><input type="checkbox" id="snd" checked> Allow for the beep’s travel time to the start line</label>
+  <ol id="res"></ol>
+  <button class="alt" id="copy">Copy results</button>
+ </div>
+ <button class="alt back">Back</button>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const PFX='sprintgate-v2-';
+const LIBQ=['https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'];
+const LIBS=['https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'];
+const PEERJS=['https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'];
+let role='',peer=null,conn=null,isLinked=false,actx=null,state='idle',busy=false,bArmed=false;
+let tEmit=0,lockUntil=0,armedAt=0,setAt=0,offset=0,syncErr=0,samples=[],selfTest=false,heat=0,results=[];
+let stream=null,camLoop=false,bg=null,hit=0,hitT=0,hitPrev=0,lastT=0,frameMs=33,motion=0,tsSrc='',scanning=false,scanN=0,pendingOsc=null,wakeLock=null;
+let A={x:.5,y:.06},B={x:.5,y:.94};
+const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{willReadFrequently:true});
+const sc=document.createElement('canvas'),sx=sc.getContext('2d',{willReadFrequently:true});
+const ls=t=>document.querySelectorAll('.ls').forEach(e=>e.textContent=t);
+const fstat=t=>$('fstat').textContent=t;
+function loadJs(urls,test){return new Promise(res=>{let i=0;(function n(){if(test())return res(true);if(i>=urls.length)return res(false);const s=document.createElement('script');s.src=urls[i++];s.onload=n;s.onerror=n;document.head.appendChild(s)})()})}
+function pick(r){$('pick').classList.add('hide');$(r).classList.remove('hide')}
+document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{location.hash='';location.reload()});
+
+/* ---- saved settings (this phone only) ---- */
+const KEEP=['sOff','dist','cOff','sens'];
+function loadSet(){try{const s=JSON.parse(localStorage.getItem('sprintgate2')||'{}');KEEP.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.A&&s.B){A=s.A;B=s.B}}catch(e){}}
+function saveSet(){try{const s={A,B};KEEP.forEach(k=>s[k]=$(k).value);localStorage.setItem('sprintgate2',JSON.stringify(s))}catch(e){}}
+KEEP.forEach(k=>$(k).addEventListener('change',saveSet));
+loadSet();
+async function keepAwake(){try{wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role)keepAwake()});
+
+/* ---- audio: the clock starts when the hardware actually plays the beep ---- */
+async function audio(){
+ if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+ try{await actx.resume()}catch(e){}
+ const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start();
+ const t=performance.now();while(actx.state!=='running'&&performance.now()-t<1500)await new Promise(r=>setTimeout(r,20));
+ return actx;
+}
+/* schedule a beep w seconds ahead; onAudible(ta) gets the performance.now() time the sound left the speaker */
+function fireBeep(w,onAudible){
+ const t0=actx.currentTime+w,o=actx.createOscillator(),g=actx.createGain();
+ o.type='square';o.frequency.value=3000;g.gain.value=1;o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+.4);
+ let done=false;
+ const iv=setInterval(()=>{
+  if(done)return;let ta=null;
+  const ts=actx.getOutputTimestamp?actx.getOutputTimestamp():null;
+  if(ts&&ts.contextTime>0&&ts.performanceTime>0){
+   if(ts.contextTime>=t0)ta=ts.performanceTime-(ts.contextTime-t0)*1000;
+  }else if(actx.currentTime>=t0){
+   ta=performance.now()-(actx.currentTime-t0)*1000+(actx.outputLatency||actx.baseLatency||0)*1000;
+  }
+  if(ta!=null){done=true;clearInterval(iv);onAudible(ta+(+$('sOff').value||0))}
+ },2);
+ return {o,cancel(){done=true;clearInterval(iv);try{o.stop()}catch(e){}}};
+}
+$('testBeep').onclick=async()=>{await audio();fireBeep(.05,()=>{})};
+
+/* ---- link: direct phone-to-phone connection (PeerJS) ---- */
+async function needPeer(){
+ if(window.Peer)return true;
+ if(await loadJs(PEERJS,()=>window.Peer))return true;
+ ls('The linking library could not load. Check the internet connection on this phone.');return false;
+}
+function wire(c){
+ conn=c;
+ c.on('open',onLinked);
+ c.on('data',d=>handle(d));
+ c.on('close',()=>{isLinked=false;conn=null;ls('Link lost. '+(role==='start'?'Waiting for the finish phone to rejoin…':'Join again.'));updGo();updArm()});
+ c.on('error',e=>ls('Link error: '+(e.type||e.message)));
+}
+function send(o){if(conn&&conn.open)try{conn.send(o)}catch(e){}}
+function onLinked(){isLinked=true;ls('Linked ✓');$('qrS').classList.add('hide');scanning=false;updGo();updArm()}
+function handle(m){
+ if(!m||typeof m.k!=='string')return;
+ if(m.k==='ping'&&role==='start')send({k:'pong',t0:m.t0,ta:performance.now()});
+ else if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
+ else if(m.k==='armed'&&role==='start'){bArmed=!!m.v;updGo()}
+ else if(m.k==='set'&&role==='finish')gotSet();
+ else if(m.k==='start'&&role==='finish')gotStart(+m.ta);
+ else if(m.k==='cancel'&&role==='finish')gotCancel('Start cancelled (false start). Arm again.');
+}
+function newCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<4;i++)c+=a[Math.floor(Math.random()*a.length)];return c}
+async function hostStart(){
+ if(!(await needPeer()))return;
+ const c=newCode();$('code').textContent=c.toUpperCase();ls('Connecting…');
+ if(await loadJs(LIBQ,()=>window.qrcode)){try{drawQR($('qrS'),location.href.split('#')[0]+'#'+c)}catch(e){$('qrS').classList.add('hide')}}else $('qrS').classList.add('hide');
+ if(peer)try{peer.destroy()}catch(e){}
+ peer=new Peer(PFX+c,{debug:0});
+ peer.on('open',()=>ls('Waiting for the finish phone…'));
+ peer.on('connection',cn=>{if(conn&&conn.open){cn.close();return}wire(cn)});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+ peer.on('error',e=>{if(e.type==='unavailable-id')hostStart();else if(!isLinked)ls('Link server problem: '+e.type+'. Check the internet connection.')});
+}
+async function joinCode(s){
+ const m=(s||'').trim().toLowerCase().match(/(?:#|^)([a-z0-9]{4})$/),c=m&&m[1];
+ if(!c){ls('Type the 4-letter code shown on the start phone.');return}
+ if(isLinked)return;
+ $('codeIn').value=c.toUpperCase();scanning=false;
+ if(!(await needPeer()))return;
+ ls('Linking…');
+ if(peer)try{peer.destroy()}catch(e){}
+ peer=new Peer({debug:0});
+ peer.on('open',()=>wire(peer.connect(PFX+c,{reliable:true})));
+ peer.on('error',e=>{ls(e.type==='peer-unavailable'?'No start phone with code '+c.toUpperCase()+'. Check the code and that the start phone is open on it.':'Link problem: '+e.type+'. Check the internet connection.');if(!isLinked)scanning=!!stream});
+}
+$('joinB').onclick=()=>joinCode($('codeIn').value);
+$('codeIn').onkeydown=e=>{if(e.key==='Enter')joinCode($('codeIn').value)};
+function drawQR(c,text){
+ const q=qrcode(0,'M');q.addData(text);q.make();
+ const n=q.getModuleCount(),m=4,s=6;c.width=c.height=(n+2*m)*s;
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
+ for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
+}
+
+/* ---- roles ---- */
+$('rS').onclick=()=>{pick('sec-s');role='start';audio();keepAwake();hostStart()};
+function finishRole(r){
+ pick('sec-f');role=r;keepAwake();
+ if(r==='solo'){$('linkCard').classList.add('hide');$('sndWrap').classList.remove('hide');$('camT').textContent='1. Camera and finish line';$('timeT').textContent='2. Time';
+  $('arm').textContent='Start: beep in 3 to 5 s';fstat('Open the camera and set the line, then tap Start.')}
+ openCam().then(ok=>{if(ok&&r==='finish'&&!isLinked)startScan()});
+}
+$('rF').onclick=()=>{finishRole('finish');audio()};
+$('rO').onclick=()=>{finishRole('solo');audio()};
+
+/* ---- clock sync (offset = start-phone clock minus finish-phone clock) ---- */
+function sync(n=30){
+ return new Promise(res=>{samples=[];let i=0;
+  const iv=setInterval(()=>{
+   if(i++>=n){clearInterval(iv);setTimeout(()=>{
+    if(samples.length){const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2}
+    res(samples.length>0)},500);return}
+   send({k:'ping',t0:performance.now()})},40)});
+}
+
+/* ---- start phone ---- */
+function updGo(){
+ if(role!=='start'||busy)return;$('go').disabled=!(isLinked&&bArmed);
+ $('sstat').textContent=!isLinked?'Not linked':bArmed?'Ready':'Waiting for the finish phone to arm';
+}
+$('go').onclick=async()=>{
+ busy=true;$('go').disabled=true;$('sstat').textContent='Set…';
+ await audio();send({k:'set'});$('cancel').classList.remove('hide');
+ pendingOsc=fireBeep(2+Math.random()*2,ta=>{
+  send({k:'start',ta});pendingOsc=null;
+  $('sstat').textContent='GO!';$('cancel').classList.add('hide');
+  setTimeout(()=>{busy=false;bArmed=false;updGo()},2500);
+ });
+};
+$('cancel').onclick=()=>{
+ if(pendingOsc){pendingOsc.cancel();pendingOsc=null}send({k:'cancel'});
+ $('cancel').classList.add('hide');busy=false;bArmed=false;$('sstat').textContent='Cancelled';setTimeout(updGo,1500);
+};
+
+/* ---- finish phone: camera ---- */
+function updArm(){
+ const ok=!!stream&&state==='idle';
+ $('arm').disabled=!(ok&&(role==='solo'||isLinked));$('test').disabled=!ok;
+}
+async function openCam(){
+ if(stream)return true;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('info').textContent='This browser gives no camera here. Open the page over https in Chrome or Safari.';return false}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',frameRate:{ideal:120,min:24},width:{ideal:1280},height:{ideal:720}},audio:false})}
+ catch(e){stream=null;$('info').textContent='Camera blocked ('+e.name+'). Allow camera access for this site, then tap Open camera.';$('enable').classList.remove('hide');return false}
+ vid.srcObject=stream;try{await vid.play()}catch(e){}
+ const s=stream.getVideoTracks()[0].getSettings();
+ $('info').textContent='Camera '+s.width+'×'+s.height+' at '+Math.round(s.frameRate||0)+' fps.';
+ $('enable').classList.add('hide');drawLine();
+ if(!camLoop){camLoop=true;loop()}
+ updArm();if(role==='finish'&&isLinked)fstat('Set the line, then arm.');
+ return true;
+}
+$('enable').onclick=()=>openCam();
+async function startScan(){
+ if(!(await loadJs(LIBS,()=>window.jsQR)))return;
+ if(!isLinked)scanning=true;
+}
+
+/* ---- finish line: two draggable ends plus a middle handle ---- */
+function drawLine(){
+ const l=$('ln');l.setAttribute('x1',A.x*1000);l.setAttribute('y1',A.y*1000);l.setAttribute('x2',B.x*1000);l.setAttribute('y2',B.y*1000);
+ const p=(e,q)=>{e.style.left=q.x*100+'%';e.style.top=q.y*100+'%'};
+ p($('hA'),A);p($('hB'),B);p($('hM'),{x:(A.x+B.x)/2,y:(A.y+B.y)/2});
+}
+const wrap=$('wrap');let drag=null,dragFrom=null;
+const cl=v=>Math.min(1,Math.max(0,v));
+function rel(e){const r=wrap.getBoundingClientRect();return {x:cl((e.clientX-r.left)/r.width),y:cl((e.clientY-r.top)/r.height),w:r.width,h:r.height}}
+wrap.addEventListener('pointerdown',e=>{
+ const p=rel(e),M={x:(A.x+B.x)/2,y:(A.y+B.y)/2};
+ const d=q=>Math.hypot((q.x-p.x)*p.w,(q.y-p.y)*p.h);
+ const ds=[['A',d(A)],['B',d(B)],['M',d(M)]].sort((a,b)=>a[1]-b[1]);
+ drag=ds[0][0];dragFrom={p,A:{...A},B:{...B}};wrap.setPointerCapture(e.pointerId);e.preventDefault();
+});
+wrap.addEventListener('pointermove',e=>{
+ if(!drag)return;const p=rel(e);
+ if(drag==='A')A={x:p.x,y:p.y};else if(drag==='B')B={x:p.x,y:p.y};
+ else{const dx=p.x-dragFrom.p.x,dy=p.y-dragFrom.p.y;A={x:cl(dragFrom.A.x+dx),y:cl(dragFrom.A.y+dy)};B={x:cl(dragFrom.B.x+dx),y:cl(dragFrom.B.y+dy)}}
+ bg=null;drawLine();
+});
+const endDrag=()=>{if(drag){drag=null;saveSet()}};
+wrap.addEventListener('pointerup',endDrag);wrap.addEventListener('pointercancel',endDrag);
+$('resetLine').onclick=()=>{A={x:.5,y:.06};B={x:.5,y:.94};bg=null;drawLine();saveSet()};
+$('sens').oninput=()=>{$('mB').style.left=$('sens').value*2+'%'};$('sens').oninput();drawLine();
+
+/* ---- motion detection along the line ---- */
+function loop(){
+ if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{
+  const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';frame(c?meta.captureTime:now);loop()});
+ else requestAnimationFrame(n=>{tsSrc='display';frame(n);loop()});
+}
+const N=90,OFF=[-1,0,1];
+function frame(t){
+ if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
+ const prevT=lastT;lastT=t;
+ const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
+ if(scanning&&++scanN%6===0&&window.jsQR){
+  const s=Math.min(1,640/vw);sc.width=vw*s|0;sc.height=vh*s|0;sx.drawImage(vid,0,0,sc.width,sc.height);
+  const r=jsQR(sx.getImageData(0,0,sc.width,sc.height).data,sc.width,sc.height,{inversionAttempts:'dontInvert'});
+  if(r&&/#[a-z0-9]{4}$/i.test(r.data)){scanning=false;joinCode(r.data)}
+ }
+ const pw=200,ph=Math.max(2,Math.round(200*vh/vw));
+ if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
+ px.drawImage(vid,0,0,pw,ph);
+ const data=px.getImageData(0,0,pw,ph).data;
+ const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
+ const L=new Float32Array(N*3);let k=0;
+ for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f,y=ay+(by-ay)*f;
+  for(const o of OFF){const xi=Math.min(pw-1,Math.max(0,Math.round(x+nx*o))),yi=Math.min(ph-1,Math.max(0,Math.round(y+ny*o))),j=(yi*pw+xi)*4;
+   L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}}
+ if(!bg||bg.length!==L.length){bg=L;return}
+ const d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
+ const med=Float32Array.from(d).sort()[d.length>>1];
+ let ch=0;for(let i=0;i<d.length;i++)if(Math.abs(d[i]-med)>22)ch++;
+ const frac=ch/d.length*100;motion=frac;
+ const th=+$('sens').value,on=frac>=th;
+ $('ln').setAttribute('stroke',on?'#2ecc8f':'#ff3b30');
+ if(!on)for(let i=0;i<L.length;i++)bg[i]=bg[i]*.9+L[i]*.1;
+ if(state==='running'&&t>lockUntil){
+  if(on){if(!hit){hitT=t;hitPrev=prevT||t}if(++hit>=2)finish(hitT-(hitT-hitPrev)/2)}else hit=0;
+ }
+}
+
+/* ---- finish phone: timing ---- */
+$('arm').onclick=async()=>{
+ if(role==='solo')return soloStart();
+ $('arm').disabled=true;state='syncing';fstat('Syncing clocks…');
+ if(!(await sync())){state='idle';updArm();fstat('Clock sync failed. Is the start phone still linked?');return}
+ state='armed';armedAt=performance.now();send({k:'armed',v:true});
+ $('stopRun').classList.remove('hide');
+ fstat('Armed (clocks matched to ±'+syncErr.toFixed(1)+' ms). Waiting for the gun…');
+};
+function gotSet(){if(state==='armed'){state='set';setAt=performance.now();fstat('Set…')}}
+function gotStart(ta){
+ if((state!=='armed'&&state!=='set')||!isFinite(ta))return;
+ tEmit=ta-offset;begin(false);
+}
+async function soloStart(){
+ $('arm').disabled=true;await audio();syncErr=0;state='set';setAt=performance.now();fstat('Set…');
+ $('stopRun').classList.remove('hide');
+ pendingOsc=fireBeep(3+Math.random()*2,ta=>{pendingOsc=null;tEmit=ta;begin(false)});
+}
+function begin(isTest){
+ const d=+$('dist').value||0;selfTest=isTest;hit=0;heat+=isTest?0:1;
+ lockUntil=tEmit+(isTest?300:Math.max(800,d/12*1000));state='running';
+ fstat(isTest?'Wave a hand through the line.':'Gun fired. Timing…');
+}
+$('test').onclick=()=>{tEmit=performance.now();$('stopRun').classList.remove('hide');begin(true)};
+function gotCancel(msg){
+ if(pendingOsc){pendingOsc.cancel();pendingOsc=null}
+ state='idle';$('stopRun').classList.add('hide');$('time').textContent='0.00';
+ if(role==='finish')send({k:'armed',v:false});
+ fstat(msg);updArm();
+}
+$('stopRun').onclick=()=>gotCancel('Run cancelled.');
+function finish(tf){
+ state='idle';$('stopRun').classList.add('hide');if(role==='finish')send({k:'armed',v:false});
+ const d=+$('dist').value||0;
+ let T=(tf-tEmit-(+$('cOff').value||0))/1000;
+ if(role==='solo'&&!selfTest&&$('snd').checked)T-=d/343;
+ const u=Math.round(frameMs/2+(role==='finish'&&!selfTest?syncErr:0)+5);
+ $('time').textContent=T.toFixed(2);
+ $('unc').textContent='seconds · ±'+u+' ms · '+Math.round(1000/frameMs)+' fps · '+(tsSrc==='capture'?'camera capture time':'frame display time (set Camera delay)');
+ fstat(selfTest?'Self-test done.':'Done. '+(role==='solo'?'Tap Start':'Arm')+' for the next run.');
+ const r={heat,T,d,test:selfTest,img:snap()};results.push(r);addRow(r);updArm();
+ if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
+}
+function snap(){
+ try{const w=320,h=Math.round(320*vid.videoHeight/vid.videoWidth),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d');x.drawImage(vid,0,0,w,h);x.strokeStyle='#ff3b30';x.lineWidth=2;x.beginPath();x.moveTo(A.x*w,A.y*h);x.lineTo(B.x*w,B.y*h);x.stroke();
+  return c.toDataURL('image/jpeg',.7)}catch(e){return ''}
+}
+function addRow(r){
+ const li=document.createElement('li');li.append(r.T.toFixed(2)+' s ');
+ const s=document.createElement('small');s.textContent=r.test?'self-test':'run '+r.heat+(r.d?' · '+r.d+' m · '+(r.d/r.T*3.6).toFixed(1)+' km/h':'');li.append(s);
+ if(r.img){const im=new Image();im.src=r.img;im.alt='Camera frame at the finish';li.append(im)}
+ $('res').prepend(li);
+}
+$('copy').onclick=async()=>{
+ const t=results.filter(r=>!r.test).map(r=>'Run '+r.heat+': '+r.T.toFixed(2)+' s'+(r.d?' ('+r.d+' m)':'')).join('\n')||'No results yet';
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy blocked'}
+ setTimeout(()=>$('copy').textContent='Copy results',1500);
+};
+
+setInterval(()=>{
+ if(state==='running')$('time').textContent=Math.max(0,(performance.now()-tEmit)/1000).toFixed(2);
+ $('mI').style.width=Math.min(100,motion*2)+'%';
+ $('live').textContent='motion '+motion.toFixed(0)+'% · trigger '+$('sens').value+'% · '+state;
+ if(state==='armed'&&performance.now()-armedAt>180000)gotCancel('Disarmed after 3 minutes. Arm again.');
+ if(state==='set'&&performance.now()-setAt>12000)gotCancel('No gun heard from the start phone. Arm again.');
+ if(state==='running'&&performance.now()-tEmit>120000)gotCancel('Timed out after 2 minutes.');
+},50);
+
+/* opened from the start phone's QR code with the phone's camera app */
+const h0=(location.hash||'').slice(1);
+if(/^[a-z0-9]{4}$/i.test(h0)){finishRole('finish');joinCode(h0)}
+}
+</script>
+</body></html>

@@ -99,7 +99,7 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
   <div id="lineUI" class="hide">
    <p class="mut">Drag the two red dots onto the finish line on the track. The line turns green while something crosses it.</p>
    <div class="bar"><i id="mI"></i><b id="mB"></b></div>
-   <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="3" max="40" value="12">
+   <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
   </div>
  </div>
  <div class="card">
@@ -131,6 +131,8 @@ let A={x:.5,y:.08},B={x:.5,y:.92};
 
 const setT=(id,t,c)=>{const e=$(id);e.textContent=t;e.className='st'+(c?' '+c:'')};
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('sg5.'+k);localStorage.setItem('sg5.'+k,v)}catch(e){return null}};
+/* the trigger level means something new since the single-frame detector: drop a saved value from before */
+if(store('det')!=='2'){try{localStorage.removeItem('sg5.sens')}catch(e){}store('det','2')}
 ['sOff','dist','sens','spk','w1a','w1b','w2a','w2b','w3a','w3b'].forEach(k=>{const v=store(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store(k,$(k).value))});
 {const v=store('voice');if(v!=null)$('voice').checked=v==='1';$('voice').addEventListener('change',()=>store('voice',$('voice').checked?'1':'0'))}
 try{const l=JSON.parse(store('line')||'null');if(l&&l.A&&l.B){A=l.A;B=l.B}}catch(e){}
@@ -408,7 +410,11 @@ function loop(){
  if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';frame(c?meta.captureTime:now);loop()});
  else requestAnimationFrame(n=>{frame(n);loop()});
 }
-const N=90;
+/* the line is a gate 5 px wide (at 320 px), sampled at N points; a point counts as "covered" if any pixel across the gate changed.
+   score = longest covered stretch along the line (short gaps allowed), in % of the line. One frame over the trigger level is enough,
+   so a fast hand or a sprinter that is on the line for a single frame still stops the clock. Scattered noise doesn't form a stretch. */
+const N=120,W=2,PW=320,GAP=3;
+let prevL=null;
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
  const prev=lastT;lastT=t;
@@ -419,24 +425,35 @@ function frame(t){
   const m=r&&r.data.match(/#([a-z0-9]{5})$/i);if(m)join(m[1]);
  }
  if(!linked&&fstate!=='test')return;
- const pw=200,ph=Math.max(2,Math.round(200*vh/vw));
+ const pw=PW,ph=Math.max(2,Math.round(PW*vh/vw));
  if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
- px.drawImage(vid,0,0,pw,ph);const data=px.getImageData(0,0,pw,ph).data;
- const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
- const L=new Float32Array(N*3);let k=0;
- for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f,y=ay+(by-ay)*f;
-  for(let o=-1;o<=1;o++){const xi=Math.min(pw-1,Math.max(0,Math.round(x+nx*o))),yi=Math.min(ph-1,Math.max(0,Math.round(y+ny*o))),j=(yi*pw+xi)*4;
-   L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}}
- if(!bg||bg.length!==L.length){bg=L;return}
- const d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
- const med=Float32Array.from(d).sort()[d.length>>1];
- let ch=0;for(let i=0;i<d.length;i++)if(Math.abs(d[i]-med)>22)ch++;
- motion=ch/d.length*100;const on=motion>=+$('sens').value;
+ px.drawImage(vid,0,0,pw,ph);
+ const L=sampleLine(px.getImageData(0,0,pw,ph).data,pw,ph);
+ if(!bg||bg.length!==L.length){bg=L;prevL=L;return}
+ const r=score(L,bg,prevL);prevL=L;
+ motion=r;const on=motion>=+$('sens').value;
  $('ln').setAttribute('stroke',on?'#22d37a':'#ff4d3d');
  if(!on)for(let i=0;i<L.length;i++)bg[i]=bg[i]*.9+L[i]*.1;
- if((fstate==='run'||fstate==='test')&&t>lockUntil){
-  if(on){if(!hit){hitT=t;hitPrev=prev||t}if(++hit>=2)crossed(hitT-(hitT-hitPrev)/2)}else hit=0;
+ if((fstate==='run'||fstate==='test')&&t>lockUntil&&on)crossed(t-(t-(prev||t))/2);
+}
+function sampleLine(data,pw,ph){
+ const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
+ const L=new Float32Array(N*(2*W+1));let k=0;
+ for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f,y=ay+(by-ay)*f;
+  for(let o=-W;o<=W;o++){const xi=Math.min(pw-1,Math.max(0,Math.round(x+nx*o))),yi=Math.min(ph-1,Math.max(0,Math.round(y+ny*o))),j=(yi*pw+xi)*4;
+   L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}}
+ return L;
+}
+/* a gate pixel is changed if it differs from the background OR from the previous frame (catches motion-blurred, see-through smears) */
+function score(L,bg,pl){
+ const S=2*W+1,d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
+ const med=Float32Array.from(d).sort()[d.length>>1];
+ let best=0,run=0,gap=0;
+ for(let i=0;i<N;i++){
+  let c=false;for(let o=0;o<S&&!c;o++){const q=i*S+o;c=Math.abs(d[q]-med)>20||(pl&&Math.abs(L[q]-pl[q])>28)}
+  if(c){run+=1+gap;gap=0;if(run>best)best=run}else if(run&&gap<GAP)gap++;else{run=0;gap=0}
  }
+ return best/N*100;
 }
 
 /* clocks on screen + timeouts */

@@ -256,9 +256,11 @@ function onStartMsg(m){
  if(m.k==='ping')send({k:'pong',t0:m.t0,ta:performance.now()});
  else if(m.k==='hb'){fArmed=!!m.armed;updFire()}
  else if(m.k==='synced'){syncErr=+m.e||0;linkUI()}
+ else if(m.k==='mc')onMediaChunk(m);
  else if(m.k==='result'){
   firing=false;$('cancel').classList.add('hide');
-  const T=+m.T;$('sTime').textContent=T.toFixed(2);addRes('sRes',T,m.d);
+  const T=+m.T;$('sTime').textContent=T.toFixed(2);const li=addRes('sRes',T,m.d);
+  if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for finish photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No finish photo came from the finish phone')},12000)}}
   setT('sState','Finish: '+T.toFixed(2)+' s','ok');fArmed=false;setTimeout(updFire,1500);
  }
 }
@@ -387,6 +389,7 @@ function fUI(){
 }
 function onFinishMsg(m){
  if(m.k==='pong'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
+ else if(m.k==='mreq'){if(typeof m.mid==='string'&&Array.isArray(m.miss))sendParts(m.mid,m.miss.filter(i=>Number.isInteger(i)).slice(0,200))}
  else if(m.k==='marks'){if(fstate==='armed')setT('fState','On your marks','warn')}
  else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
  else if(m.k==='go'){
@@ -404,13 +407,104 @@ function crossed(tf,shot){
  if(shot&&li)try{stamp(shot,T,test?0:d,test);attachPhoto(li,shot,T,test)}catch(e){}
  if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
  if(test){arm();setT('fState','Test: line triggered ✓','ok');return}
- sendTwice({k:'result',T,d});fstate='done';fUI();
+ const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,mid});fstate='done';fUI();
+ shareMedia(tf,shot,T,d,mid);
  setTimeout(doSync,2500);
 }
 function addRes(id,T,d,test){
  const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
  const s=document.createElement('small');s.textContent=test?'test':(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h':'');li.append(s);$(id).prepend(li);
  return li;
+}
+
+/* ===== finish photo + playback shared with the start phone =====
+   The finish phone keeps small copies of the camera frames while timing and for 0.6 s after the stop. After a real run
+   it sends the finish photo and the frames from 0.6 s before to 0.6 s after the crossing to the start phone, split into
+   small chunks over the same link (public MQTT brokers limit message size). The start phone asks again for any chunk
+   that did not arrive. Test runs stay on the finish phone. */
+const MED_W=360,MED_MS=600,MED_MAX=40,CH=24000;
+let medRing=[],medIdx=0,mediaUntil=0,medOut={},medIn={};
+function keepMedia(t){
+ const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
+ const w=Math.min(MED_W,vw),h=Math.round(vh*w/vw);
+ let c=medRing[medIdx];if(!c||c.width!==w||c.height!==h){c=document.createElement('canvas');c.width=w;c.height=h;medRing[medIdx]=c}
+ c.getContext('2d').drawImage(vid,0,0,w,h);c.t=t;medIdx=(medIdx+1)%90;
+}
+function shareMedia(tc,shot,T,d,mid){
+ mediaUntil=tc+MED_MS;
+ setTimeout(()=>{
+  let fr=medRing.filter(c=>c&&c.t>=tc-MED_MS&&c.t<=tc+MED_MS).sort((a,b)=>a.t-b.t);
+  if(fr.length>MED_MAX){const k=fr.length/MED_MAX;fr=Array.from({length:MED_MAX},(_,i)=>fr[Math.floor(i*k)])}
+  const frames=fr.map(c=>({o:Math.round(c.t-tc),u:c.toDataURL('image/jpeg',.6)}));
+  let photo='';if(shot){const s=Math.min(1,960/Math.max(shot.width,shot.height)),c=document.createElement('canvas');c.width=Math.round(shot.width*s);c.height=Math.round(shot.height*s);c.getContext('2d').drawImage(shot,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8)}
+  const pkg=JSON.stringify({mid,T,d,A,B,photo,frames}),n=Math.ceil(pkg.length/CH),parts=[];
+  for(let i=0;i<n;i++)parts.push(pkg.slice(i*CH,(i+1)*CH));
+  medOut={[mid]:parts}; /* only the latest run is kept for resends */
+  sendParts(mid,[...parts.keys()]);
+ },MED_MS+200);
+}
+function sendParts(mid,list){
+ const parts=medOut[mid];if(!parts)return;let k=0;
+ (function next(){if(k>=list.length)return;const i=list[k++];if(parts[i]!=null)send({k:'mc',mid,i,n:parts.length,c:parts[i]});setTimeout(next,40)})();
+}
+/* start phone */
+function onMediaChunk(m){
+ if(typeof m.mid!=='string'||!(m.n>0)||!(m.i>=0&&m.i<m.n)||typeof m.c!=='string')return;
+ const e=medIn[m.mid]||(medIn[m.mid]={parts:new Array(m.n),got:0,n:m.n,asks:0,done:false});
+ if(e.done||e.parts[m.i]!=null)return;e.parts[m.i]=m.c;e.got++;
+ medStatus(m.mid);clearTimeout(e.tm);
+ if(e.got===e.n){e.done=true;try{showMedia(m.mid,JSON.parse(e.parts.join('')))}catch(er){medStatus(m.mid,'Finish photo could not be read')}e.parts=null;return}
+ e.tm=setTimeout(()=>askMissing(m.mid),2500);
+}
+function askMissing(mid){
+ const e=medIn[mid];if(!e||e.done)return;
+ if(++e.asks>4){medStatus(mid,'Finish photo did not fully arrive');return}
+ const miss=[];for(let i=0;i<e.n;i++)if(e.parts[i]==null)miss.push(i);
+ send({k:'mreq',mid,miss});e.tm=setTimeout(()=>askMissing(mid),3000);
+}
+const medLi={};
+function medStatus(mid,txt){
+ const li=medLi[mid],e=medIn[mid];if(!li)return;
+ let s=li.querySelector('.medst');if(!s){s=document.createElement('small');s.className='medst';s.style.display='block';li.append(s)}
+ s.textContent=txt||(e&&!e.done?'Receiving finish photo… '+Math.round(e.got/e.n*100)+'%':'');
+}
+function showMedia(mid,p){
+ const li=medLi[mid];if(!li){medIn[mid].pkg=p;return}
+ medStatus(mid,'');const s=li.querySelector('.medst');if(s)s.remove();
+ if(p.photo)fetch(p.photo).then(r=>r.blob()).then(b=>{
+  const url=URL.createObjectURL(b),name='sprintgate-'+(+p.T).toFixed(2)+'s-'+stampName()+'.jpg';
+  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open finish photo, '+(+p.T).toFixed(2)+' seconds');
+  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.insertBefore(btn,li.querySelector('.player'));
+ });
+ if(p.frames&&p.frames.length)li.append(player(p));
+}
+/* frame-by-frame playback of the crossing: play at real speed or 1/4 speed, step, or scrub; the line is drawn on top */
+function player(p){
+ const box=document.createElement('div');box.className='player';
+ const cv=document.createElement('canvas');cv.style.cssText='display:block;width:100%;max-width:340px;border-radius:10px;background:#000';
+ const lab=document.createElement('div');lab.className='mut';lab.style.cssText='font:13px ui-monospace,Menlo,monospace;margin:4px 0';
+ const rng=document.createElement('input');rng.type='range';rng.min=0;rng.max=p.frames.length-1;rng.value=0;rng.setAttribute('aria-label','Frame');
+ const row=document.createElement('div');row.className='row';
+ const mk=(t,l)=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=t;b.setAttribute('aria-label',l);b.style.cssText='min-height:44px;flex:1 1 0;padding:8px 4px;font-size:15px';row.append(b);return b};row.style.flexWrap='nowrap';
+ const bPrev=mk('◀','Previous frame'),bPlay=mk('Play','Play'),bNext=mk('▶','Next frame'),bSpd=mk('¼ speed','Playback speed');
+ box.append(cv,lab,rng,row);
+ const imgs=p.frames.map(f=>{const i=new Image();i.src=f.u;return i});
+ let k=p.frames.reduce((a,f,i)=>Math.abs(f.o)<Math.abs(p.frames[a].o)?i:a,0),timer=null,slow=true;
+ const A2=p.A||A,B2=p.B||B;
+ function draw(){
+  const im=imgs[k];if(!im.complete||!im.naturalWidth){im.onload=draw;return}
+  cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);
+  x.strokeStyle='rgba(34,211,122,.9)';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(A2.x*cv.width,A2.y*cv.height);x.lineTo(B2.x*cv.width,B2.y*cv.height);x.stroke();
+  const o=p.frames[k].o;lab.textContent=(o>=0?'+':'')+o+' ms from the crossing · frame '+(k+1)+'/'+p.frames.length;rng.value=k;
+ }
+ function stop(){clearTimeout(timer);timer=null;bPlay.textContent='Play';bPlay.setAttribute('aria-label','Play')}
+ function play(){
+  if(timer){stop();return}if(k>=p.frames.length-1)k=0;bPlay.textContent='Pause';bPlay.setAttribute('aria-label','Pause');
+  (function step(){draw();if(k>=p.frames.length-1){stop();return}const dt=(p.frames[k+1].o-p.frames[k].o)*(slow?4:1);k++;timer=setTimeout(step,Math.max(10,dt))})();
+ }
+ bPlay.onclick=play;bPrev.onclick=()=>{stop();k=Math.max(0,k-1);draw()};bNext.onclick=()=>{stop();k=Math.min(p.frames.length-1,k+1);draw()};
+ bSpd.onclick=()=>{slow=!slow;bSpd.textContent=slow?'¼ speed':'Real speed'};rng.oninput=()=>{stop();k=+rng.value;draw()};
+ draw();return box;
 }
 
 /* finish photo: the exact camera frame that stopped the clock, with the line and the time drawn on it */
@@ -562,6 +656,7 @@ function frame(t){
  if(full)px.drawImage(V,0,0,pw,ph);
  const timing=!!rp||fstate==='run'||fstate==='test';
  if(timing&&!rp)keepShot(t);
+ if(!rp&&(timing||t<mediaUntil))keepMedia(t);
  const L=sampleBand(pw,ph,full?null:V);
  {let a=255,b=0;for(let q=(R-W)*N;q<(R+W+1)*N;q++){if(L[q]<a)a=L[q];if(L[q]>b)b=L[q]}row.minL=a|0;row.maxL=b|0}
  if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;out('return:baseline-init');return}

@@ -38,6 +38,12 @@ label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
 input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 input[type=range]{padding:0;border:0;accent-color:var(--acc)}
 ol{margin:8px 0;padding-left:24px;font-variant-numeric:tabular-nums}li{margin:4px 0}li small{color:var(--mut)}
+li .thumb{display:block;margin:6px 0 10px;padding:0;border:1px solid #2c3746;border-radius:10px;overflow:hidden;background:#000;width:100%;max-width:340px;min-height:0;cursor:zoom-in}
+li .thumb img{display:block;width:100%;height:auto}
+.pv{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px}
+.pvBox{width:100%;max-width:960px;max-height:100%;display:flex;flex-direction:column;gap:10px}
+.pvBox img{width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:10px;background:#000}
+a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#22d37a;color:#06130c;font-weight:700;text-decoration:none;flex:1}
 .seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:#1b2330;color:var(--ink);border:1px solid #2c3746;border-radius:10px}
 .seg button[aria-pressed="true"]{background:#22d37a;color:#06130c;border-color:#22d37a;font-weight:700}
 details summary{cursor:pointer;color:var(--mut);padding:8px 0;min-height:44px}
@@ -119,6 +125,12 @@ label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14
 </section>
 <button class="alt hide" id="back">Back</button>
 </main>
+<div class="pv hide" id="pv" role="dialog" aria-modal="true" aria-label="Finish photo">
+ <div class="pvBox">
+  <img id="pvImg" alt="Camera frame at the moment the line was crossed">
+  <div class="row"><a class="btn" id="pvSave" href="#" download>Save photo</a><button type="button" id="pvShare" class="hide">Share</button><button type="button" class="alt" id="pvClose">Close</button></div>
+ </div>
+</div>
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.js"></script>
@@ -364,9 +376,10 @@ function onFinishMsg(m){
  else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
 }
 $('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;fstate='test';fUI()};
-function crossed(tf){
+function crossed(tf,shot){
  const T=(tf-tEmit)/1000,test=fstate==='test',d=+$('dist').value||0;
- $('fTime').textContent=T.toFixed(2);addRes('fRes',T,test?null:d,test);
+ $('fTime').textContent=T.toFixed(2);const li=addRes('fRes',T,test?null:d,test);
+ if(shot&&li)try{stamp(shot,T,test?0:d,test);attachPhoto(li,shot,T,test)}catch(e){}
  if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
  if(test){arm();setT('fState','Test: line triggered ✓','ok');return}
  sendTwice({k:'result',T,d});fstate='done';fUI();
@@ -375,7 +388,44 @@ function crossed(tf){
 function addRes(id,T,d,test){
  const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
  const s=document.createElement('small');s.textContent=test?'test':(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h':'');li.append(s);$(id).prepend(li);
+ return li;
 }
+
+/* finish photo: the exact camera frame that stopped the clock, with the line and the time drawn on it */
+function snap(){
+ const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return null;
+ const s=Math.min(1,1600/Math.max(vw,vh)),c=document.createElement('canvas');c.width=Math.round(vw*s);c.height=Math.round(vh*s);
+ c.getContext('2d').drawImage(vid,0,0,c.width,c.height);return c;
+}
+function stamp(c,T,d,test){
+ const x=c.getContext('2d'),w=c.width,h=c.height,u=Math.max(w,h)/100;
+ x.lineWidth=Math.max(2,u*.45);x.strokeStyle='#22d37a';x.setLineDash([u*1.6,u*1.1]);
+ x.beginPath();x.moveTo(A.x*w,A.y*h);x.lineTo(B.x*w,B.y*h);x.stroke();x.setLineDash([]);
+ const big=(test?'Test  ':'')+T.toFixed(2)+' s',small=(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h · ':'')+new Date().toLocaleString();
+ const fb=Math.round(u*5.2),fs=Math.round(u*2.2);
+ x.font='800 '+fb+'px system-ui,sans-serif';const wb=x.measureText(big).width;x.font='500 '+fs+'px system-ui,sans-serif';const ws=x.measureText(small).width;
+ const pad=u*1.4,bw=Math.max(wb,ws)+pad*2,bh=fb+fs+pad*2.4;
+ x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,bw,bh);
+ x.fillStyle='#fff';x.font='800 '+fb+'px system-ui,sans-serif';x.textBaseline='top';x.fillText(big,pad,pad);
+ x.fillStyle='#c9d3df';x.font='500 '+fs+'px system-ui,sans-serif';x.fillText(small,pad,pad+fb+pad*.4);
+}
+function attachPhoto(li,c,T,test){
+ c.toBlob(b=>{
+  if(!b)return;const url=URL.createObjectURL(b),name='sprintgate-'+(test?'test-':'')+T.toFixed(2)+'s-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';
+  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open finish photo, '+T.toFixed(2)+' seconds');
+  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.append(btn);
+ },'image/jpeg',.88);
+}
+let curPhoto=null;
+function openPhoto(url,blob,name){
+ curPhoto={url,blob,name};$('pvImg').src=url;$('pvSave').href=url;$('pvSave').download=name;
+ $('pvShare').classList.toggle('hide',!(navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:'image/jpeg'})]})));
+ $('pv').classList.remove('hide');$('pvClose').focus();
+}
+$('pvClose').onclick=()=>$('pv').classList.add('hide');
+$('pv').onclick=e=>{if(e.target===$('pv'))$('pv').classList.add('hide')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pv').classList.add('hide')});
+$('pvShare').onclick=async()=>{if(!curPhoto)return;try{await navigator.share({files:[new File([curPhoto.blob],curPhoto.name,{type:'image/jpeg'})],title:'SprintGate finish'})}catch(e){}};
 
 /* camera */
 async function openCam(){
@@ -466,7 +516,7 @@ function frame(t){
  motion=r;const on=motion>=+$('sens').value;
  $('ln').setAttribute('stroke',on?'#22d37a':'#ff4d3d');
  if(!on)for(let i=0;i<L.length;i++)bg[i]=bg[i]*.9+L[i]*.1;
- if((fstate==='run'||fstate==='test')&&t>lockUntil&&on)crossed(t-(t-(prev||t))/2);
+ if((fstate==='run'||fstate==='test')&&t>lockUntil&&on){const shot=snap();crossed(t-(t-(prev||t))/2,shot)}
 }
 function sampleLine(data,pw,ph){
  const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;

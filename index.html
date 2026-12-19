@@ -492,11 +492,15 @@ function loop(){
  if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';frame(c?meta.captureTime:now);loop()});
  else requestAnimationFrame(n=>{frame(n);loop()});
 }
-/* the line is a gate 5 px wide (at 320 px), sampled at N points; a point counts as "covered" if any pixel across the gate changed.
-   score = longest covered stretch along the line (short gaps allowed), in % of the line. One frame over the trigger level is enough,
-   so a fast hand or a sprinter that is on the line for a single frame still stops the clock. Scattered noise doesn't form a stretch. */
-const N=120,W=2,PW=320,GAP=3;
-let prevL=null;
+/* The finish line is watched through a band of thin lines parallel to it, R px each side (at 320 px wide), not just the line itself.
+   Row o (o = -R..R, o = 0 is the finish line) is "on" when its longest covered stretch along the line is over the trigger level.
+   The gate (|o| <= W, as before) stops the clock. The band does two more things for fast runners:
+   - it sees the runner's front edge on the approach, so the crossing time is interpolated between the last frame before the line
+     and the first frame at or past it, instead of being rounded to the frame where the gate happened to light up;
+   - if a runner jumps the gate between two frames (seen before the line, then past it), the clock still stops.
+   The photo is whichever of those two frames is closer to the crossing moment. */
+const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250;
+let prevL=null,appr=null,shots=[null,null],shotT=[0,0],shotI=0;
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
  const prev=lastT;lastT=t;
@@ -510,29 +514,74 @@ function frame(t){
  const pw=PW,ph=Math.max(2,Math.round(PW*vh/vw));
  if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
  px.drawImage(vid,0,0,pw,ph);
- const L=sampleLine(px.getImageData(0,0,pw,ph).data,pw,ph);
- if(!bg||bg.length!==L.length){bg=L;prevL=L;return}
- const r=score(L,bg,prevL);prevL=L;
- motion=r;const on=motion>=+$('sens').value;
- $('ln').setAttribute('stroke',on?'#22d37a':'#ff4d3d');
- if(!on)for(let i=0;i<L.length;i++)bg[i]=bg[i]*.9+L[i]*.1;
- if((fstate==='run'||fstate==='test')&&t>lockUntil&&on){const shot=snap();crossed(t-(t-(prev||t))/2,shot)}
+ const timing=fstate==='run'||fstate==='test';
+ if(timing)keepShot(t);
+ const L=sampleBand(px.getImageData(0,0,pw,ph).data,pw,ph);
+ if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;return}
+ const C=changed(L,bg,prevL);prevL=L;
+ const rowOn=new Uint8Array(ROWS);
+ for(let r=0;r<ROWS;r++)rowOn[r]=cover(C,Math.max(0,r-1),Math.min(ROWS-1,r+1))>=+$('sens').value;
+ motion=cover(C,R-W,R+W);const gate=motion>=+$('sens').value;
+ $('ln').setAttribute('stroke',gate?'#22d37a':'#ff4d3d');
+ for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
+ /* rows lit before (-) and past (+) the line, gate rows excluded */
+ let neg=null,pos=null;
+ for(let r=R-W-1;r>=0;r--)if(rowOn[r]){neg=r-R;break}
+ for(let r=R+W+1;r<ROWS;r++)if(rowOn[r]){pos=r-R;break}
+ if(appr&&t-appr.t>APPR_MS)appr=null;
+ const jump=appr&&(appr.s<0?pos!==null:neg!==null);
+ if(timing&&t>lockUntil&&(gate||jump)){
+  let tc=t-(t-(prev||t))/2,useOld=false;
+  if(appr){
+   /* front edge in "u" = distance past the line along the direction of travel: before -> u<0 (appr.u), now -> the far end of the blob at the line */
+   const s=appr.s,u=o=>-s*o;let c=null;
+   const start=gate?R:R+(s<0?pos:neg),step=s<0?1:-1;let gapN=0;
+   for(let r=start;r>=0&&r<ROWS;r+=step){if(rowOn[r]||Math.abs(r-R)<=W&&gate){c=u(r-R);gapN=0}else if(++gapN>GAP)break}
+   if(c!==null&&c>appr.u){const f=Math.min(1,Math.max(0,-appr.u/(c-appr.u)));tc=appr.t+f*(t-appr.t);useOld=f<.5&&appr.t===prev}
+  }
+  appr=null;
+  const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
+ }
+ /* approaching: something lit on one side only, not yet on the line */
+ if(!gate&&(neg===null)!==(pos===null)){const s=neg!==null?-1:1;appr={t,s,u:-s*(s<0?neg:pos)}}
+ else if(gate||neg!==null&&pos!==null)appr=null;
 }
-function sampleLine(data,pw,ph){
+/* the last two camera frames while timing, so the photo can be the one nearest the crossing */
+function keepShot(t){
+ const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
+ const s=Math.min(1,1600/Math.max(vw,vh)),w=Math.round(vw*s),h=Math.round(vh*s);
+ shotI^=1;let c=shots[shotI];if(!c||c.width!==w||c.height!==h){c=document.createElement('canvas');c.width=w;c.height=h;shots[shotI]=c}
+ c.getContext('2d').drawImage(vid,0,0,w,h);shotT[shotI]=t;
+}
+function takeShot(t){
+ const i=shotT[shotI]===t?shotI:shotT[shotI^1]===t?shotI^1:-1;
+ if(i<0||!shots[i])return snap();
+ const c=shots[i];shots[i]=null;shotT[i]=0;return c;
+}
+function sampleBand(data,pw,ph){
  const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
- const L=new Float32Array(N*(2*W+1));let k=0;
- for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f,y=ay+(by-ay)*f;
-  for(let o=-W;o<=W;o++){const xi=Math.min(pw-1,Math.max(0,Math.round(x+nx*o))),yi=Math.min(ph-1,Math.max(0,Math.round(y+ny*o))),j=(yi*pw+xi)*4;
-   L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}}
+ const L=new Float32Array(ROWS*N);let k=0;
+ for(let o=-R;o<=R;o++)for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f+nx*o,y=ay+(by-ay)*f+ny*o;
+  const xi=Math.min(pw-1,Math.max(0,Math.round(x))),yi=Math.min(ph-1,Math.max(0,Math.round(y))),j=(yi*pw+xi)*4;
+  L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}
  return L;
 }
-/* a gate pixel is changed if it differs from the background OR from the previous frame (catches motion-blurred, see-through smears) */
-function score(L,bg,pl){
- const S=2*W+1,d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
- const med=Float32Array.from(d).sort()[d.length>>1];
+/* a pixel is changed if it differs from the background (after removing an overall brightness shift), from the previous frame
+   (catches motion-blurred, see-through smears), or a lot from the background outright (a runner filling most of the band
+   would otherwise move the brightness shift and hide himself) */
+function changed(L,bg,pl){
+ const d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
+ const sm=new Float32Array(Math.ceil(d.length/7));for(let i=0,j=0;i<d.length;i+=7)sm[j++]=d[i];sm.sort();const med=sm[sm.length>>1];
+ const C=new Uint8Array(L.length);
+ for(let q=0;q<L.length;q++)C[q]=Math.abs(d[q]-med)>20||Math.abs(d[q])>50||(pl&&Math.abs(L[q]-pl[q])>28)?1:0;
+ return C;
+}
+/* rows r0..r1 together: a point along the line is covered if any of those rows changed there.
+   Score = longest covered stretch (short gaps allowed), in % of the line. */
+function cover(C,r0,r1){
  let best=0,run=0,gap=0;
  for(let i=0;i<N;i++){
-  let c=false;for(let o=0;o<S&&!c;o++){const q=i*S+o;c=Math.abs(d[q]-med)>20||(pl&&Math.abs(L[q]-pl[q])>28)}
+  let c=false;for(let r=r0;r<=r1&&!c;r++)c=C[r*N+i]===1;
   if(c){run+=1+gap;gap=0;if(run>best)best=run}else if(run&&gap<GAP)gap++;else{run=0;gap=0}
  }
  return best/N*100;

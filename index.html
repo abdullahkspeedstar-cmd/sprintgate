@@ -54,8 +54,7 @@ details summary{cursor:pointer;color:var(--mut);padding:8px 0}
   <p class="st warn" id="sLink">Connecting…</p>
   <div id="pairBox">
    <canvas id="qr" class="qr"></canvas>
-   <div class="code" id="code">·····</div>
-   <p class="mut" style="text-align:center">On the other phone tap Finish phone and point its camera at this code.</p>
+   <p class="mut" style="text-align:center">On the finish phone tap Finish phone and point its camera at this QR code.</p>
   </div>
  </div>
  <div class="card">
@@ -81,7 +80,6 @@ details summary{cursor:pointer;color:var(--mut);padding:8px 0}
   </div>
   <p class="mut" id="camInfo">Opening camera…</p>
   <button class="alt hide" id="camBtn">Allow camera</button>
-  <div id="manual" class="row"><input id="codeIn" maxlength="5" placeholder="or type the code" autocapitalize="characters" autocomplete="off" aria-label="Code from the start phone"><button class="alt" id="join" style="flex:0 0 96px">Join</button></div>
   <div id="lineUI" class="hide">
    <p class="mut">Drag the two red dots onto the finish line on the track. The line turns green while something crosses it.</p>
    <div class="bar"><i id="mI"></i><b id="mB"></b></div>
@@ -166,12 +164,12 @@ function linkUI(){
  if(linked)setT(id,'Linked ✓'+(syncErr!=null?' · clocks synced ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
  else if(role==='finish'&&!code)setT(id,'Point the camera at the QR code on the start phone','warn');
  else if(!up())setT(id,'Connecting to the internet… (check this phone’s data or Wi-Fi)','warn');
- else setT(id,role==='start'?'Ready to pair: scan this code with the finish phone':'Looking for start phone '+code.toUpperCase()+'… keep it open on its code','warn');
+ else setT(id,role==='start'?'Ready: scan this QR code with the finish phone':'QR code scanned ✓ Looking for the start phone… keep it open on its QR code','warn');
 }
 function onLink(){
  linkUI();
  if(role==='start'){$('pairBox').classList.add('hide');updFire()}
- else{['ov','dA','dB','lineUI'].forEach(i=>$(i).classList.remove('hide'));$('guide').classList.add('hide');$('manual').classList.add('hide');drawLine();bg=null;doSync()}
+ else{['ov','dA','dB','lineUI'].forEach(i=>$(i).classList.remove('hide'));$('guide').classList.add('hide');drawLine();bg=null;doSync()}
 }
 function onUnlink(){
  linkUI();
@@ -190,7 +188,7 @@ function drawQR(text){
 }
 $('bStart').onclick=()=>{
  role='start';show('vStart');unlockAudio();wake();
- code=newCode();$('code').textContent=code.toUpperCase();
+ code=newCode();
  drawQR(location.origin+location.pathname+'#'+code);connect();
 };
 function updFire(){
@@ -245,12 +243,10 @@ $('bFinish').onclick=()=>startFinish('');
 function startFinish(c){role='finish';show('vFinish');wake();unlockAudio();openCam();if(c)join(c);else linkUI()}
 function join(c){
  c=(c||'').trim().toLowerCase();
- if(code||!/^[a-z0-9]{5}$/.test(c)){if(!code)setT('fLink','The code has 5 letters or numbers.','bad');return}
- code=c;$('codeIn').value=c.toUpperCase();connect();
+ if(code||!/^[a-z0-9]{5}$/.test(c))return;
+ code=c;connect();setT('fLink','QR code scanned ✓ Linking…','ok');
  if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
 }
-$('join').onclick=()=>join($('codeIn').value);
-$('codeIn').onkeydown=e=>{if(e.key==='Enter')join($('codeIn').value)};
 
 async function doSync(){
  if(!linked||fstate==='run')return;

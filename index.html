@@ -369,7 +369,7 @@ async function doSync(){
 function arm(){
  if(rec&&!rec.stopping){rec.stopping=true;recStop(0)}
  if(!linked){fstate='idle';fUI();return}
- fstate=stream?'armed':'nocam';bg=null;hit=0;fUI();
+ fstate=stream?'armed':'nocam';bg=null;rowLit.fill(0);hit=0;fUI();
 }
 function fUI(){
  const s={idle:['Not linked',''],sync:['Syncing clocks…','warn'],armed:['Armed ✓ Waiting for the gun','ok'],nocam:['Camera needed: allow camera access','bad'],
@@ -520,13 +520,13 @@ function loop(){
 const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250,WIN=36,FREEZE_MS=3000,NM=15;
 let prevL=null,appr=null,shots=[null,null],shotT=[0,0],shotI=0;
 let dbgT=0,clear=true,dropped=0,lastPF=0,litSince=0,peak=[],nmRing=[],nmIdx=0,nmEv=null,nmLast=0;
-let srcV=null,rp=null,fIdx=0,LOG=[],roi=null,lastC=null,lastStretch=0,lastWin=0,camSet={},dvN=0;
+let rowLit=new Float64Array(ROWS),srcV=null,rp=null,fIdx=0,LOG=[],roi=null,lastC=null,lastStretch=0,lastWin=0,camSet={},dvN=0;
 const LOG_COLS='frameIndex,timestampMs,dtMs,lateFrame,detectorState,armed,gateScore,stretchScore,windowScore,threshold,minLuma,maxLuma,litRowBefore,litRowPast,exposure,event,crossingMs';
 function frame(t){
  if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
  const prev=lastT,dt=prev?t-prev:0;lastT=t;fIdx++;
  const V=srcV||vid,vw=V.videoWidth,vh=V.videoHeight,sens=+$('sens').value;
- const exp=rp?(rp.fd||frameMs):fpsSet?1000/fpsSet:frameMs;
+ const exp=rp?(rp.fd||frameMs):frameMs; /* measured, not the asked rate: iPhone reports 60 but delivers 30 */
  const row={i:fIdx,t,dt,late:dt>2*exp?1:0,st:rp?'replay':fstate,armed:0,gate:'',str:'',win:'',thr:sens,minL:'',maxL:'',neg:'',pos:'',ev:'',tc:''};
  const out=ev=>{row.ev=ev;logRow(row)};
  if(!vw){out('return:no-video-size');return}
@@ -554,15 +554,20 @@ function frame(t){
  /* background: frozen while anything in the band is lit (a crossing is in progress); if something stays lit for over 3 s,
     rows that are not lit start updating again so a parked bag or a new shadow is eventually absorbed */
  if(!any)litSince=0;else if(!litSince)litSince=t;
- if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
+ /* a row lit for over 3 s without a break is not a runner: something moved and stayed (or was there when the baseline
+    was taken and then left). It is absorbed into the background too, otherwise it stays lit forever and the approach
+    tracker below takes it for a runner coming from that side. */
+ for(let r=0;r<ROWS;r++)rowLit[r]=rowOn[r]?(rowLit[r]||t):0;
+ if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)||rowLit[r]&&t-rowLit[r]>FREEZE_MS){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
  if(!rp){peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();nearMiss(t,sens,C);detView(C)}
  else rp.C.push({C,t});
  /* nearest lit rows before (-) and past (+) the line, gate rows excluded; only a solid blob (3+ lit rows in a row) counts,
     so a stray noisy row on each side cannot fake a runner jumping the gate */
  let neg=null,pos=null;
  const lit=r=>r<0||r>=ROWS||rowOn[r]===1; /* beyond the band edge counts as lit: a blob leaving the band is cut off there */
- for(let r=R-W-1;r>=0;r--)if(rowOn[r]&&lit(r-1)&&lit(r-2)){neg=r-R;break}
- for(let r=R+W+1;r<ROWS;r++)if(rowOn[r]&&lit(r+1)&&lit(r+2)){pos=r-R;break}
+ const fresh=r=>rowOn[r]&&t-rowLit[r]<1000; /* lit for under 1 s: something moving, not parked */
+ for(let r=R-W-1;r>=0;r--)if(fresh(r)&&lit(r-1)&&lit(r-2)){neg=r-R;break}
+ for(let r=R+W+1;r<ROWS;r++)if(fresh(r)&&lit(r+1)&&lit(r+2)){pos=r-R;break}
  row.neg=neg===null?'':neg;row.pos=pos===null?'':pos;
  if(appr&&t-appr.t>APPR_MS)appr=null;
  const jump=appr&&(appr.s<0?pos!==null:neg!==null);
@@ -753,7 +758,7 @@ async function replay(f){
  try{await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>{v.onerror=()=>j(new Error('This browser cannot decode the clip'))})])}catch(er){setT('rpState',er.message,'bad');return}
  const keep={A,B,bg,prevL,appr,clear,lastT,fIdx,lockUntil,litSince,frameMs};
  const n='(\\d*\\.?\\d+)',m=f.name.match(new RegExp('L'+n+'_'+n+'_'+n+'_'+n));if(m){A={x:+m[1],y:+m[2]};B={x:+m[3],y:+m[4]}}
- rp={v,rows:[],meta:[],C:[],trig:[],fd:0};srcV=v;bg=null;prevL=null;appr=null;clear=true;lastT=0;fIdx=0;lockUntil=-Infinity;litSince=0;
+ rp={v,rows:[],meta:[],C:[],trig:[],fd:0};srcV=v;bg=null;rowLit.fill(0);prevL=null;appr=null;clear=true;lastT=0;fIdx=0;lockUntil=-Infinity;litSince=0;
  setT('rpState','Replaying '+f.name+' at quarter speed…','warn');
  await new Promise(res=>{
   let done=false;const fin=()=>{if(!done){done=true;res()}};v.onended=fin;

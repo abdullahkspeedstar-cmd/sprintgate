@@ -538,10 +538,14 @@ function frame(t){
  if(!rp&&!linked&&fstate!=='test'){out('return:not-linked');return}
  const pw=PW,ph=Math.max(2,Math.round(PW*vh/vw));
  if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
- px.drawImage(V,0,0,pw,ph);
+ /* speed: only the band's area of the camera frame is copied and read back. The whole frame is copied only when something
+    needs it (replay, near-miss sheets, and every 4th frame for the detector view). On an iPhone the full copy left the
+    detector at 30 fps while the camera gave 60. */
+ const full=!!rp||$('nmOn').checked||$('dbgOn').checked&&fIdx%4===0;
+ if(full)px.drawImage(V,0,0,pw,ph);
  const timing=!!rp||fstate==='run'||fstate==='test';
  if(timing&&!rp)keepShot(t);
- const L=sampleBand(pw,ph);
+ const L=sampleBand(pw,ph,full?null:V);
  {let a=255,b=0;for(let q=(R-W)*N;q<(R+W+1)*N;q++){if(L[q]<a)a=L[q];if(L[q]>b)b=L[q]}row.minL=a|0;row.maxL=b|0}
  if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;out('return:baseline-init');return}
  const C=changed(L,bg,prevL);prevL=L;lastC=C;
@@ -559,7 +563,7 @@ function frame(t){
     tracker below takes it for a runner coming from that side. */
  for(let r=0;r<ROWS;r++)rowLit[r]=rowOn[r]||gate&&Math.abs(r-R)<=W?(rowLit[r]||t):0; /* gate rows count as lit while the gate is: a ghost on the line (something there when the baseline was taken) is absorbed too */
  if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)||rowLit[r]&&t-rowLit[r]>FREEZE_MS){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
- if(!rp){peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();nearMiss(t,sens,C);detView(C)}
+ if(!rp){peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();nearMiss(t,sens,C);if(full)detView(C)}
  else rp.C.push({C,t});
  /* nearest lit rows before (-) and past (+) the line, gate rows excluded; only a solid blob (3+ lit rows in a row) counts,
     so a stray noisy row on each side cannot fake a runner jumping the gate */
@@ -625,14 +629,14 @@ function drawROI(x,ox,oy,w,h,C){
 }
 /* live "what the detector sees": its own 320 px copy with the sampled pixels on top */
 function detView(C){
- if(!$('dbgOn').checked||++dvN%2)return;const c=$('dv');
+ if(!$('dbgOn').checked)return;const c=$('dv');
  if(c.width!==pc.width*2||c.height!==pc.height*2){c.width=pc.width*2;c.height=pc.height*2}
  const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(pc,0,0,c.width,c.height);drawROI(x,0,0,c.width,c.height,C);
 }
 /* the last two camera frames while timing, so the photo can be the one nearest the crossing */
 function keepShot(t){
  const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
- const s=Math.min(1,1600/Math.max(vw,vh)),w=Math.round(vw*s),h=Math.round(vh*s);
+ const s=Math.min(1,1280/Math.max(vw,vh)),w=Math.round(vw*s),h=Math.round(vh*s);
  shotI^=1;let c=shots[shotI];if(!c||c.width!==w||c.height!==h){c=document.createElement('canvas');c.width=w;c.height=h;shots[shotI]=c}
  c.getContext('2d').drawImage(vid,0,0,w,h);shotT[shotI]=t;
 }
@@ -642,12 +646,14 @@ function takeShot(t){
  const c=shots[i];shots[i]=null;shotT[i]=0;return c;
 }
 /* luminance along the band; reads back only the band's bounding box. The exact indices used are kept in roi. */
-function sampleBand(pw,ph){
+function sampleBand(pw,ph,V){
  const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
  const xs=[ax+nx*R,ax-nx*R,bx+nx*R,bx-nx*R],ys=[ay+ny*R,ay-ny*R,by+ny*R,by-ny*R];
  const x0=Math.max(0,Math.floor(Math.min(...xs))-1),y0=Math.max(0,Math.floor(Math.min(...ys))-1);
  const x1=Math.min(pw-1,Math.ceil(Math.max(...xs))+1),y1=Math.min(ph-1,Math.ceil(Math.max(...ys))+1);
- const rw=Math.max(1,x1-x0+1),rh=Math.max(1,y1-y0+1),data=px.getImageData(x0,y0,rw,rh).data;
+ const rw=Math.max(1,x1-x0+1),rh=Math.max(1,y1-y0+1);
+ if(V){const sx=V.videoWidth/pw,sy=V.videoHeight/ph;px.drawImage(V,x0*sx,y0*sy,rw*sx,rh*sy,x0,y0,rw,rh)}
+ const data=px.getImageData(x0,y0,rw,rh).data;
  const L=new Float32Array(ROWS*N);let k=0;
  const keep=!roi||roi.pw!==pw||roi.ph!==ph||roi.ax!==ax||roi.ay!==ay||roi.bx!==bx||roi.by!==by;
  const gx=[],gy=[],ex=[],ey=[];

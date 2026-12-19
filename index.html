@@ -54,7 +54,6 @@ h2{font-size:clamp(24px,3.6vw,32px);letter-spacing:-.015em;margin:0 0 6px}
 .tag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;margin-bottom:14px;background:rgba(34,211,122,.14);color:var(--acc)}
 .tag.soon{background:rgba(255,176,32,.14);color:var(--amb)}
 .card.soon{border-style:dashed;background:transparent}
-.btn[aria-disabled="true"]{background:var(--card2);color:var(--mut);pointer-events:none}
 
 /* steps */
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s;padding:0;margin:0;list-style:none}
@@ -71,6 +70,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;colo
  <nav aria-label="Main">
   <a href="#timers" class="hide-sm">Timers</a>
   <a href="#how" class="hide-sm">How it works</a>
+  <a href="speed-gates.html" class="hide-sm">Speed gates</a>
   <a href="start-timer.html" class="cta">Start timer</a>
  </nav>
 </div></header>
@@ -79,10 +79,10 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;colo
  <div class="hero">
   <p class="eyebrow">Sprint timing</p>
   <h1>Time every sprint with the phones you already have.</h1>
-  <p class="lead">One phone fires the start. The other watches the finish line with its camera and stops the clock the moment a runner crosses.</p>
+  <p class="lead">Start timer: one phone fires the gun, the other’s camera stops the clock at the finish. Speed gates: two cameras time the run between two lines and give you the speed.</p>
   <div class="btns">
    <a class="btn" href="start-timer.html">Start timer</a>
-   <a class="btn alt" href="#how">How it works</a>
+   <a class="btn alt" href="speed-gates.html">Speed gates</a>
   </div>
  </div>
 
@@ -101,11 +101,16 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:24px 0 40px;colo
     </ul>
     <a class="btn" href="start-timer.html">Start timer</a>
    </article>
-   <article class="card soon">
-    <span class="tag soon">Coming soon</span>
-    <h3>Second timer</h3>
-    <p>A different way to time runs. Details to come.</p>
-    <a class="btn" aria-disabled="true">Coming soon</a>
+   <article class="card">
+    <span class="tag">New</span>
+    <h3>Speed gates</h3>
+    <p>Two camera gates. Crossing gate 1 starts the clock, crossing gate 2 stops it, and you get the speed between them.</p>
+    <ul>
+     <li>Flying starts: no gun, the runner starts the clock</li>
+     <li>Enter the distance between the gates</li>
+     <li>Speed in m/s, km/h or mph</li>
+    </ul>
+    <a class="btn" href="speed-gates.html">Speed gates</a>
    </article>
   </div>
  </section>

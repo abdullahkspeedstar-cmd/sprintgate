@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>AI analysis · SprintGate</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#0D0F12">
 <style>
-:root{--bg:#0b0f14;--card:#151b23;--card2:#1b2330;--ink:#f2f5f8;--mut:#8b97a6;--dim:#5b6676;--acc:#22d37a;--red:#ff4d3d;--amb:#ffb020;--blu:#4da3ff;--line:#2a333f;color-scheme:dark}
+:root{--bg:#0D0F12;--card:#151920;--card2:#1B2029;--ink:#F3F5F7;--mut:#98A2B3;--dim:#667085;--acc:#E8FF47;--red:#ff4d3d;--amb:#ffb020;--blu:#4da3ff;--line:#252B35;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
@@ -14,7 +14,7 @@ h2{font-size:18px;margin:0 0 8px}
 h3{font-size:14px;margin:14px 0 6px;color:var(--mut);font-weight:700;letter-spacing:.02em}
 .sub{color:var(--mut);margin:0 0 14px}
 .card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
-button,.btnl{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#04140b;touch-action:manipulation;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button,.btnl{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#0D0F12;touch-action:manipulation;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 button.alt,.btnl.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button.sm{min-height:40px;padding:6px 12px;font-size:14px}
 button.rec{background:var(--red);color:#fff}
@@ -25,15 +25,15 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mu
 .mut{color:var(--mut);font-size:14px;margin:6px 0}
 .hide{display:none!important}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 180px}
-.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:52px;padding:8px 6px;font-size:15px;background:var(--card2);color:var(--ink);border:1px solid #2c3746;border-radius:12px;flex-direction:column;gap:0;line-height:1.2}
+.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:52px;padding:8px 6px;font-size:15px;background:var(--card2);color:var(--ink);border:1px solid #2A303A;border-radius:12px;flex-direction:column;gap:0;line-height:1.2}
 .seg button small{font-weight:500;color:var(--mut);font-size:12px}
-.seg button[aria-pressed="true"]{background:var(--acc);color:#06130c;border-color:var(--acc)}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#0D0F12;border-color:var(--acc)}
 .seg button[aria-pressed="true"] small{color:#0b3b22}
 .topbar{display:flex;justify-content:space-between;align-items:center;min-height:52px;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
 .topbar a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;min-height:44px}
 .topbar a.all{color:var(--mut);font-weight:600;font-size:14px}.topbar a.all:hover{color:var(--ink)}
-.kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.kick{font:700 12px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 .stage{position:relative;margin:0 auto;background:#000;border-radius:12px;overflow:hidden;max-width:100%}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stage video{object-fit:fill}
@@ -42,7 +42,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mu
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .kpi{background:var(--card2);border-radius:12px;padding:10px 12px}
 .kpi .l{font-size:12px;color:var(--mut);font-weight:600}
-.kpi .v{font:800 22px/1.15 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .v{font:800 22px/1.15 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:2px}
 .kpi .v small{font-size:13px;color:var(--mut);font-weight:600;margin-left:3px}
 .kpi .s{font-size:12px;color:var(--mut);margin-top:2px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -50,20 +50,25 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th{text-align:right;color:var(--mut);font-weight:600;font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px 6px;border-bottom:1px solid #1f2732;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 th:first-child,td:first-child{text-align:left}
-tr.sel td{background:rgba(34,211,122,.08)}
+tr.sel td{background:rgba(232,255,71,.08)}
 tbody tr{cursor:pointer}
 .L{color:var(--blu)}.R{color:var(--amb)}
 .chart{width:100%;height:170px;display:block;background:var(--bg);border-radius:10px;cursor:crosshair;touch-action:pan-y}
 .legend{display:flex;gap:12px;font-size:13px;color:var(--mut);margin:4px 0}
 .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
 .now{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;font-size:13px;margin-top:8px}
-.now div{background:var(--card2);border-radius:8px;padding:6px 8px}.now b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.now div{background:var(--card2);border-radius:8px;padding:6px 8px}.now b{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:15px}
 .warn{background:rgba(255,176,32,.1);border:1px solid #5a4313;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
 .err{background:rgba(255,77,61,.1);border:1px solid #5a2a26;color:#ffb1a8;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
 details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
 .tips li{margin:4px 0}
-</style></head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><a class="all" href="./#timers">All timers</a></nav>
+</style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/theme.css">
+</head><body><main>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg>Sprint<span class="g">Gate</span></a><a class="all" href="./#timers">All timers</a></nav>
 <p class="kick">AI analysis</p>
 <h1>Sprint technique, from one video</h1>
 <p class="sub">Film the athlete from the side. Pose detection finds the joints in every frame, then works out step rate, step length, contact and flight times, the gait cycle, joint angles, thigh angular velocity and limb lengths. Everything runs on this phone; the video never leaves it.</p>
@@ -505,7 +510,7 @@ function drawFrame(f,opt={}){
  for(const k of [0,11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32]){const p=px(k);if(!Number.isFinite(p[0]))continue;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p[0],p[1],lw*1.4,0,7);ctx.fill()}
  if(A&&i!=null){
   // contact markers and knee angles
-  ctx.font=`700 ${Math.round(W/34)}px ui-monospace,Menlo,monospace`;ctx.textBaseline='middle';
+  ctx.font=`700 ${Math.round(W/34)}px "JetBrains Mono",ui-monospace,Menlo,monospace`;ctx.textBaseline='middle';
   for(const s of ['L','R']){const o=A.S[s];const col=s==='L'?'#4da3ff':'#ffb020';
    if(o.contact[i]){const x=o.fx[i],y=o.fy[i];ctx.fillStyle=col;ctx.globalAlpha=.85;ctx.fillRect(x-W/30,y+lw*2,W/15,lw*2.5);ctx.globalAlpha=1}
    const k=px(s==='L'?25:26);if(Number.isFinite(o.knee[i])){const txt=Math.round(o.knee[i])+'°';ctx.fillStyle='rgba(0,0,0,.6)';const tw=ctx.measureText(txt).width;ctx.fillRect(k[0]+lw*3,k[1]-W/50,tw+lw*3,W/25);ctx.fillStyle=col;ctx.fillText(txt,k[0]+lw*4.5,k[1])}}
@@ -562,7 +567,7 @@ function chart(cv,series,opt={}){
  cv._x=xs;cv._pl=pl;cv._pr=pr;
  // contact shading
  if(!opt.noShade)for(const ct of A.contacts){c.fillStyle=ct.s==='L'?'rgba(77,163,255,.09)':'rgba(255,176,32,.09)';c.fillRect(xs(ct.td),pt,xs(ct.to)-xs(ct.td),h-pt-pb)}
- c.strokeStyle='#222b36';c.fillStyle='#6b7787';c.font='11px ui-monospace,Menlo,monospace';c.lineWidth=1;c.textBaseline='middle';
+ c.strokeStyle='#252B35';c.fillStyle='#6b7787';c.font='11px "JetBrains Mono",ui-monospace,Menlo,monospace';c.lineWidth=1;c.textBaseline='middle';
  const step=nice((hi-lo)/4);for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=ys(v);c.beginPath();c.moveTo(pl,y);c.lineTo(w-pr,y);c.stroke();c.fillText(fmtTick(v),2,y)}
  if(lo<0&&hi>0){c.strokeStyle='#3a4553';c.beginPath();c.moveTo(pl,ys(0));c.lineTo(w-pr,ys(0));c.stroke()}
  c.textBaseline='alphabetic';const ts=nice((t1-t0)/5);for(let v=0;v<=t1-t0+1e-9;v+=ts)c.fillText(v.toFixed(ts<.1?2:1)+'s',xs(t0+v)-8,h-4);
@@ -576,7 +581,7 @@ const fmtTick=v=>Math.abs(v)>=100?Math.round(v):Math.abs(v)>=10?v.toFixed(0):v.t
 function gaitChart(){
  const cv=$('cGait'),A=st.A,dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
  const pl=38,pr=8,t0=A.t[0],t1=A.t[A.n-1],xs=tt=>pl+(tt-t0)/(t1-t0||1)*(w-pl-pr);cv._x=xs;cv._pl=pl;cv._pr=pr;
- c.fillStyle='#6b7787';c.font='11px ui-monospace,Menlo,monospace';c.textBaseline='middle';c.fillText('L',14,h*.3);c.fillText('R',14,h*.7);
+ c.fillStyle='#6b7787';c.font='11px "JetBrains Mono",ui-monospace,Menlo,monospace';c.textBaseline='middle';c.fillText('L',14,h*.3);c.fillText('R',14,h*.7);
  for(const ct of A.contacts){c.fillStyle=ct.s==='L'?'#4da3ff':'#ffb020';const y=ct.s==='L'?h*.15:h*.55;c.fillRect(xs(ct.td),y,Math.max(2,xs(ct.to)-xs(ct.td)),h*.3)}
  const x=xs(A.t[st.cur]);c.strokeStyle='#fff';c.globalAlpha=.6;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.globalAlpha=1;
  if(!cv._bound){cv._bound=1;cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();const tt=A.t[0]+(e.clientX-r.left-pl)/(r.width-pl-pr)*(A.t[A.n-1]-A.t[0]);let bi=0,bd=1e9;st.A.t.forEach((v,i)=>{const d=Math.abs(v-tt);if(d<bd){bd=d;bi=i}});show(bi)})}
@@ -585,9 +590,9 @@ function drawCharts(){
  const A=st.A;if(!A||$('res').classList.contains('hide'))return;
  chart($('cKnee'),[{d:A.S.L.knee,c:'#4da3ff'},{d:A.S.R.knee,c:'#ffb020'}]);
  chart($('cThigh'),[{d:A.S.L.thigh,c:'#4da3ff'},{d:A.S.R.thigh,c:'#ffb020'}]);
- chart($('cTrunk'),[{d:A.trunk,c:'#22d37a'}]);
+ chart($('cTrunk'),[{d:A.trunk,c:'#E8FF47'}]);
  chart($('cAv'),[{d:A.S.L.thighAV,c:'#4da3ff'},{d:A.S.R.thighAV,c:'#ffb020'}]);
- chart($('cSpd'),[{d:A.hipV,c:'#22d37a'}],{lo:0,dots:A.steps.map(s=>({t:(s.from.td+s.to.td)/2,v:s.spd,c:s.foot==='L'?'#4da3ff':'#ffb020'}))});
+ chart($('cSpd'),[{d:A.hipV,c:'#E8FF47'}],{lo:0,dots:A.steps.map(s=>({t:(s.from.td+s.to.td)/2,v:s.spd,c:s.foot==='L'?'#4da3ff':'#ffb020'}))});
  gaitChart();
 }
 addEventListener('resize',()=>drawCharts());

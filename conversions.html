@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Conversions · SprintGate</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#0D0F12">
 <style>
-:root{--bg:#0b0f14;--card:#151b23;--card2:#1b2330;--ink:#f2f5f8;--mut:#8b97a6;--dim:#5b6676;--acc:#22d37a;--red:#ff4d3d;--amb:#ffb020;--line:#2a333f;color-scheme:dark}
+:root{--bg:#0D0F12;--card:#151920;--card2:#1B2029;--ink:#F3F5F7;--mut:#98A2B3;--dim:#667085;--acc:#E8FF47;--red:#ff4d3d;--amb:#ffb020;--line:#252B35;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
@@ -13,33 +13,33 @@ h1{font-size:30px;line-height:1.05;margin:4px 0 2px;letter-spacing:-.02em}
 h2{font-size:15px;margin:18px 0 6px;color:var(--mut);font-weight:700;letter-spacing:.02em}
 .sub{color:var(--mut);margin:0 0 14px}
 .card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
-button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#04140b;touch-action:manipulation;cursor:pointer}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#0D0F12;touch-action:manipulation;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px;width:100%}
 label{display:block;color:var(--mut);font-size:14px;margin:8px 0 4px}
 .mut{color:var(--mut);font-size:14px;margin:6px 0}
-.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:var(--card2);color:var(--ink);border:1px solid #2c3746;border-radius:10px}
-.seg button[aria-pressed="true"]{background:var(--acc);color:#06130c;border-color:var(--acc)}
+.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:var(--card2);color:var(--ink);border:1px solid #2A303A;border-radius:10px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#0D0F12;border-color:var(--acc)}
 .topbar{display:flex;justify-content:space-between;align-items:center;min-height:52px;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
 .topbar a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;min-height:44px}
 .topbar .links{display:flex;gap:14px}
 .topbar .links a{color:var(--mut);font-weight:600;font-size:14px}.topbar .links a:hover{color:var(--ink)}
-.kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.kick{font:700 12px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 .ath{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
 .ath .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .ath .nm{font-weight:800;font-size:18px}
 .est{text-align:right}
-.est .t{font:800 30px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--acc)}
+.est .t{font:800 30px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:var(--acc)}
 .est .rg{color:var(--mut);font-size:13px;margin-top:4px}
-.badge{display:inline-block;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;padding:5px 7px;border-radius:6px;margin-top:6px}
-.b-good{background:rgba(34,211,122,.14);color:var(--acc)}.b-ok{background:rgba(255,176,32,.14);color:var(--amb)}.b-rough{background:rgba(255,77,61,.14);color:#ff8a7d}
+.badge{display:inline-block;font:700 11px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;padding:5px 7px;border-radius:6px;margin-top:6px}
+.b-good{background:rgba(232,255,71,.14);color:var(--acc)}.b-ok{background:rgba(255,176,32,.14);color:var(--amb)}.b-rough{background:rgba(255,77,61,.14);color:#ff8a7d}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
 th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:6px;border-bottom:1px solid var(--line)}
 td{padding:7px 6px;border-bottom:1px solid #1f2732}
-td.n,th.n{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
 .facts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.chip{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:7px 9px;border-radius:8px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.chip{font:600 13px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:7px 9px;border-radius:8px;background:var(--card2);color:var(--mut);white-space:nowrap}
 .chip b{color:var(--ink)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .empty{color:var(--mut);text-align:center;padding:24px 8px}
@@ -47,9 +47,14 @@ details.how{background:var(--card);border-radius:16px;margin:12px 0}
 details.how>summary{cursor:pointer;padding:14px;font-weight:700;min-height:48px}
 details.how .body{padding:0 14px 14px;color:var(--mut);font-size:14px}
 details.how .body b{color:var(--ink)}
-details.how code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);font-size:13px}
-</style></head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><span class="links"><a href="results.html">Results</a><a href="./#timers">All timers</a></span></nav>
+details.how code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);font-size:13px}
+</style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/theme.css">
+</head><body><main>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg>Sprint<span class="g">Gate</span></a><span class="links"><a href="results.html">Results</a><a href="./#timers">All timers</a></span></nav>
 <p class="kick">Conversions</p>
 <h1>Estimated 100 m</h1>
 <p class="sub">An estimate of each athlete's 100 m time from the runs saved on this phone: their best start times (from GO) and their top speed (MaxV from flying splits). The more distances an athlete has, the better the estimate.</p>

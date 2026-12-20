@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SprintGate">
- <rect width="64" height="64" rx="15" fill="#c8ff2e"/>
- <path d="M15 13v38M49 13v38" stroke="#0a1224" stroke-width="4.5" stroke-linecap="round"/>
- <path d="M24 51 38.5 20" stroke="#0a1224" stroke-width="7" stroke-linecap="round"/>
- <circle cx="41.5" cy="13.5" r="5" fill="#0a1224"/>
+ <rect width="64" height="64" rx="15" fill="#E8FF47"/>
+ <path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/>
+ <path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/>
 </svg>

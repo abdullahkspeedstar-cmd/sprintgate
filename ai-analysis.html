@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>AI analysis · SprintGate</title>
+<title>AI analysis (Beta) · SprintGate</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0D0F12">
 <style>
@@ -62,6 +62,17 @@ tbody tr{cursor:pointer}
 .err{background:rgba(255,77,61,.1);border:1px solid #5a2a26;color:#ffb1a8;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
 details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
 .tips li{margin:4px 0}
+.beta{display:inline-block;font:700 11px/1 "JetBrains Mono",ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--acc);padding:4px 7px;border-radius:6px;vertical-align:middle;margin-left:6px}
+.beta.big{font-size:13px;padding:5px 9px;position:relative;top:-4px}
+.q{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.q span{font-size:13px;padding:6px 9px;border-radius:8px;background:var(--card2);color:var(--mut)}
+.q span.ok::before{content:"✓ ";color:var(--acc)}.q span.no::before{content:"✕ ";color:var(--red)}.q span.meh::before{content:"! ";color:var(--amb)}
+.fail h2{color:#ffb1a8}.fail ul{padding-left:20px;margin:8px 0}.fail li{margin:6px 0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto}
+.tabs button{background:none;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;min-height:44px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.chips button{min-height:36px;padding:4px 12px;font-size:13px;background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:999px}
+.chips button[aria-pressed="true"]{color:var(--bg);background:var(--acc);border-color:var(--acc)}
+.kpis.k3{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
 </style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -69,9 +80,9 @@ details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
 <link rel="stylesheet" href="lib/theme.css">
 </head><body><main>
 <nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg>Sprint<span class="g">Gate</span></a><a class="all" href="./#timers">All timers</a></nav>
-<p class="kick">AI analysis</p>
-<h1>Sprint technique, from one video</h1>
-<p class="sub">Film the athlete from the side. Pose detection finds the joints in every frame, then works out step rate, step length, contact and flight times, the gait cycle, joint angles, thigh angular velocity and limb lengths. Everything runs on this phone; the video never leaves it.</p>
+<p class="kick">AI analysis <span class="beta">Beta</span></p>
+<h1>Sprint technique, from one video <span class="beta big">Beta</span></h1>
+<p class="sub">Film the athlete side-on. Pose detection finds the joints in every frame and measures the steps, joint angles and thigh speed. It only gives numbers when the video is side-on and the body is clearly visible. Everything runs on this phone; the video never leaves it.</p>
 
 <div class="card">
  <h2>1. What are you analysing?</h2>
@@ -133,52 +144,59 @@ details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
  <div id="msgs"></div>
 </div>
 
+<div class="card fail hide" id="failCard">
+ <h2>We can't analyse this video yet</h2>
+ <ul id="failList"></ul>
+ <p class="mut">Film again side-on, with the phone still and the athlete's whole body in view for at least two steps.</p>
+</div>
 <section id="res" class="hide">
  <div class="card">
   <h2 id="resTitle">Summary</h2>
   <div class="kpis" id="kpis"></div>
-  <p class="mut" id="resNote"></p>
+  <div class="q" id="qual"></div>
  </div>
  <div class="card">
-  <h2>Steps</h2>
-  <p class="mut">Tap a step to jump to its touchdown. L and R are the foot that lands.</p>
-  <div class="tw"><table id="stepTbl"></table></div>
+  <div class="tabs" role="tablist" id="tabs">
+   <button role="tab" data-t="steps">Steps</button><button role="tab" data-t="angles">Joint angles</button><button role="tab" data-t="thigh">Thigh speed</button><button role="tab" data-t="body">Limb lengths</button>
+  </div>
+  <div data-p="steps">
+   <div class="kpis k3" id="gaitK"></div>
+   <h3>Ground contacts</h3>
+   <canvas class="chart" id="cGait" style="height:64px"></canvas>
+   <div class="legend"><span><i style="background:var(--blu)"></i>Left foot</span><span><i style="background:var(--amb)"></i>Right foot</span></div>
+   <h3>Every step <span style="font-weight:500">(tap one to see it)</span></h3>
+   <div class="tw"><table id="stepTbl"></table></div>
+   <h3>Speed through the clip</h3>
+   <canvas class="chart" id="cSpd" style="height:140px"></canvas>
+   <p class="mut">Line: hip speed. Dots: each step (length ÷ time).</p>
+  </div>
+  <div data-p="angles" class="hide">
+   <div class="tw"><table id="angTbl"></table></div>
+   <div class="chips" id="angPick"><button data-a="knee">Knee</button><button data-a="thigh">Thigh</button><button data-a="shin">Shin</button><button data-a="trunk">Trunk</button></div>
+   <canvas class="chart" id="cAng"></canvas>
+   <p class="mut" id="angNote"></p>
+  </div>
+  <div data-p="thigh" class="hide">
+   <div class="kpis k3" id="avKpis"></div>
+   <h3>Thigh angular velocity, deg/s</h3>
+   <canvas class="chart" id="cAv"></canvas>
+   <p class="mut">Above zero: thigh swinging forward. Below zero: driving back down.</p>
+  </div>
+  <div data-p="body" class="hide">
+   <div class="tw"><table id="limbTbl"></table></div>
+   <p class="mut">Scaled from the height you entered. Estimates, ±3–5 cm.</p>
+  </div>
  </div>
  <div class="card">
-  <h2>Gait cycle</h2>
-  <div class="tw"><table id="gaitTbl"></table></div>
-  <h3>Ground contacts</h3>
-  <canvas class="chart" id="cGait" style="height:70px"></canvas>
-  <div class="legend"><span><i style="background:var(--blu)"></i>Left foot</span><span><i style="background:var(--amb)"></i>Right foot</span></div>
- </div>
- <div class="card">
-  <h2>Joint angles</h2>
-  <div class="tw"><table id="angTbl"></table></div>
-  <h3>Knee angle (180° = straight)</h3><canvas class="chart" id="cKnee"></canvas>
-  <h3>Thigh angle (0° = vertical, + = knee in front)</h3><canvas class="chart" id="cThigh"></canvas>
-  <h3>Trunk lean (+ = forward)</h3><canvas class="chart" id="cTrunk" style="height:120px"></canvas>
-  <div class="legend"><span><i style="background:var(--blu)"></i>Left</span><span><i style="background:var(--amb)"></i>Right</span><span><i style="background:var(--acc)"></i>Trunk</span></div>
- </div>
- <div class="card">
-  <h2>Thigh angular velocity</h2>
-  <div class="kpis" id="avKpis"></div>
-  <h3>deg/s (+ = swinging forward, − = driving back)</h3><canvas class="chart" id="cAv"></canvas>
- </div>
- <div class="card">
-  <h2>Speed</h2>
-  <p class="mut">Hip speed from the video (needs a still camera), with each step's speed (step length ÷ step time) as dots.</p>
-  <canvas class="chart" id="cSpd"></canvas>
- </div>
- <div class="card">
-  <h2>Limb lengths</h2>
-  <div class="tw"><table id="limbTbl"></table></div>
-  <p class="mut">Measured from the frames where each segment looks longest, scaled by the height you entered. Treat them as estimates (±3–5 cm).</p>
- </div>
- <div class="card">
-  <div class="row"><button type="button" class="alt" id="csvBtn">Download data (CSV)</button><button type="button" class="alt" id="dlVid" disabled>Save recording</button><button type="button" class="alt" id="again">Analyse another video</button></div>
+  <h2>Save</h2>
+  <div id="athPick"></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="sheetBtn" class="grow">Send to Google Sheet</button><button type="button" class="alt" id="csvBtn">Download CSV</button></div>
+  <p class="mut" id="sheetNote"></p>
+  <div class="row"><button type="button" class="alt sm" id="dlVid" disabled>Save recording</button><button type="button" class="alt sm" id="again">Analyse another video</button></div>
  </div>
 </section>
 </main>
+<script src="lib/results.js"></script>
 
 <script type="module">
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
@@ -225,7 +243,7 @@ function fitStage(){
 }
 addEventListener('resize',()=>{if(!$('workCard').classList.contains('hide'))fitStage()});
 async function loadVideo(src){
- $('workCard').classList.remove('hide');$('res').classList.add('hide');$('player').classList.add('hide');$('msgs').innerHTML='';
+ $('workCard').classList.remove('hide');$('res').classList.add('hide');$('failCard').classList.add('hide');$('player').classList.add('hide');$('msgs').innerHTML='';
  $('anaBar').classList.remove('hide');$('anaBtns').classList.remove('hide');$('goBtn').disabled=true;$('progI').style.width='0';
  st.frames=[];st.A=null;
  vid.srcObject=null;vid.src=src;vid.muted=true;
@@ -365,11 +383,47 @@ async function analyseVideo(){
  const ok=frames.filter(f=>f.ok).length;
  if(ok<8&&lm._gpu&&!forceCpu){forceCpu=true;lmP=null;setStatus('Trying again with the slower, safer mode…');return analyseVideo()}
  if(ok<8){setStatus('');msg(`The athlete was found in only ${ok} of ${frames.length} frames. Film side-on with the whole body in view and good light, then try again.`,'err');return}
- analyse();
+ st.allFrames=frames;
+ const q=assess(frames);
+ if(q.reasons.length){setStatus('');return fail(q.reasons)}
+ st.frames=frames.slice(q.a,q.b+1);st.q=q;st.cur=0;
+ analyse();st.A.q=q;
  $('anaBar').classList.add('hide');$('anaBtns').classList.add('hide');
  setupPlayer();render();
 }
 let tsBase=0;
+
+// ---------- is this video good enough? ----------
+// Only analyse frames where the athlete is side-on with hips, knees, ankles and shoulders clearly seen.
+function assess(F){
+ const W=vid.videoWidth,H=vid.videoHeight,KEY=[[11,12],[23,24],[25,26],[27,28]];
+ const v=(f,k)=>f.p[k*3+2],x=(f,k)=>f.p[k*3],y=(f,k)=>f.p[k*3+1];
+ const good=F.map(f=>{if(!f.ok)return false;let sum=0;
+  for(const [l,r] of KEY){if(Math.max(v(f,l),v(f,r))<.6)return false;sum+=v(f,l)+v(f,r);
+   const k=v(f,l)>=v(f,r)?l:r;if(x(f,k)<0||x(f,k)>W||y(f,k)<0||y(f,k)>H*.995)return false}
+  return sum/8>=.4});
+ // longest stretch of good frames (gaps up to 3 frames allowed)
+ let best=[0,-1],i=0;
+ while(i<F.length){if(!good[i]){i++;continue}let j=i,last=i;while(j<F.length&&j-last<=3){if(good[j])last=j;j++}if(last-i>best[1]-best[0])best=[i,last];i=last+1}
+ const [a,b]=best,n=b-a+1,slow=+$('slow').value||1;
+ const reasons=[];
+ const found=F.filter(f=>f.ok).length;
+ if(found<8)return{reasons:[`The athlete was only found in ${found} of ${F.length} frames. Use good light, a plain background and one athlete in the shot.`],a,b};
+ const dur=n>1?(F[b].mt-F[a].mt)/slow:0;
+ if(n<8||dur<.35)reasons.push('The whole body (shoulders, hips, knees and ankles) is not clearly visible for long enough. Keep the feet in the frame and film at least two full steps.');
+ const seg=F.slice(a,b+1).filter(f=>f.ok);
+ const md=arr=>med(arr);
+ const trunkL=md(seg.map(f=>Math.hypot((x(f,11)+x(f,12))/2-(x(f,23)+x(f,24))/2,(y(f,11)+y(f,12))/2-(y(f,23)+y(f,24))/2)));
+ const side=md(seg.map(f=>(Math.abs(x(f,23)-x(f,24))+Math.abs(x(f,11)-x(f,12)))/2))/trunkL;
+ if(side>.4)reasons.push(`The camera is not side-on: the athlete is filmed ${side>.6?'from the front or back':'at an angle'}. Stand the phone square to the lane so you see the athlete's side.`);
+ const chain=f=>Math.hypot(x(f,23)-x(f,25),y(f,23)-y(f,25))+Math.hypot(x(f,25)-x(f,27),y(f,25)-y(f,27))+Math.hypot(x(f,23)-x(f,11),y(f,23)-y(f,11));
+ const q4=Math.max(1,Math.floor(seg.length/4)),c0=md(seg.slice(0,q4).map(chain)),c1=md(seg.slice(-q4).map(chain));
+ if(seg.length>8&&(c1/c0>1.45||c1/c0<.69))reasons.push('The athlete runs towards or away from the camera. Film across the lane so they run past, side-on.');
+ const bodyH=md(seg.map(chain))/.779;
+ const travel=seg.length?Math.abs((x(seg[seg.length-1],23)+x(seg[seg.length-1],24))/2-(x(seg[0],23)+x(seg[0],24))/2):0;
+ if(!reasons.length&&travel<.35*bodyH)reasons.push("The athlete doesn't move across the picture, so steps can't be measured (treadmill, or a camera following the runner?). Keep the phone still and let the athlete run past.");
+ return{reasons,a,b,side,small:bodyH<.3*Math.min(W,H)};
+}
 
 // ---------- maths helpers ----------
 const LM={nose:0,ls:11,rs:12,le:13,re:14,lw:15,rw:16,lh:23,rh:24,lk:25,rk:26,la:27,ra:28,lhe:29,rhe:30,lf:31,rf:32};
@@ -383,7 +437,7 @@ function deriv(a,t,h){const o=new Array(a.length).fill(NaN);for(let i=0;i<a.leng
 
 // ---------- analysis ----------
 const CT={y:.06,v:.6,m:.8}; // contact thresholds: height above ground (× body height), foot speed (× hip speed), floor (m/s)
-window.__sgaRe=()=>{analyse();return st.A};window.__CT=CT;
+window.__sgaRe=()=>{analyse();st.A.q=st.q||{side:0};return st.A};window.__CT=CT;
 function analyse(){
  const slow=+$('slow').value||1,Hm=(+$('height').value||175)/100;
  const F=st.frames,n=F.length;
@@ -484,7 +538,7 @@ function analyse(){
    avF:pf,avB:pb,avStance:pba});
  }
  // a step twice as long as the others means a contact was missed in between: leave it out
- {const mt=med(steps.map(x=>x.time));for(let k=steps.length-1;k>=0;k--)if(steps.length>2&&steps[k].time>1.6*mt)steps.splice(k,1);steps.forEach((x,k)=>x.n=k+1)}
+ {const mt=med(steps.map(x=>x.time));for(let k=steps.length-1;k>=0;k--)if(steps.length>2&&(steps[k].time>1.6*mt||steps[k].time<.6*mt))steps.splice(k,1);steps.forEach((x,k)=>x.n=k+1)}
  // strides / gait cycles: touchdown to next touchdown of the same foot
  const strides=[];
  for(const s of ['L','R']){const cs=contacts.filter(c=>c.s===s);for(let k=1;k<cs.length;k++){const a=cs[k-1],b=cs[k];const time=b.td-a.td;if(time>1.4)continue;
@@ -536,10 +590,9 @@ async function show(i,noSeek){
  const S=A.S,f=v=>Number.isFinite(v)?Math.round(v)+'°':'–';
  const box=$('nowBox');
  box.innerHTML='';
- const items=[['Knee','knee'],['Hip','hip'],['Thigh','thigh'],['Shin','shin'],['Ankle','ankle'],['Elbow','elbow']];
+ const items=[['Knee','knee'],['Thigh','thigh'],['Shin','shin']];
  for(const [nm,k] of items){const d=document.createElement('div');d.innerHTML=`${nm} <b class="L">${f(S.L[k][i])}</b> <b class="R">${f(S.R[k][i])}</b>`;box.appendChild(d)}
  const d=document.createElement('div');d.innerHTML=`Trunk <b style="color:var(--acc)">${f(A.trunk[i])}</b>`;box.appendChild(d);
- const d2=document.createElement('div');d2.innerHTML=`Thigh ω <b class="L">${Number.isFinite(S.L.thighAV[i])?Math.round(S.L.thighAV[i]):'–'}</b> <b class="R">${Number.isFinite(S.R.thighAV[i])?Math.round(S.R.thighAV[i]):'–'}</b>`;box.appendChild(d2);
  drawCharts();
  document.querySelectorAll('#stepTbl tbody tr').forEach(tr=>{const s=A.steps[+tr.dataset.k];tr.classList.toggle('sel',s&&i>=s.from.i0&&i<s.to.i0)});
 }
@@ -586,15 +639,20 @@ function gaitChart(){
  const x=xs(A.t[st.cur]);c.strokeStyle='#fff';c.globalAlpha=.6;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.globalAlpha=1;
  if(!cv._bound){cv._bound=1;cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();const tt=A.t[0]+(e.clientX-r.left-pl)/(r.width-pl-pr)*(A.t[A.n-1]-A.t[0]);let bi=0,bd=1e9;st.A.t.forEach((v,i)=>{const d=Math.abs(v-tt);if(d<bd){bd=d;bi=i}});show(bi)})}
 }
+let angSel='knee';
 function drawCharts(){
  const A=st.A;if(!A||$('res').classList.contains('hide'))return;
- chart($('cKnee'),[{d:A.S.L.knee,c:'#4da3ff'},{d:A.S.R.knee,c:'#ffb020'}]);
- chart($('cThigh'),[{d:A.S.L.thigh,c:'#4da3ff'},{d:A.S.R.thigh,c:'#ffb020'}]);
- chart($('cTrunk'),[{d:A.trunk,c:'#E8FF47'}]);
- chart($('cAv'),[{d:A.S.L.thighAV,c:'#4da3ff'},{d:A.S.R.thighAV,c:'#ffb020'}]);
- chart($('cSpd'),[{d:A.hipV,c:'#E8FF47'}],{lo:0,dots:A.steps.map(s=>({t:(s.from.td+s.to.td)/2,v:s.spd,c:s.foot==='L'?'#4da3ff':'#ffb020'}))});
- gaitChart();
+ const tab=curTab;
+ if(tab==='angles'){const d=angSel==='trunk'?[{d:A.trunk,c:'#E8FF47'}]:[{d:A.S.L[angSel],c:'#4da3ff'},{d:A.S.R[angSel],c:'#ffb020'}];chart($('cAng'),d)}
+ if(tab==='thigh')chart($('cAv'),[{d:A.S.L.thighAV,c:'#4da3ff'},{d:A.S.R.thighAV,c:'#ffb020'}]);
+ if(tab==='steps'){chart($('cSpd'),[{d:A.hipV,c:'#E8FF47'}],{lo:0,noShade:1,dots:A.steps.map(s=>({t:(s.from.td+s.to.td)/2,v:s.spd,c:s.foot==='L'?'#4da3ff':'#ffb020'}))});gaitChart()}
 }
+let curTab='steps';
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+function setTab(t){curTab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.classList.toggle('hide',p.dataset.p!==t));drawCharts()}
+const ANG_NOTE={knee:'Knee angle: 180° is a straight leg.',thigh:'Thigh angle from vertical: + means the knee is in front of the hip.',shin:'Shin angle from vertical: + means the foot is in front of the knee.',trunk:'Trunk lean from vertical: + means leaning forward.'};
+function setAng(a){angSel=a;document.querySelectorAll('#angPick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));$('angNote').textContent=ANG_NOTE[a];drawCharts()}
+document.querySelectorAll('#angPick button').forEach(b=>b.onclick=()=>setAng(b.dataset.a));
 addEventListener('resize',()=>drawCharts());
 
 // ---------- results ----------
@@ -604,85 +662,98 @@ function kpi(l,v,u,s=''){return`<div class="kpi"><div class="l">${l}</div><div c
 const byFoot=(arr,k,s)=>mean(arr.filter(x=>x.foot===s||x.s===s).map(x=>x[k]));
 function lr(arr,k,fn){const l=byFoot(arr,k,'L'),r=byFoot(arr,k,'R');return`<span class="L">L ${fn(l)}</span> · <span class="R">R ${fn(r)}</span>`}
 function render(){
- const A=st.A;if(!A)return;$('res').classList.remove('hide');
- const S=A.steps,mode=st.mode,M=k=>mean(S.map(s=>s[k]));
- const msgs=$('msgs');msgs.innerHTML='';
- if(A.fps<50)msg(`This video has about ${Math.round(A.fps)} frames per second, so each frame is ${Math.round(1000/A.fps)} ms. Contact and flight times can be off by a frame; 120 or 240 fps slow-mo is much more precise.`);
- if(!S.length)msg('No full steps were found. The analysis needs at least two foot contacts in view with the camera held still, filmed side-on. Joint angles and limb lengths below still work.');
- $('resTitle').textContent=mode==='start'?'Start analysis':'Max velocity analysis';
- const rate=M('rate'),len=M('len'),spd=Number.isFinite(rate*len)?rate*len:NaN;
- const avF=pct(S.map(s=>s.avF),.9),avB=pct(S.map(s=>s.avB),.1);
+ const A=st.A;if(!A)return;$('res').classList.remove('hide');$('failCard').classList.add('hide');
+ const S=A.steps,mode=st.mode,M=k=>mean(S.map(s=>s[k])),Q=A.q;
+ $('msgs').innerHTML='';
+ const hasSteps=S.length>=2;
+ $('resTitle').innerHTML=(mode==='start'?'Start analysis':'Max velocity analysis')+' <span class="beta">Beta</span>';
+ const rate=M('rate'),len=M('len'),spd=rate*len;
  let k='';
- if(mode==='maxv'){
-  k+=kpi('Speed (rate × length)',f1(spd,2),'m/s',`${f1(spd*3.6,1)} km/h`);
-  k+=kpi('Step rate',f1(rate,2),'steps/s',lr(S,'rate',v=>f1(v,2)));
-  k+=kpi('Step length',f1(len,2),'m',lr(S,'len',v=>f1(v,2)));
-  k+=kpi('Ground contact',ms(M('ct')),'ms',lr(S,'ct',ms));
-  k+=kpi('Flight',ms(M('ft')),'ms',lr(S,'ft',ms));
-  k+=kpi('Touchdown distance',f1(M('tdDist')*100,0),'cm','foot ahead of hips at landing');
-  k+=kpi('Shin at touchdown',f1(M('shinTD'),0),'°','+ = foot ahead of knee');
-  k+=kpi('Thigh separation',f1(M('sepTD'),0),'°','between thighs at touchdown');
-  k+=kpi('Front thigh at toe-off',f1(M('thighFrontTO'),0),'°','knee lift of swing leg');
-  k+=kpi('Trunk lean',f1(mean(A.trunk),0),'°','average, + = forward');
-  k+=kpi('Peak thigh ω forward',f1(avF,0),'°/s');
-  k+=kpi('Peak thigh ω backward',f1(avB,0),'°/s');
- }else{
-  const s1=S[0];
-  k+=kpi('Steps analysed',S.length,'');
-  k+=kpi('First step length',f1(s1&&s1.len,2),'m',s1?`${s1.foot==='L'?'left':'right'} foot, ${ms(s1.time)} ms`:'');
-  k+=kpi('Average step length',f1(len,2),'m',lr(S,'len',v=>f1(v,2)));
-  k+=kpi('Step rate',f1(rate,2),'steps/s',lr(S,'rate',v=>f1(v,2)));
-  k+=kpi('Ground contact',ms(M('ct')),'ms',lr(S,'ct',ms));
+ if(!hasSteps){k=`<p class="mut" style="grid-column:1/-1">Fewer than two full steps were clear enough to measure, so step numbers are left out. Joint angles are under the tabs below.</p>`}
+ else if(mode==='maxv'){
+  k+=kpi('Speed',f1(spd,2),'m/s',`${f1(spd*3.6,1)} km/h`);
+  k+=kpi('Step rate',f1(rate,2),'/s');
+  k+=kpi('Step length',f1(len,2),'m');
+  k+=kpi('Contact',ms(M('ct')),'ms');
   k+=kpi('Flight',ms(M('ft')),'ms');
-  k+=kpi('Shin at touchdown',f1(M('shinTD'),0),'°','− = foot behind knee (good)');
-  k+=kpi('Trunk lean at toe-off',S.length?`${f1(S[0].trunkTO,0)}→${f1(S[S.length-1].trunkTO,0)}`:'–','°','first → last step');
-  k+=kpi('Touchdown distance',f1(M('tdDist')*100,0),'cm','− = landing behind hips');
+  k+=kpi('Touchdown distance',f1(M('tdDist')*100,0),'cm','foot ahead of hips');
+ }else{
   const v0=S[0],v1=S[S.length-1];
-  const acc=S.length>1?(v1.spd-v0.spd)/((v1.from.td+v1.to.td)/2-(v0.from.td+v0.to.td)/2):NaN;
-  k+=kpi('Step speed',S.length?`${f1(v0.spd,1)}→${f1(v1.spd,1)}`:'–','m/s',Number.isFinite(acc)?`≈ ${f1(acc,1)} m/s² acceleration`:'');
-  k+=kpi('Peak thigh ω forward',f1(avF,0),'°/s');
-  k+=kpi('Peak thigh ω backward',f1(avB,0),'°/s');
+  k+=kpi('Step length',`${f1(v0.len,2)}→${f1(v1.len,2)}`,'m','first → last step');
+  k+=kpi('Step rate',f1(rate,2),'/s');
+  k+=kpi('Speed',`${f1(v0.spd,1)}→${f1(v1.spd,1)}`,'m/s');
+  k+=kpi('Contact',ms(M('ct')),'ms');
+  k+=kpi('Shin at touchdown',f1(M('shinTD'),0),'°','− = foot behind knee');
+  k+=kpi('Trunk lean',`${f1(v0.trunkTO,0)}→${f1(v1.trunkTO,0)}`,'°','at toe-off, first → last');
  }
  $('kpis').innerHTML=k;
- $('resNote').textContent=`${A.n} frames at ${Math.round(A.fps)} fps (real time), ${A.contacts.length} foot contacts, ${S.length} steps. Scale ${f1(A.pxPerM,0)} px per metre from ${Math.round(A.Hm*100)} cm height.${A.swaps?` Fixed ${A.swaps} left/right leg swaps.`:''}${A.fixed?` ${A.fixed} contact${A.fixed>1?'s':''} relabelled so feet alternate.`:''}`;
- // steps table
+ const qs=[[Q.side<.3?'ok':'meh',Q.side<.3?'Side-on':'Slightly angled camera'],['ok','Joints clearly visible'],[A.fps>=100?'ok':A.fps>=50?'ok':'meh',`${Math.round(A.fps)} fps`+(A.fps<50?' (contacts ±1 frame)':'')],['ok',`${S.length} steps, ${(A.t[A.n-1]-A.t[0]).toFixed(1)} s used`]];
+ if(Q.small)qs.push(['meh','Athlete small in frame']);
+ $('qual').innerHTML=qs.map(([c,t])=>`<span class="${c}">${t}</span>`).join('');
+ // steps tab
+ const G=A.strides;
+ $('gaitK').innerHTML=hasSteps?(kpi('Stride time',ms(mean(G.map(g=>g.time))||M('time')*2),'ms','one full gait cycle')+kpi('Contact',f1(mean(G.map(g=>g.cpct)),0),'%','of the cycle')+kpi('Left vs right',`${ms(byFoot(S,'ct','L'))}/${ms(byFoot(S,'ct','R'))}`,'ms','contact time')):'';
  const cols=mode==='start'
-  ?[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Time ms',s=>ms(s.time)],['Rate /s',s=>f1(s.rate,2)],['Speed m/s',s=>f1(s.spd,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['Shin TD°',s=>f1(s.shinTD,0)],['Trunk TO°',s=>f1(s.trunkTO,0)],['TD dist cm',s=>f1(s.tdDist*100,0)]]
-  :[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Rate /s',s=>f1(s.rate,2)],['Speed m/s',s=>f1(s.spd,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['TD dist cm',s=>f1(s.tdDist*100,0)],['Shin TD°',s=>f1(s.shinTD,0)],['Knee TD°',s=>f1(s.kneeTD,0)],['Sep TD°',s=>f1(s.sepTD,0)],['ω fwd °/s',s=>f1(s.avF,0)],['ω back °/s',s=>f1(s.avB,0)]];
- $('stepTbl').innerHTML=`<thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S.map((s,k)=>`<tr data-k="${k}">${cols.map(c=>`<td>${c[1](s)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="mut" style="text-align:left">No steps found</td></tr>`}</tbody>`;
+  ?[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Speed m/s',s=>f1(s.spd,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['Shin TD°',s=>f1(s.shinTD,0)],['Trunk°',s=>f1(s.trunkTO,0)]]
+  :[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Rate /s',s=>f1(s.rate,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['TD dist cm',s=>f1(s.tdDist*100,0)],['Shin TD°',s=>f1(s.shinTD,0)]];
+ $('stepTbl').innerHTML=`<thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S.map((s,k)=>`<tr data-k="${k}">${cols.map(c=>`<td>${c[1](s)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="mut" style="text-align:left">No full steps found</td></tr>`}</tbody>`;
  $('stepTbl').querySelectorAll('tbody tr[data-k]').forEach(tr=>tr.onclick=()=>show(S[+tr.dataset.k].to.i0));
- // gait table
- const G=A.strides,gm=(s,k)=>mean(G.filter(g=>g.s===s).map(g=>g[k]));
- const grow=(nm,k,fn)=>`<tr><td>${nm}</td><td class="L">${fn(gm('L',k))}</td><td class="R">${fn(gm('R',k))}</td><td>${fn(mean(G.map(g=>g[k])))}</td></tr>`;
- $('gaitTbl').innerHTML=`<thead><tr><th>Per stride (touchdown → same foot's next touchdown)</th><th class="L">Left</th><th class="R">Right</th><th>Both</th></tr></thead><tbody>`+
-  grow('Strides found','time',()=>'')+''.replace('','')+
-  grow('Stride time ms','time',ms)+grow('Stride length m','len',v=>f1(v,2))+grow('Stride rate /s','time',v=>f1(1/v,2))+grow('Ground contact ms','ct',ms)+grow('Swing ms','swing',ms)+grow('Contact % of cycle','cpct',v=>f1(v,0))+grow('Swing % of cycle','cpct',v=>f1(100-v,0))+grow('Tightest knee in swing °','minKnee',v=>f1(v,0))+grow('Highest thigh in swing °','maxThigh',v=>f1(v,0))+'</tbody>';
- $('gaitTbl').querySelector('tbody tr').innerHTML=`<td>Strides found</td><td class="L">${G.filter(g=>g.s==='L').length}</td><td class="R">${G.filter(g=>g.s==='R').length}</td><td>${G.length}</td>`;
- // angle table at key moments
- const aRow=(nm,fn)=>`<tr><td>${nm}</td><td class="L">${fn('L')}</td><td class="R">${fn('R')}</td></tr>`;
- const atTD=(s,k)=>f1(mean(A.contacts.filter(c=>c.s===s).map(c=>A.S[s][k][c.i0])),0);
- const atTO=(s,k)=>f1(mean(A.contacts.filter(c=>c.s===s).map(c=>A.S[s][k][c.i1])),0);
- const rng=(s,k)=>{const v=A.S[s][k];return`${f1(pct(v,.03),0)}–${f1(pct(v,.97),0)}`};
- $('angTbl').innerHTML=`<thead><tr><th>Angle (°)</th><th class="L">Left</th><th class="R">Right</th></tr></thead><tbody>`+
-  aRow('Knee at touchdown',s=>atTD(s,'knee'))+aRow('Knee at toe-off',s=>atTO(s,'knee'))+aRow('Knee range',s=>rng(s,'knee'))+
-  aRow('Hip at touchdown',s=>atTD(s,'hip'))+aRow('Hip at toe-off',s=>atTO(s,'hip'))+
-  aRow('Thigh at touchdown',s=>atTD(s,'thigh'))+aRow('Thigh range',s=>rng(s,'thigh'))+
-  aRow('Shin at touchdown',s=>atTD(s,'shin'))+aRow('Shin at toe-off',s=>atTO(s,'shin'))+
-  aRow('Ankle at touchdown',s=>atTD(s,'ankle'))+aRow('Ankle at toe-off',s=>atTO(s,'ankle'))+
-  aRow('Elbow range',s=>rng(s,'elbow'))+
-  `<tr><td>Trunk lean (avg, range)</td><td colspan="2" style="text-align:center;color:var(--acc)">${f1(mean(A.trunk),0)} (${f1(pct(A.trunk,.03),0)}–${f1(pct(A.trunk,.97),0)})</td></tr></tbody>`;
- // angular velocity
+ // angles tab: the moments coaches look at
+ const atTD=(s,key)=>mean(A.contacts.filter(c=>c.s===s).map(c=>(key==='trunk'?A.trunk:A.S[s][key])[c.i0]));
+ const atTO=(s,key)=>mean(A.contacts.filter(c=>c.s===s).map(c=>(key==='trunk'?A.trunk:A.S[s][key])[c.i1]));
+ const aRow=(nm,fn)=>`<tr><td>${nm}</td><td class="L">${f1(fn('L'),0)}</td><td class="R">${f1(fn('R'),0)}</td></tr>`;
+ $('angTbl').innerHTML=`<thead><tr><th>Degrees</th><th class="L">Left</th><th class="R">Right</th></tr></thead><tbody>`+
+  (A.contacts.length?aRow('Knee at touchdown',s=>atTD(s,'knee'))+aRow('Knee at toe-off',s=>atTO(s,'knee'))+aRow('Shin at touchdown',s=>atTD(s,'shin'))+aRow('Hip at toe-off',s=>atTO(s,'hip')):'')+
+  aRow('Tightest knee in swing',s=>pct(A.S[s].knee,.03))+aRow('Highest knee lift (thigh)',s=>pct(A.S[s].thigh,.97))+
+  `<tr><td>Trunk lean, average</td><td colspan="2" style="text-align:center;color:var(--acc)">${f1(mean(A.trunk),0)}</td></tr></tbody>`;
+ setAng(angSel);
+ // thigh tab
  const avs=s=>({f:pct(A.S[s].thighAV,.98),b:pct(A.S[s].thighAV,.02)});const aL=avs('L'),aR=avs('R');
- $('avKpis').innerHTML=kpi('Peak forward swing',`<span class="L">${f1(aL.f,0)}</span> / <span class="R">${f1(aR.f,0)}</span>`,'°/s','left / right')+kpi('Peak backward drive',`<span class="L">${f1(aL.b,0)}</span> / <span class="R">${f1(aR.b,0)}</span>`,'°/s','left / right')+kpi('Stance-leg drive at contact',f1(mean(S.map(s=>s.avStance)),0),'°/s','fastest backward thigh speed while on the ground');
+ $('avKpis').innerHTML=kpi('Peak forward',`<span class="L">${f1(aL.f,0)}</span>/<span class="R">${f1(aR.f,0)}</span>`,'°/s','left / right')+kpi('Peak backward',`<span class="L">${f1(-aL.b,0)}</span>/<span class="R">${f1(-aR.b,0)}</span>`,'°/s','left / right')+(hasSteps?kpi('Drive on the ground',f1(-mean(S.map(s=>s.avStance)),0),'°/s','stance thigh, fastest'):'');
  // limbs
- const L=A.L90,cm=v=>f1(v/A.pxPerM*100,1),pc=v=>f1(v/A.pxPerM/A.Hm*100,1);
- const lrow=(nm,l,r)=>`<tr><td>${nm}</td><td class="L">${cm(l)}</td><td class="R">${cm(r)}</td><td>${pc((l+r)/2)}%</td></tr>`;
- $('limbTbl').innerHTML=`<thead><tr><th>Segment (cm)</th><th class="L">Left</th><th class="R">Right</th><th>% of height</th></tr></thead><tbody>`+
-  lrow('Thigh (hip–knee)',L.thighL,L.thighR)+lrow('Shank (knee–ankle)',L.shankL,L.shankR)+lrow('Whole leg (hip–ankle)',L.thighL+L.shankL,L.thighR+L.shankR)+lrow('Foot (heel–toe)',L.footL,L.footR)+lrow('Upper arm',L.uarmL,L.uarmR)+lrow('Forearm',L.farmL,L.farmR)+
-  `<tr><td>Trunk (hip–shoulder)</td><td colspan="2" style="text-align:center">${cm(L.trunk)}</td><td>${pc(L.trunk)}%</td></tr>`+
-  `<tr><td>Thigh : shank ratio</td><td class="L">${f1(L.thighL/L.shankL,2)}</td><td class="R">${f1(L.thighR/L.shankR,2)}</td><td></td></tr></tbody>`;
+ const L=A.L90,cm=v=>f1(v/A.pxPerM*100,1);
+ const lrow=(nm,l,r)=>`<tr><td>${nm}</td><td class="L">${cm(l)}</td><td class="R">${cm(r)}</td></tr>`;
+ $('limbTbl').innerHTML=`<thead><tr><th>cm</th><th class="L">Left</th><th class="R">Right</th></tr></thead><tbody>`+
+  lrow('Thigh',L.thighL,L.thighR)+lrow('Shank',L.shankL,L.shankR)+lrow('Whole leg',L.thighL+L.shankL,L.thighR+L.shankR)+lrow('Upper arm',L.uarmL,L.uarmR)+lrow('Forearm',L.farmL,L.farmR)+
+  `<tr><td>Trunk</td><td colspan="2" style="text-align:center">${cm(L.trunk)}</td></tr></tbody>`;
+ setTab(curTab);
+ sheetUi();
  requestAnimationFrame(()=>{drawCharts();show(st.cur)});
 }
+function fail(reasons){
+ $('res').classList.add('hide');$('player').classList.add('hide');
+ $('failList').innerHTML=reasons.map(r=>`<li>${r}</li>`).join('');$('failCard').classList.remove('hide');
+ $('anaBar').classList.add('hide');$('anaBtns').classList.add('hide');
+ $('failCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ---------- Google Sheet ----------
+const hasSGR=()=>window.SGR&&SGR.sheetUrl;
+function sheetUi(){
+ if(!window.SGR){$('sheetBtn').disabled=true;return}
+ if(!$('athPick').firstChild)SGR.mountPicker($('athPick'));
+ const linked=!!SGR.sheetUrl();
+ $('sheetBtn').disabled=!linked;
+ $('sheetNote').innerHTML=linked?'Adds a row to the "AI analysis" tab of your linked sheet.':'No Google Sheet linked on this phone yet. Link one on the <a href="results.html" style="color:var(--acc)">Results</a> page, then come back.';
+}
+function sheetRow(){
+ const A=st.A,S=A.steps,M=k=>mean(S.map(s=>s[k])),r=v=>Number.isFinite(v)?Math.round(v*1000)/1000:'';
+ const d=new Date(),pad=n=>String(n).padStart(2,'0');
+ const a=SGR.athlete&&SGR.athlete(SGR.current());
+ return {day:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),clock:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),
+  athlete:a?a.name:'(unassigned)',type:st.mode==='start'?'Start':'Max velocity',steps:S.length,fps:Math.round(A.fps),
+  rate:r(M('rate')),len:r(M('len')),speed:r(M('rate')*M('len')),contact:r(M('ct')*1000),flight:r(M('ft')*1000),
+  tdDist:r(M('tdDist')*100),shinTD:r(M('shinTD')),kneeTD:r(mean(A.contacts.map(c=>A.S[c.s].knee[c.i0]))),trunk:r(mean(A.trunk)),
+  thighFwd:r(Math.max(pct(A.S.L.thighAV,.98),pct(A.S.R.thighAV,.98))),thighBack:r(-Math.min(pct(A.S.L.thighAV,.02),pct(A.S.R.thighAV,.02))),
+  first:r(S[0]&&S[0].len),height:Math.round(A.Hm*100)};
+}
+$('sheetBtn').onclick=async()=>{
+ if(!st.A||!hasSGR()||!SGR.sheetUrl())return;
+ $('sheetBtn').disabled=true;$('sheetNote').textContent='Sending…';
+ const ok=await SGR.sheetPost({analysis:sheetRow()});
+ $('sheetBtn').disabled=false;
+ $('sheetNote').textContent=ok?'Sent. Check the "AI analysis" tab in your sheet. (If no tab appears, update the script: see the Results page.)':'Could not reach the sheet. Check the signal and try again.';
+};
 
 // ---------- export ----------
 $('csvBtn').onclick=()=>{
@@ -694,7 +765,7 @@ $('csvBtn').onclick=()=>{
  const S=A.S;for(let i=0;i<A.n;i++)r.push([q(A.t[i]-A.t[0]),S.L.contact[i]?1:0,S.R.contact[i]?1:0,q(S.L.knee[i]),q(S.R.knee[i]),q(S.L.hip[i]),q(S.R.hip[i]),q(S.L.thigh[i]),q(S.R.thigh[i]),q(S.L.shin[i]),q(S.R.shin[i]),q(S.L.ankle[i]),q(S.R.ankle[i]),q(A.trunk[i]),q(S.L.thighAV[i]),q(S.R.thighAV[i]),q(A.hipV[i])]);
  const blob=new Blob([r.map(x=>x.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sprintgate-analysis.csv';a.click();
 };
-$('again').onclick=()=>{$('res').classList.add('hide');$('workCard').classList.add('hide');st.frames=[];st.A=null;scrollTo({top:0,behavior:'smooth'})};
+$('again').onclick=()=>{$('res').classList.add('hide');$('failCard').classList.add('hide');$('workCard').classList.add('hide');st.frames=[];st.A=null;scrollTo({top:0,behavior:'smooth'})};
 window.__sga=st; // for testing
 </script>
 </body></html>

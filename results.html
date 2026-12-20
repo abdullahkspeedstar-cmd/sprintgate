@@ -144,6 +144,13 @@ function doPost(e){
   try{
     const p=JSON.parse(e.postData.contents);
     if(p.app!=='sprintgate')return out({ok:false});
+    if(p.analysis){ // a row from the AI analysis page (Beta)
+      const o=p.analysis,ss=book();
+      const AI=['Date','Time','Athlete','Type','Steps','Speed (m/s)','Step rate (/s)','Step length (m)','First step (m)','Contact (ms)','Flight (ms)','Touchdown dist (cm)','Shin at TD (°)','Knee at TD (°)','Trunk lean (°)','Thigh ω fwd (°/s)','Thigh ω back (°/s)','Video fps','Height (cm)'];
+      const sh=tab(ss,'AI analysis',AI,2);
+      sh.appendRow([o.day,o.clock,o.athlete,o.type,o.steps,o.speed,o.rate,o.len,o.first,o.contact,o.flight,o.tdDist,o.shinTD,o.kneeTD,o.trunk,o.thighFwd,o.thighBack,o.fps,o.height]);
+      return out({ok:true});
+    }
     const ss=book(),sh=tab(ss,'Log',LOG,99);
     const n=sh.getLastRow()-1;
     let data=n>0?sh.getRange(2,1,n,LOG.length).getValues():[];

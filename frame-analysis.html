@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Frame analysis · SprintGate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D0F12">
+<style>
+:root{--bg:#0D0F12;--card:#151920;--card2:#1B2029;--ink:#F3F5F7;--mut:#98A2B3;--dim:#667085;--acc:#E8FF47;--red:#ff4d3d;--amb:#ffb020;--blu:#4da3ff;--line:#252B35;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 2px;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--mut);font-weight:700;letter-spacing:.02em}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+button,.btnl{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#0D0F12;touch-action:manipulation;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.alt,.btnl.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.sm{min-height:40px;padding:6px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.btnl:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);flex:1 1 150px}
+.mut{color:var(--mut);font-size:14px;margin:6px 0}
+.hide{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 160px}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:52px;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
+.topbar a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;min-height:44px}
+.topbar a.all{color:var(--mut);font-weight:600;font-size:14px}.topbar a.all:hover{color:var(--ink)}
+.kick{font:700 12px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.stage{position:relative;margin:0 auto;background:#000;border-radius:12px;overflow:hidden;max-width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.stage video{position:absolute;left:0;top:0;transform-origin:0 0;display:block;pointer-events:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.scrub{width:100%;padding:0;min-height:36px;accent-color:var(--acc);margin:8px 0 2px}
+.ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctl button{min-height:44px;padding:6px 10px;font-size:14px;background:var(--card2);color:var(--ink);border:1px solid #2A303A}
+.ctl .read{margin-left:auto;text-align:right;font-size:13px;color:var(--mut);line-height:1.3}
+.ctl .read b{color:var(--ink);font-size:15px}
+.tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 6px}
+.tools button{min-height:54px;padding:6px 4px;font-size:14px;background:var(--card2);color:var(--ink);border:1px solid #2A303A;flex-direction:column;gap:0;line-height:1.15}
+.tools button small{font-weight:500;color:var(--mut);font-size:11px}
+.tools button[aria-pressed="true"]{background:var(--acc);color:#0D0F12;border-color:var(--acc)}
+.tools button[aria-pressed="true"] small{color:#3b4400}
+.steprow{display:flex;gap:6px;align-items:stretch;margin:6px 0}
+.steprow button{min-height:50px;font-size:15px}
+.foot{display:flex;border:1px solid #2A303A;border-radius:12px;overflow:hidden}
+.foot button{border-radius:0;background:var(--card2);color:var(--mut);min-width:48px;padding:6px 10px}
+.foot button[aria-pressed="true"].L{background:var(--blu);color:#06121f}
+.foot button[aria-pressed="true"].R{background:var(--amb);color:#1f1300}
+.hint{font-size:14px;color:var(--ink);background:var(--card2);border-radius:10px;padding:9px 12px;margin:6px 0;min-height:40px}
+.hint b{color:var(--acc)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.chips button{min-height:36px;padding:4px 12px;font-size:13px;background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:999px}
+.chips button[aria-pressed="true"]{color:var(--bg);background:var(--acc);border-color:var(--acc)}
+.chips .lab{font-size:12px;color:var(--dim);align-self:center;margin-right:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.kpi{background:var(--card2);border-radius:12px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--mut);font-weight:600}
+.kpi .v{font:800 22px/1.15 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .v small{font-size:13px;color:var(--mut);font-weight:600;margin-left:3px}
+.kpi .s{font-size:12px;color:var(--mut);margin-top:2px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:right;color:var(--mut);font-weight:600;font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #1f2732;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+tbody tr{cursor:pointer}
+tr.sel td{background:rgba(232,255,71,.08)}
+.L{color:var(--blu)}.R{color:var(--amb)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto}
+.tabs button{background:none;color:var(--mut);border:0;border-bottom:2px solid transparent;border-radius:0;min-height:44px;padding:8px 12px;font-size:15px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.warn{background:rgba(255,176,32,.1);border:1px solid #5a4313;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.err{background:rgba(255,77,61,.1);border:1px solid #5a2a26;color:#ffb1a8;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
+.tips li{margin:4px 0}
+.scaleform{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.scaleform input{width:90px}
+.del{background:none;border:0;color:var(--dim);min-height:32px;padding:2px 6px;font-size:16px}
+.del:hover{color:var(--red)}
+@media (max-width:520px){.tools button{font-size:13px}.tools button small{display:none}.ctl .read{width:100%;text-align:left;margin-left:0}}
+</style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/theme.css">
+</head><body><main>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg><span>Sprint<span class="g">Gate</span></span></a><a class="all" href="./#timers">All timers</a></nav>
+<p class="kick">Frame analysis</p>
+<h1>Frame-by-frame video analysis</h1>
+<p class="sub">Step through a sprint one frame at a time. You place the points: measure joint angles and segment angles, mark each foot's touchdown and toe-off, and the page works out steps, step length, step rate, contact and flight times. The video stays on this phone.</p>
+
+<div class="card">
+ <h2>1. Video</h2>
+ <label class="btnl" style="width:100%">Choose or film a video<input id="file" type="file" accept="video/*" class="hide"></label>
+ <div class="row" style="margin-top:10px">
+  <label class="f">Frame rate of the file<select id="fps">
+   <option value="auto">Auto-detect</option><option>24</option><option>25</option><option>30</option><option>50</option><option>60</option><option>120</option><option>240</option>
+  </select></label>
+  <label class="f">Video speed<select id="slow">
+   <option value="1">Normal speed</option>
+   <option value="4">Slow-mo, plays 4× slower (120 fps filmed)</option>
+   <option value="8">Slow-mo, plays 8× slower (240 fps filmed)</option>
+  </select></label>
+  <label class="f">Athlete runs<select id="dir"><option value="auto">Auto (from touchdowns)</option><option value="r">Left → right</option><option value="l">Right → left</option></select></label>
+ </div>
+ <p class="mut" id="vidInfo">Times are worked out from the frame rate. If an iPhone slow-mo clip plays slowly, pick the matching slow-mo option.</p>
+ <details class="tips"><summary>How to film for good measurements</summary>
+  <ul class="mut" style="padding-left:20px">
+   <li><b>Side-on and still.</b> Phone on a tripod or propped up, square to the lane. Don't pan: step lengths assume the camera doesn't move.</li>
+   <li><b>More frames is better.</b> 120 or 240 fps slow-mo makes contact and flight times far more precise (30 fps is ±33 ms per mark).</li>
+   <li><b>Put something of known length in the lane</b>, like two cones 2 m apart or the lane lines, and use the Scale tool on it. Lengths are only right along that line, so measure in the athlete's lane.</li>
+   <li>Zoom in (pinch, or the + button) before placing points. While you hold a point, a magnifier shows exactly where it lands.</li>
+  </ul>
+ </details>
+</div>
+
+<div class="card hide" id="workCard">
+ <div class="stage" id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov" aria-label="Video frame. Tap to place points."></canvas></div>
+ <input type="range" class="scrub" id="scrub" min="0" max="0" value="0" step="1" aria-label="Frame">
+ <div class="ctl">
+  <button type="button" id="b10" aria-label="Back 10 frames">−10</button>
+  <button type="button" id="b1" aria-label="Back 1 frame">◀ 1</button>
+  <button type="button" id="playBtn">Play</button>
+  <button type="button" id="f1" aria-label="Forward 1 frame">1 ▶</button>
+  <button type="button" id="f10" aria-label="Forward 10 frames">+10</button>
+  <select id="rate" aria-label="Playback speed" style="min-height:44px;padding:6px;font-size:14px"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25" selected>¼×</option><option value="0.1">0.1×</option></select>
+  <div class="read mono"><b id="fNow">Frame 0</b><br><span id="tNow"></span></div>
+ </div>
+ <div class="ctl" style="margin-top:6px">
+  <button type="button" id="zOut" aria-label="Zoom out">−</button>
+  <button type="button" id="zFit">Fit</button>
+  <button type="button" id="zIn" aria-label="Zoom in">+</button>
+  <button type="button" id="zeroBtn">Set time 0 here</button>
+  <button type="button" id="tmBtn">Mark time</button>
+  <span class="mut" id="zoomLab" style="margin:0"></span>
+ </div>
+
+ <div class="tools" id="tools" role="group" aria-label="Tool">
+  <button type="button" data-t="move">Move<small>pan, drag points</small></button>
+  <button type="button" data-t="angle">Joint angle<small>3 points</small></button>
+  <button type="button" data-t="line">Segment<small>angle to ground</small></button>
+  <button type="button" data-t="dist">Distance<small>2 points</small></button>
+  <button type="button" data-t="scale">Scale<small>known length</small></button>
+ </div>
+ <div class="steprow">
+  <div class="foot" role="group" aria-label="Foot"><button type="button" class="L" data-f="L">L</button><button type="button" class="R" data-f="R">R</button></div>
+  <button type="button" id="tdBtn" style="flex:1">Touchdown</button>
+  <button type="button" id="toBtn" class="alt" style="flex:1">Toe-off</button>
+ </div>
+ <div class="chips hide" id="labChips"></div>
+ <div class="chips hide" id="sideChips"><span class="lab">Side</span><button type="button" data-s="L">Left</button><button type="button" data-s="R">Right</button><button type="button" data-s="">Not set</button></div>
+ <div class="chips hide" id="refChips"><span class="lab">Measure against</span><button type="button" data-r="ground">Ground (horizontal)</button><button type="button" data-r="vert">Vertical</button></div>
+ <div class="scaleform hide" id="scaleForm"><span class="mut" style="margin:0">Length between the two scale points</span><input id="scaleLen" type="number" inputmode="decimal" min="0.01" step="0.01" value="1"><select id="scaleU"><option value="1">m</option><option value="0.01">cm</option><option value="0.3048">ft</option><option value="0.9144">yd</option></select><button type="button" class="sm" id="scaleSet">Set scale</button></div>
+ <div class="hint" id="hint"></div>
+ <div class="row"><button type="button" class="alt sm" id="undoBtn">Undo</button><button type="button" class="alt sm" id="delBtn" disabled>Delete selected</button><button type="button" class="alt sm" id="copyBtn" disabled>Copy selected to this frame</button><button type="button" class="alt sm" id="imgBtn">Save frame image</button><span class="mut" id="saved" style="margin:0 0 0 auto"></span></div>
+ <div id="msgs"></div>
+ <div class="row" style="margin-top:8px"><button type="button" class="alt grow" id="cmpOpen">Compare with another video</button></div>
+</div>
+
+<div class="card hide" id="cmpCard">
+ <h2>Compare</h2>
+ <p class="mut">Load a second video (another rep, another athlete, or a model sprinter). Step both to the same moment, for example the same touchdown, then tap <b>Sync here</b>. After that, stepping or playing the top video moves this one with it, matched by real time, even if the frame rates differ.</p>
+ <div class="row"><label class="btnl alt grow">Choose second video<input id="fileB" type="file" accept="video/*" class="hide"></label>
+  <label class="f" style="flex:1 1 200px">Its speed<select id="slowB"><option value="1">Normal speed</option><option value="4">Slow-mo 4×</option><option value="8">Slow-mo 8×</option></select></label></div>
+ <div id="bWrap" class="hide" style="margin-top:10px">
+  <div class="stage" id="stageB"><video id="vidB" playsinline muted preload="auto"></video><canvas id="ovB" aria-label="Second video"></canvas></div>
+  <input type="range" class="scrub" id="scrubB" min="0" max="0" value="0" step="1" aria-label="Frame of second video">
+  <div class="ctl">
+   <button type="button" data-b="-10">−10</button><button type="button" data-b="-1">◀ 1</button><button type="button" data-b="1">1 ▶</button><button type="button" data-b="10">+10</button>
+   <button type="button" id="syncBtn">Sync here</button><button type="button" id="swapBtn">Swap videos</button><button type="button" id="cmpClose">Close</button>
+   <div class="read mono"><b id="fNowB">Frame 0</b><br><span id="tNowB"></span></div>
+  </div>
+  <p class="mut" id="syncNote">Not synced: each video steps on its own. Marks go on the top video; Swap videos to mark this one.</p>
+ </div>
+</div>
+
+<section id="res" class="hide">
+ <div class="card">
+  <h2>Results</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" role="tablist" id="tabs" style="margin-top:14px">
+   <button role="tab" data-t="steps">Steps</button><button role="tab" data-t="angles">Angles &amp; distances</button><button role="tab" data-t="omega">Angular velocity</button><button role="tab" data-t="timing">Timing</button>
+  </div>
+  <div data-p="steps">
+   <div class="tw"><table id="stepTbl"></table></div>
+   <p class="mut" id="stepNote"></p>
+  </div>
+  <div data-p="angles" class="hide">
+   <div class="tw"><table id="angTbl"></table></div>
+   <p class="mut">Tap a row to jump to that frame.</p>
+  </div>
+  <div data-p="omega" class="hide">
+   <div class="tw"><table id="omTbl"></table></div>
+   <p class="mut">How to get thigh angular velocity: pick <b>Segment</b>, label <b>Thigh</b>, choose the side, tap the hip then the knee. Step a few frames, tap <b>Copy selected to this frame</b> and drag the knee point onto the knee again. Every pair of marks with the same label and side gives the angular velocity between them (angle change ÷ time). Positive = the thigh swinging forward; negative = driving back down. For joint angles, positive = the joint opening (extending).</p>
+  </div>
+  <div data-p="timing" class="hide">
+   <div class="tw"><table id="tmTbl"></table></div>
+   <p class="mut">Set time 0 on the frame you want to time from (gun, first movement, touchdown), then tap <b>Mark time</b> on any later frame. Times come from frame numbers, so they are as precise as one frame.</p>
+  </div>
+ </div>
+ <div class="card">
+  <h2>Save</h2>
+  <div id="athPick"></div>
+  <div class="row" style="margin-top:10px">
+   <label class="f">Type<select id="kind"><option>Start</option><option>Acceleration</option><option>Max velocity</option><option>Other</option></select></label>
+   <label class="f" style="flex:2 1 200px">Note<input id="note" maxlength="120" placeholder="e.g. Block start, rep 2"></label>
+  </div>
+  <div class="row" style="margin-top:10px"><button type="button" id="sheetBtn" class="grow">Send to Google Sheet</button><button type="button" class="alt" id="csvBtn">Download CSV</button></div>
+  <p class="mut" id="sheetNote"></p>
+  <div class="row"><button type="button" class="alt sm" id="clearBtn">Clear all marks</button></div>
+ </div>
+</section>
+</main>
+<script src="lib/results.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const LS='sgf.';
+const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d'),stage=$('stage');
+const LABELS={angle:['Knee','Hip','Ankle','Elbow','Shoulder','Other'],line:['Trunk','Shin','Thigh','Foot','Other'],dist:['Distance','Step','Touchdown dist.','Other']};
+const NEED={angle:3,line:2,dist:2,scale:2};
+const st={key:'',fpsDet:null,frame:0,n:1,vw:16,vh:9,W:16,H:9,s0:1,z:1,px:0,py:0,tool:'move',foot:'L',
+ items:[],scale:null,t0:null,sel:null,pend:[],lab:{angle:'Knee',line:'Thigh',dist:'Distance'},ref:'vert',side:'',playing:false};
+let uid=1;
+
+/* ---------- small helpers ---------- */
+const fps=()=>{const v=$('fps').value;return v==='auto'?(st.fpsDet||30):+v};
+const slow=()=>+$('slow').value||1;
+const rfps=()=>fps()*slow();              // real-world frames per second
+const tOf=f=>(f-(st.t0??0))/rfps();      // real seconds, from time zero
+const deg=r=>r*180/Math.PI;
+const mean=a=>{const b=a.filter(Number.isFinite);return b.length?b.reduce((x,y)=>x+y,0)/b.length:NaN};
+const fx=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function ang3(a,b,c){const v1x=a.x-b.x,v1y=a.y-b.y,v2x=c.x-b.x,v2y=c.y-b.y;const k=(v1x*v2x+v1y*v2y)/(Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y)||1);return deg(Math.acos(Math.max(-1,Math.min(1,k))))}
+function segAng(a,b,ref){const h=deg(Math.atan2(Math.abs(b.y-a.y),Math.abs(b.x-a.x)));return ref==='vert'?90-h:h}
+/* running direction: +1 = left to right on screen */
+function dir(){const v=$('dir').value;if(v==='r')return 1;if(v==='l')return -1;
+ const t=st.items.filter(i=>i.type==='td'&&i.pts).sort((a,b)=>a.f-b.f);return t.length>1&&t[t.length-1].pts[0].x<t[0].pts[0].x?-1:1}
+/* signed thigh angle from vertical: + = knee in front of hip (works whichever end was tapped first) */
+function thighAng(a,b){let dx=b.x-a.x,dy=b.y-a.y;if(dy<0){dx=-dx;dy=-dy}return deg(Math.atan2(dx*dir(),dy))}
+const isThigh=it=>it.type==='line'&&it.label==='Thigh'&&it.ref==='vert';
+/* orientation used for angular velocity, in degrees, unwrapped by the caller.
+   Segments: angle of the line from vertical with its lower end, + = lower end forward. Joint angles: the angle itself. */
+function orient(it){if(it.type==='angle')return ang3(...it.pts);const[a,b]=it.pts;let dx=b.x-a.x,dy=b.y-a.y;if(dy<0){dx=-dx;dy=-dy}return deg(Math.atan2(dx*dir(),dy))}
+const mpp=()=>st.scale&&st.scale.m?st.scale.m/Math.hypot(st.scale.pts[1].x-st.scale.pts[0].x,st.scale.pts[1].y-st.scale.pts[0].y):null;
+function value(it){
+ if(it.type==='angle')return ang3(...it.pts);
+ if(it.type==='line')return isThigh(it)?thighAng(it.pts[0],it.pts[1]):segAng(it.pts[0],it.pts[1],it.ref);
+ if(it.type==='dist'){const p=Math.hypot(it.pts[1].x-it.pts[0].x,it.pts[1].y-it.pts[0].y),m=mpp();return m?p*m:p}
+ return NaN;
+}
+function valText(it){const v=value(it);if(isThigh(it))return Math.abs(v).toFixed(1)+'° '+(v>=0?'forward':'back');if(it.type==='dist')return mpp()?fx(v,2)+' m':Math.round(v)+' px';return fx(v,1)+'°'}
+const nm=it=>(it.label||'')+(it.side?' '+it.side:'');
+const refTxt=it=>it.type!=='line'?'':isThigh(it)?' of vertical':it.ref==='vert'?' to vertical':' to ground';
+function msg(html,cls='warn'){const d=document.createElement('div');d.className=cls;d.innerHTML=html;$('msgs').appendChild(d)}
+
+/* ---------- settings ---------- */
+for(const k of ['fps','slow','dir']){const v=localStorage.getItem(LS+k);if(v!==null&&[...$(k).options].some(o=>(o.value||o.text)===v))$(k).value=v;
+ $(k).addEventListener('change',()=>{localStorage.setItem(LS+k,$(k).value);if(st.key){setupFrames();save();render();draw()}})}
+$('rate').value=localStorage.getItem(LS+'rate')||'0.25';$('rate').onchange=()=>{localStorage.setItem(LS+'rate',$('rate').value);vid.playbackRate=+$('rate').value};
+
+/* ---------- loading ---------- */
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;load(f).catch(err=>{msg(esc(err.message),'err')})};
+async function load(file){
+ $('workCard').classList.remove('hide');$('msgs').innerHTML='';
+ pause();
+ st.file=file;st.key=file.name+'|'+file.size;st.fpsDet=null;st.sel=null;st.pend=[];st.z=1;st.px=st.py=0;
+ if(vid.src)URL.revokeObjectURL(vid.src);
+ vid.src=URL.createObjectURL(file);vid.muted=true;
+ $('vidInfo').textContent='Opening the video…';
+ await new Promise((ok,no)=>{vid.onloadedmetadata=ok;vid.onerror=()=>no(new Error('This browser cannot open that video. Try exporting it as MP4 (H.264).'))});
+ if(!isFinite(vid.duration)){await new Promise(ok=>{vid.ontimeupdate=()=>{vid.ontimeupdate=null;ok()};vid.currentTime=1e9});}
+ st.vw=vid.videoWidth;st.vh=vid.videoHeight;
+ fit();
+ $('vidInfo').textContent='Checking the frame rate…';
+ st.fpsDet=await detectFps();
+ // restore marks saved for this same file
+ const old=JSON.parse(localStorage.getItem(LS+'m.'+st.key)||'null');
+ st.items=[];st.scale=null;st.t0=null;
+ if(old){st.items=old.items||[];st.scale=old.scale||null;st.t0=old.t0??null;uid=1+Math.max(0,...st.items.map(i=>i.id||0));
+  if(st.items.length||st.scale)msg(`Restored ${st.items.length} mark${st.items.length===1?'':'s'} you made on this video before. <b>Clear all marks</b> at the bottom starts again.`)}
+ else{const sc=JSON.parse(localStorage.getItem(LS+'lastScale')||'null');if(sc&&sc.vw===st.vw&&sc.vh===st.vh){st.scale={pts:sc.pts,m:sc.m};msg('Using the scale from your last video (same size). Redo it with the Scale tool if the camera moved.')}}
+ setupFrames();
+ await seekFrame(0,true);
+ $('res').classList.remove('hide');
+ sheetUi();render();
+ $('workCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function setupFrames(){
+ st.n=Math.max(1,Math.floor(vid.duration*fps()+1e-6));
+ $('scrub').max=st.n-1;
+ const det=st.fpsDet?`detected ${+st.fpsDet.toFixed(2)} fps`:'frame rate not detected, using '+fps()+' fps';
+ $('vidInfo').textContent=`${st.vw}×${st.vh}, ${vid.duration.toFixed(2)} s, ${st.n} frames (${$('fps').value==='auto'?det:fps()+' fps set by you'})`+(slow()>1?`, slow-mo ${slow()}× so each frame is ${(1000/rfps()).toFixed(1)} ms of real time.`:`, each frame is ${(1000/rfps()).toFixed(1)} ms.`);
+ if(st.frame>=st.n)st.frame=st.n-1;
+}
+/* play the start very slowly and read the time stamps of the frames the browser shows */
+function detectFps(vid=document.getElementById('vid')){
+ if(!('requestVideoFrameCallback' in HTMLVideoElement.prototype))return Promise.resolve(null);
+ return new Promise(ok=>{
+  const ts=[];let done=false;
+  const fin=()=>{if(done)return;done=true;vid.pause();vid.playbackRate=+$('rate').value;
+   const ds=[];for(let i=1;i<ts.length;i++){const d=ts[i]-ts[i-1];if(d>4e-4)ds.push(d)}
+   if(!ds.length)return ok(null);vid.currentTime=0;
+   const mn=Math.min(...ds),one=ds.filter(d=>d<mn*1.5),m=one.reduce((x,y)=>x+y,0)/one.length; // frames the browser skipped are left out
+   const f=1/m,c=[24,25,30,48,50,60,90,100,120,240].find(c=>Math.abs(f-c)/c<.05);ok(c||Math.round(f))};
+  const cb=(now,md)=>{ts.push(md.mediaTime);if(ts.length>=14)fin();else vid.requestVideoFrameCallback(cb)};
+  vid.requestVideoFrameCallback(cb);vid.playbackRate=.125;
+  vid.play().catch(fin);setTimeout(fin,2500);
+ });
+}
+
+/* ---------- stage geometry ---------- */
+function fit(){
+ const ar=st.vw/st.vh,maxH=Math.min(innerHeight*.66,720);
+ const W=Math.min(stage.parentElement.clientWidth,maxH*ar);
+ st.W=W;st.H=W/ar;st.s0=W/st.vw;
+ stage.style.width=W+'px';stage.style.height=st.H+'px';
+ vid.style.width=W+'px';vid.style.height=st.H+'px';
+ const dpr=Math.min(3,devicePixelRatio||1);ov.width=Math.round(W*dpr);ov.height=Math.round(st.H*dpr);st.dpr=dpr;
+ clampPan();
+}
+addEventListener('resize',()=>{if(st.key)fit()});
+function clampPan(){st.z=Math.max(1,Math.min(8,st.z));st.px=Math.max(0,Math.min(st.vw-st.vw/st.z,st.px));st.py=Math.max(0,Math.min(st.vh-st.vh/st.z,st.py));
+ const k=st.s0*st.z;vid.style.transform=`translate(${-st.px*k}px,${-st.py*k}px) scale(${st.z})`;$('zoomLab').textContent=st.z>1.01?`Zoom ${st.z.toFixed(1)}×`:'';draw()}
+function zoomAt(z,sx,sy){const k=st.s0*st.z,vx=sx/k+st.px,vy=sy/k+st.py;st.z=Math.max(1,Math.min(8,z));const k2=st.s0*st.z;st.px=vx-sx/k2;st.py=vy-sy/k2;clampPan()}
+$('zIn').onclick=()=>zoomAt(st.z*1.6,st.W/2,st.H/2);
+$('zOut').onclick=()=>zoomAt(st.z/1.6,st.W/2,st.H/2);
+$('zFit').onclick=()=>{st.z=1;clampPan()};
+const toV=(sx,sy)=>{const k=st.s0*st.z;return{x:sx/k+st.px,y:sy/k+st.py}};
+const toS=p=>{const k=st.s0*st.z;return{x:(p.x-st.px)*k,y:(p.y-st.py)*k}};
+
+/* ---------- frames ---------- */
+let seeking=false,want=null;
+function seekFrame(f,force){
+ f=Math.max(0,Math.min(st.n-1,Math.round(f)));
+ if(f===st.frame&&!force&&!st.playing)return Promise.resolve();
+ if(st.playing)pause(true);
+ st.frame=f;readout();ui();draw();render(true);B.follow();
+ want=f;
+ return new Promise(ok=>{
+  const go=()=>{if(want===null){seeking=false;return ok()}const t=(want+.5)/fps();want=null;seeking=true;
+   const done=()=>{vid.removeEventListener('seeked',done);draw();go()};vid.addEventListener('seeked',done);vid.currentTime=Math.min(t,vid.duration-1e-3)};
+  if(!seeking)go();else ok();
+ });
+}
+function readout(){
+ $('scrub').value=st.frame;
+ $('fNow').textContent=`Frame ${st.frame+1} / ${st.n}`;
+ const t=tOf(st.frame);$('tNow').textContent=(st.t0!=null?'t = '+(t>=0?'+':'')+t.toFixed(3):'t = '+t.toFixed(3))+' s';
+ $('zeroBtn').textContent=st.t0===st.frame?'Clear time 0':'Set time 0 here';
+}
+$('scrub').oninput=()=>seekFrame(+$('scrub').value);
+for(const[id,d]of[['b10',-10],['b1',-1],['f1',1],['f10',10]])$(id).onclick=()=>seekFrame(st.frame+d);
+$('zeroBtn').onclick=()=>{st.t0=st.t0===st.frame?null:st.frame;readout();save();render()};
+function pause(noSnap){if(!st.playing)return;st.playing=false;vid.pause();B.pause();$('playBtn').textContent='Play';if(!noSnap){st.frame=Math.min(st.n-1,Math.floor(vid.currentTime*fps()));seekFrame(st.frame,true)}}
+$('playBtn').onclick=()=>{
+ if(st.playing)return pause();
+ if(st.frame>=st.n-1)st.frame=0;
+ vid.currentTime=(st.frame+.5)/fps();vid.playbackRate=+$('rate').value;st.playing=true;$('playBtn').textContent='Pause';
+ vid.play().catch(()=>pause());B.play();
+ const tick=()=>{if(!st.playing)return;st.frame=Math.min(st.n-1,Math.floor(vid.currentTime*fps()));readout();draw();
+  if(vid.ended){pause();return}
+  if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(tick);else requestAnimationFrame(tick)};
+ tick();
+};
+vid.addEventListener('ended',()=>pause());
+document.addEventListener('keydown',e=>{
+ if(!st.key||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ const k=e.key;
+ if(k==='ArrowRight'||k==='.'){seekFrame(st.frame+(e.shiftKey?10:1));e.preventDefault()}
+ else if(k==='ArrowLeft'||k===','){seekFrame(st.frame-(e.shiftKey?10:1));e.preventDefault()}
+ else if(k===' '&&e.target.tagName!=='BUTTON'){$('playBtn').click();e.preventDefault()}
+ else if((k==='z'||k==='Z')&&(e.ctrlKey||e.metaKey)){undo();e.preventDefault()}
+ else if(k==='Delete'||k==='Backspace'){if(st.sel!=null){delSel();e.preventDefault()}}
+ else if(k==='Escape'){st.pend=[];st.sel=null;ui();draw()}
+});
+
+/* ---------- tools ---------- */
+function setTool(t){
+ st.tool=t;st.pend=[];
+ document.querySelectorAll('#tools button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+ $('tdBtn').setAttribute('aria-pressed',t==='td');$('tdBtn').className=t==='td'?'':'alt';
+ ui();draw();
+}
+document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+function setFoot(f){st.foot=f;document.querySelectorAll('.foot button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f))}
+document.querySelectorAll('.foot button').forEach(b=>b.onclick=()=>{setFoot(b.dataset.f);ui()});
+$('tdBtn').onclick=()=>setTool(st.tool==='td'?'move':'td');
+$('toBtn').onclick=()=>{
+ // toe-off belongs to the foot that touched down most recently, before this frame, without a toe-off yet
+ const tds=st.items.filter(i=>i.type==='td'&&i.f<st.frame).sort((a,b)=>b.f-a.f);
+ const open=tds.find(td=>!st.items.some(o=>o.type==='to'&&o.foot===td.foot&&o.f>td.f&&o.f<=st.frame));
+ const foot=open?open.foot:st.foot;
+ if(st.items.some(o=>o.type==='to'&&o.f===st.frame&&o.foot===foot))return;
+ add({type:'to',f:st.frame,foot});
+};
+function ui(){
+ const t=st.tool,it=selItem();
+ const lt=it&&LABELS[it.type]?it.type:LABELS[t]?t:null;
+ const lc=$('labChips');lc.classList.toggle('hide',!lt);
+ if(lt){const cur=it&&it.type===lt?it.label:st.lab[lt];
+  lc.innerHTML='<span class="lab">'+(it&&it.type===lt?'Label':'Next label')+'</span>'+LABELS[lt].map(l=>`<button type="button" aria-pressed="${l===cur}">${l}</button>`).join('');
+  lc.querySelectorAll('button').forEach(b=>b.onclick=()=>{const l=b.textContent;st.lab[lt]=l;
+   if(lt==='line'){if(l==='Trunk'||l==='Thigh')st.ref='vert';else if(l==='Shin'||l==='Foot')st.ref='ground'}
+   if(it&&it.type===lt){it.label=l;if(lt==='line')it.ref=st.ref;save();render()}ui();draw()})}
+ const sideCtx=it&&(it.type==='angle'||it.type==='line')?it:(t==='angle'||t==='line')?{side:st.side}:null;
+ $('sideChips').classList.toggle('hide',!sideCtx);
+ if(sideCtx)$('sideChips').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.s===(sideCtx.side||''));b.onclick=()=>{st.side=b.dataset.s;if(it&&(it.type==='angle'||it.type==='line')){it.side=b.dataset.s;save();render()}ui();draw()}});
+ const lineCtx=it&&it.type==='line'?it:t==='line'?{ref:st.ref}:null;
+ $('refChips').classList.toggle('hide',!lineCtx);
+ if(lineCtx)$('refChips').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.r===lineCtx.ref);b.onclick=()=>{st.ref=b.dataset.r;if(it&&it.type==='line'){it.ref=b.dataset.r;save();render()}ui();draw()}});
+ $('scaleForm').classList.toggle('hide',!(st.scale&&(t==='scale'||(st.scale&&!st.scale.m))));
+ $('delBtn').disabled=st.sel==null;$('copyBtn').disabled=!(it&&it.pts&&it.type!=='td'&&it.f!==st.frame);
+ const H={
+  move:st.z>1?'Drag the video to look around. Drag any point to fine-tune it. Tap a mark to select it.':'Step to the frame you want, then pick a tool. Drag any point to fine-tune it; tap a mark to select it.',
+  angle:['Tap the <b>first end</b> (e.g. hip).','Tap the <b>joint</b> (e.g. knee).','Tap the <b>other end</b> (e.g. ankle).'][st.pend.length],
+  line:st.lab.line==='Thigh'?['Tap the <b>hip</b>.','Tap the <b>knee</b>.'][st.pend.length]:['Tap the <b>first end</b> of the segment (e.g. ankle).','Tap the <b>other end</b> (e.g. knee).'][st.pend.length],
+  dist:['Tap the <b>start</b> of the distance.','Tap the <b>end</b>.'][st.pend.length],
+  scale:['Tap one end of something you know the length of (cones, lane marks).','Tap the <b>other end</b>, then type its length below.'][st.pend.length],
+  td:`Tap where the <b class="${st.foot}">${st.foot==='L'?'left':'right'}</b> foot meets the ground (toe for a sprint touchdown). The time is this frame.`};
+ $('hint').innerHTML=(H[t]||'')+(t!=='move'?'':'')+(!mpp()&&(t==='td'||t==='dist')?' <span class="mut">Set a Scale first to get lengths in metres.</span>':'');
+}
+$('scaleSet').onclick=()=>{const v=+$('scaleLen').value*+$('scaleU').value;if(!(v>0)||!st.scale)return;st.scale.m=v;
+ localStorage.setItem(LS+'lastScale',JSON.stringify({pts:st.scale.pts,m:v,vw:st.vw,vh:st.vh}));save();setTool('move');render()};
+function selItem(){return st.sel==null?null:st.sel==='scale'?null:st.items.find(i=>i.id===st.sel)}
+function add(it){it.id=uid++;st.items.push(it);st.sel=it.id;save();ui();render();draw()}
+function undo(){if(st.pend.length){st.pend.pop();ui();draw();return}const it=st.items.pop();if(it){if(st.sel===it.id)st.sel=null;save();ui();render();draw()}}
+function delSel(){if(st.sel==='scale'){st.scale=null}else st.items=st.items.filter(i=>i.id!==st.sel);st.sel=null;save();ui();render();draw()}
+$('undoBtn').onclick=undo;
+$('copyBtn').onclick=()=>{const it=selItem();if(!it||!it.pts||it.f===st.frame)return;const c=JSON.parse(JSON.stringify(it));delete c.id;c.f=st.frame;add(c);setTool('move')};
+$('tmBtn').onclick=()=>{if(st.items.some(i=>i.type==='tm'&&i.f===st.frame))return;add({type:'tm',f:st.frame,label:'Mark '+(st.items.filter(i=>i.type==='tm').length+1)});setTab('timing')};$('delBtn').onclick=delSel;
+let clearArm=0;
+$('clearBtn').onclick=()=>{if(Date.now()-clearArm>4000){clearArm=Date.now();$('clearBtn').textContent='Tap again to clear everything';setTimeout(()=>$('clearBtn').textContent='Clear all marks',4000);return}
+ st.items=[];st.scale=null;st.t0=null;st.sel=null;st.pend=[];clearArm=0;$('clearBtn').textContent='Clear all marks';save();readout();ui();render();draw()};
+function save(){if(!st.key)return;try{localStorage.setItem(LS+'m.'+st.key,JSON.stringify({items:st.items,scale:st.scale,t0:st.t0,at:Date.now()}));$('saved').textContent='Marks saved on this phone'}catch(e){$('saved').textContent='Could not save marks (storage full)'}}
+
+/* ---------- pointer input ---------- */
+const ptrs=new Map();let act=null,pinch=null;
+function evPos(e){const r=ov.getBoundingClientRect();return{x:(e.clientX-r.left)*st.W/r.width,y:(e.clientY-r.top)*st.H/r.height}}
+function hit(s){ // nearest draggable point within reach (screen px)
+ let best=null,bd=22;const test=(p,o)=>{const q=toS(p),d=Math.hypot(q.x-s.x,q.y-s.y);if(d<bd){bd=d;best=o}};
+ if(st.scale)st.scale.pts.forEach((p,i)=>test(p,{scale:true,i}));
+ for(const it of st.items)if(it.pts&&it.f===st.frame)it.pts.forEach((p,i)=>test(p,{it,i}));
+ return best;
+}
+function hitSeg(s){ // tap near a line of a mark on this frame (to select it)
+ const d2=(p,a,b)=>{const A=toS(a),B=toS(b),dx=B.x-A.x,dy=B.y-A.y,l=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((p.x-A.x)*dx+(p.y-A.y)*dy)/l));return Math.hypot(A.x+t*dx-p.x,A.y+t*dy-p.y)};
+ for(const it of st.items.slice().reverse()){if(!it.pts||it.f!==st.frame)continue;for(let i=1;i<it.pts.length;i++)if(d2(s,it.pts[i-1],it.pts[i])<14)return it}
+ return null;
+}
+ov.addEventListener('pointerdown',e=>{
+ if(!st.key)return;
+ ov.setPointerCapture(e.pointerId);const s=evPos(e);ptrs.set(e.pointerId,s);
+ if(ptrs.size===2){ // pinch zoom
+  const[a,b]=[...ptrs.values()];act=null;st.temp=null;
+  pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:st.z,c:toV((a.x+b.x)/2,(a.y+b.y)/2)};draw();return}
+ if(ptrs.size>2)return;
+ if(st.playing)pause();
+ const h=hit(s);
+ if(h&&(st.tool==='move'||!NEED[st.tool]&&st.tool!=='td'||true)&&!(st.pend.length&&st.tool!=='move')){
+  const p=h.scale?st.scale.pts[h.i]:h.it.pts[h.i],v=toV(s.x,s.y);
+  act={kind:'drag',h,off:{x:p.x-v.x,y:p.y-v.y},s0:s,moved:false};st.sel=h.scale?'scale':h.it.id;ui();draw();return}
+ if(NEED[st.tool]||st.tool==='td'){act={kind:'place',s0:s};st.temp=toV(s.x,s.y);draw();return}
+ act={kind:'pan',s0:s,p0:{x:st.px,y:st.py},moved:false};
+});
+ov.addEventListener('pointermove',e=>{
+ if(!ptrs.has(e.pointerId))return;const s=evPos(e);ptrs.set(e.pointerId,s);
+ if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+  st.z=Math.max(1,Math.min(8,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/(pinch.d||1)));const k=st.s0*st.z;st.px=pinch.c.x-m.x/k;st.py=pinch.c.y-m.y/k;clampPan();return}
+ if(!act)return;
+ if(Math.hypot(s.x-act.s0.x,s.y-act.s0.y)>4)act.moved=true;
+ if(act.kind==='drag'){const v=toV(s.x,s.y),p=act.h.scale?st.scale.pts[act.h.i]:act.h.it.pts[act.h.i];p.x=v.x+act.off.x;p.y=v.y+act.off.y;act.loupe=p;draw();render(true)}
+ else if(act.kind==='place'){st.temp=toV(s.x,s.y);draw()}
+ else if(act.kind==='pan'){const k=st.s0*st.z;st.px=act.p0.x-(s.x-act.s0.x)/k;st.py=act.p0.y-(s.y-act.s0.y)/k;clampPan()}
+});
+function up(e,cancel){
+ if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);
+ if(pinch){if(ptrs.size<2)pinch=null;act=null;st.temp=null;draw();return}
+ if(!act)return;const a=act;act=null;
+ if(a.kind==='drag'){if(a.moved)save();render();draw();return}
+ if(a.kind==='place'&&!cancel){const p=st.temp;st.temp=null;
+  if(st.tool==='td'){add({type:'td',f:st.frame,foot:st.foot,pts:[p]});setFoot(st.foot==='L'?'R':'L');setTool('move');return}
+  st.pend.push(p);
+  if(st.pend.length>=NEED[st.tool]){const pts=st.pend;st.pend=[];
+   if(st.tool==='scale'){st.scale={pts,m:null};st.sel='scale';$('scaleLen').focus({preventScroll:true});ui();draw();return}
+   add({type:st.tool,f:st.frame,pts,label:st.lab[st.tool],ref:st.tool==='line'?st.ref:undefined,side:st.tool==='dist'?undefined:st.side});return}
+  ui();draw();return}
+ if(a.kind==='pan'&&!a.moved){const it=hitSeg(a.s0);st.sel=it?it.id:null;ui();draw();render(true)}
+ st.temp=null;draw();
+}
+ov.addEventListener('pointerup',e=>up(e));ov.addEventListener('pointercancel',e=>up(e,true));
+ov.addEventListener('wheel',e=>{if(!st.key)return;e.preventDefault();const s=evPos(e);zoomAt(st.z*Math.exp(-e.deltaY*.0015),s.x,s.y)},{passive:false});
+
+/* ---------- drawing ---------- */
+const COL={L:'#4da3ff',R:'#ffb020',acc:'#E8FF47',ink:'#F3F5F7',scale:'#9ad7ff'};
+function draw(){
+ if(!st.key)return;
+ const d=st.dpr,c=ctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,ov.width,ov.height);c.setTransform(d,0,0,d,0,0);
+ paint(c,toS,1);
+ // magnifier while holding a point
+ const lp=act&&act.kind==='drag'?act.loupe:act&&act.kind==='place'?st.temp:null;
+ if(lp&&vid.readyState>=2){
+  const s=toS(lp),R=Math.min(70,st.W*.18),mag=3,cx=s.x<st.W/2?st.W-R-10:R+10,cy=R+10;
+  c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();c.fillStyle='#000';c.fillRect(cx-R,cy-R,2*R,2*R);
+  const k=st.s0*st.z*mag,tx=cx-lp.x*k,ty=cy-lp.y*k;
+  try{c.drawImage(vid,tx,ty,st.vw*k,st.vh*k)}catch(e){}
+  c.translate(tx,ty);paint(c,p=>({x:p.x*k,y:p.y*k}),mag);c.setTransform(d,0,0,d,0,0);
+  c.restore();
+  c.strokeStyle=COL.acc;c.lineWidth=2;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1;c.beginPath();c.moveTo(cx-10,cy);c.lineTo(cx+10,cy);c.moveTo(cx,cy-10);c.lineTo(cx,cy+10);c.stroke();
+ }
+}
+/* paint every mark with a video→screen mapping; m scales the size of things inside the magnifier */
+function paint(c,S,m=1){
+ const lw=2,font=`600 ${13}px "JetBrains Mono",ui-monospace,Menlo,monospace`;
+ const dot=(p,col,r=5)=>{const q=S(p);c.fillStyle=col;c.beginPath();c.arc(q.x,q.y,r,0,7);c.fill();c.strokeStyle='#0D0F12';c.lineWidth=1.5;c.stroke()};
+ const ln=(a,b,col,w=lw,dash)=>{const A=S(a),B=S(b);c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke();c.setLineDash([])};
+ const tag=(p,txt,col,dx=10,dy=-12)=>{if(m!==1)return;const q=S(p);c.font=font;const w=c.measureText(txt).width+10;let x=q.x+dx,y=q.y+dy-10;x=Math.max(2,Math.min(st.W-w-2,x));y=Math.max(2,Math.min(st.H-22,y));
+  c.fillStyle='rgba(13,15,18,.82)';c.beginPath();c.roundRect?c.roundRect(x,y,w,20,5):c.rect(x,y,w,20);c.fill();c.fillStyle=col;c.textBaseline='middle';c.fillText(txt,x+5,y+10.5)};
+ // scale bar (whole video)
+ if(st.scale){const[a,b]=st.scale.pts,col=st.sel==='scale'?COL.acc:COL.scale;ln(a,b,col,2,[6,4]);dot(a,col,4);dot(b,col,4);
+  tag({x:(a.x+b.x)/2,y:(a.y+b.y)/2},st.scale.m?'scale '+(+st.scale.m.toFixed(3))+' m':'scale: type length',col)}
+ // footprints and steps (shown on every frame)
+ const tds=st.items.filter(i=>i.type==='td').sort((a,b)=>a.f-b.f);const mp=mpp();
+ tds.forEach((t,i)=>{const now=t.f===st.frame;c.globalAlpha=now||st.sel===t.id?1:.5;
+  if(i>0){const p=tds[i-1].pts[0],q=t.pts[0];const y=Math.max(p.y,q.y);ln({x:p.x,y},{x:q.x,y},'rgba(243,245,247,.55)',1.5,[3,4]);
+   if(mp)tag({x:(p.x+q.x)/2,y},fx(Math.abs(q.x-p.x)*mp,2)+' m','#F3F5F7',-24,22)}
+  dot(t.pts[0],st.sel===t.id?COL.acc:COL[t.foot],now?7:5);tag(t.pts[0],t.foot+(i+1)+(now?' touchdown':''),COL[t.foot],8,-14);c.globalAlpha=1});
+ // toe-off marker for this frame
+ let row=0;
+ st.items.filter(i=>(i.type==='to'||i.type==='tm')&&i.f===st.frame).forEach(t=>{if(m!==1)return;tag({x:st.px,y:st.py},t.type==='to'?t.foot+' toe-off':t.label+' '+tOf(t.f).toFixed(3)+' s',t.type==='to'?COL[t.foot]:COL.acc,6,22+24*row++)});
+ // angles, segments, distances on this frame
+ for(const it of st.items){if(!it.pts||it.type==='td'||it.f!==st.frame)continue;
+  const col=st.sel===it.id?COL.acc:COL.ink,P=it.pts;
+  if(it.type==='angle'){ln(P[0],P[1],col);ln(P[1],P[2],col);
+   const B=S(P[1]),A=S(P[0]),C=S(P[2]),a1=Math.atan2(A.y-B.y,A.x-B.x),a2=Math.atan2(C.y-B.y,C.x-B.x);let df=a2-a1;while(df>Math.PI)df-=2*Math.PI;while(df<-Math.PI)df+=2*Math.PI;
+   c.strokeStyle=col;c.lineWidth=1.5;c.beginPath();c.arc(B.x,B.y,22*m,a1,a1+df,df<0);c.stroke();
+   P.forEach(p=>dot(p,col,4));tag(P[1],nm(it)+' '+valText(it),col,14,-14)}
+  else if(it.type==='line'){ln(P[0],P[1],col);const L=Math.hypot(P[1].x-P[0].x,P[1].y-P[0].y),sx=Math.sign(P[1].x-P[0].x)||1,sy=Math.sign(P[1].y-P[0].y)||-1;
+   const r=it.ref==='vert'?{x:P[0].x,y:P[0].y+(isThigh(it)?Math.sign(P[1].y-P[0].y)||1:sy)*L*.7}:{x:P[0].x+sx*L*.7,y:P[0].y};ln(P[0],r,'rgba(243,245,247,.6)',1.2,[4,4]);
+   P.forEach(p=>dot(p,col,4));tag(P[0],nm(it)+' '+valText(it)+refTxt(it),col,12,14)}
+  else if(it.type==='dist'){ln(P[0],P[1],col);P.forEach(p=>dot(p,col,4));tag({x:(P[0].x+P[1].x)/2,y:(P[0].y+P[1].y)/2},it.label+' '+valText(it),col,8,-14)}
+ }
+ // points being placed
+ const pend=st.pend.concat(st.temp?[st.temp]:[]);
+ if(pend.length){const col=st.tool==='td'?COL[st.foot]:COL.acc;for(let i=1;i<pend.length;i++)ln(pend[i-1],pend[i],col,2,[5,4]);pend.forEach(p=>dot(p,col,5))}
+}
+
+/* ---------- results ---------- */
+function steps(){
+ const R=rfps(),mp=mpp();
+ const tds=st.items.filter(i=>i.type==='td').sort((a,b)=>a.f-b.f),tos=st.items.filter(i=>i.type==='to').sort((a,b)=>a.f-b.f);
+ return tds.map((td,i)=>{
+  const nextSame=tds.find((o,j)=>j>i&&o.foot===td.foot),nextTd=tds[i+1],prev=tds[i-1];
+  const to=tos.find(o=>o.foot===td.foot&&o.f>td.f&&(!nextSame||o.f<=nextSame.f));
+  const ct=to?(to.f-td.f)/R:NaN,ft=to&&nextTd&&nextTd.f>=to.f?(nextTd.f-to.f)/R:NaN;
+  const time=prev?(td.f-prev.f)/R:NaN,len=prev&&mp&&prev.pts&&td.pts?Math.abs(td.pts[0].x-prev.pts[0].x)*mp:NaN;
+  return{n:i+1,id:td.id,foot:td.foot,f:td.f,t:tOf(td.f),toF:to?to.f:null,ct,ft,time,len,rate:time>0?1/time:NaN,spd:time>0?len/time:NaN};
+ });
+}
+function kpi(l,v,u,s=''){return`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${s?`<div class="s">${s}</div>`:''}</div>`}
+let curTab='steps';
+function summary(){const S=steps(),M=k=>mean(S.map(s=>s[k]));const len=M('len'),time=M('time');
+ return{S,contacts:S.length,steps:S.filter(s=>Number.isFinite(s.time)).length,len,rate:time>0?1/time:NaN,spd:time>0?len/time:NaN,ct:M('ct'),ft:M('ft'),
+  marks:st.items.filter(i=>i.pts&&i.type!=='td'),om:omegas()}}
+/* angular velocity between consecutive marks with the same type, label and side */
+function omegas(){
+ const g=new Map(),R=rfps();
+ for(const it of st.items){if(!(it.type==='angle'||it.type==='line'))continue;const k=it.type+'|'+it.label+'|'+(it.side||'')+(it.type==='line'?'|'+(isThigh(it)?'th':it.ref):'');if(!g.has(k))g.set(k,[]);g.get(k).push(it)}
+ const out=[];
+ for(const arr of g.values()){arr.sort((a,b)=>a.f-b.f);
+  for(let i=1;i<arr.length;i++){const a=arr[i-1],b=arr[i];if(b.f===a.f)continue;
+   let d=orient(b)-orient(a);while(d>180)d-=360;while(d<-180)d+=360;
+   const dt=(b.f-a.f)/R;out.push({a,b,name:nm(b),type:b.type,thigh:isThigh(b),dt,from:value(a),to:value(b),w:d/dt})}}
+ return out.sort((x,y)=>x.a.f-y.a.f);
+}
+function render(light){
+ if(!st.key)return;
+ const Q=summary(),S=Q.S,lr=k=>{const l=mean(S.filter(s=>s.foot==='L').map(s=>s[k])),r=mean(S.filter(s=>s.foot==='R').map(s=>s[k]));return Number.isFinite(l)&&Number.isFinite(r)?`<span class="L">L ${Math.round(l*1000)}</span> · <span class="R">R ${Math.round(r*1000)}</span> ms`:''};
+ $('kpis').innerHTML=kpi('Steps',Q.steps,'',`${Q.contacts} contact${Q.contacts===1?'':'s'} marked`)+kpi('Step length',fx(Q.len),'m',mpp()?'':'needs a scale')+kpi('Step rate',fx(Q.rate),'/s')+kpi('Speed',fx(Q.spd),'m/s','length × rate')+
+  kpi('Peak thigh ω',(()=>{const w=Q.om.filter(o=>o.thigh).map(o=>o.w);return w.length?Math.round(Math.max(...w.map(Math.abs))):'–'})(),'°/s',Q.om.some(o=>o.thigh)?'largest, between marks':'mark Thigh on 2+ frames')+
+  kpi('Contact time',Number.isFinite(Q.ct)?Math.round(Q.ct*1000):'–','ms',lr('ct'))+kpi('Flight time',Number.isFinite(Q.ft)?Math.round(Q.ft*1000):'–','ms',lr('ft'));
+ const ms=v=>Number.isFinite(v)?Math.round(v*1000):'–';
+ $('stepTbl').innerHTML='<thead><tr><th>#</th><th>Foot</th><th>Touchdown s</th><th>Step m</th><th>Step time ms</th><th>Rate /s</th><th>Speed m/s</th><th>Contact ms</th><th>Flight ms</th><th></th></tr></thead><tbody>'+
+  (S.map(s=>`<tr data-f="${s.f}" data-id="${s.id}" class="${st.sel===s.id?'sel':''}"><td>${s.n}</td><td class="${s.foot}">${s.foot}</td><td>${fx(s.t,3)}</td><td>${fx(s.len)}</td><td>${ms(s.time)}</td><td>${fx(s.rate)}</td><td>${fx(s.spd)}</td><td>${ms(s.ct)}</td><td>${ms(s.ft)}</td><td><button class="del" data-del="${s.id}" aria-label="Delete touchdown">✕</button></td></tr>`).join('')||'<tr><td colspan="10" class="mut" style="text-align:left;white-space:normal">No touchdowns yet. Pick a foot, tap <b>Touchdown</b> on the first frame the foot is on the ground, then tap the foot. Go to the last frame it is on the ground plus one and tap <b>Toe-off</b>.</td></tr>')+'</tbody>';
+ const tos=st.items.filter(i=>i.type==='to');
+ $('stepNote').textContent=S.length?`Step = from the previous touchdown to this one. Contact = touchdown to toe-off of the same foot; flight = toe-off to the next touchdown. ${tos.length} toe-off${tos.length===1?'':'s'} marked. Each frame is ${(1000/rfps()).toFixed(1)} ms.`:'';
+ $('angTbl').innerHTML='<thead><tr><th>Mark</th><th>Type</th><th>Frame</th><th>Time s</th><th>Value</th><th></th></tr></thead><tbody>'+
+  (Q.marks.sort((a,b)=>a.f-b.f).map(it=>`<tr data-f="${it.f}" data-id="${it.id}" class="${st.sel===it.id?'sel':''}"><td>${esc(nm(it))}</td><td>${{angle:'Joint angle',line:isThigh(it)?'Thigh from vertical':it.ref==='vert'?'Segment to vertical':'Segment to ground',dist:'Distance'}[it.type]}</td><td>${it.f+1}</td><td>${fx(tOf(it.f),3)}</td><td>${valText(it)}</td><td><button class="del" data-del="${it.id}" aria-label="Delete mark">✕</button></td></tr>`).join('')||'<tr><td colspan="6" class="mut" style="text-align:left;white-space:normal">No angles or distances yet. Pick <b>Joint angle</b>, <b>Segment</b> or <b>Distance</b> and tap the points on the video.</td></tr>')+'</tbody>';
+ const vt=(it,v)=>isThigh(it)?(v>=0?'':'−')+Math.abs(v).toFixed(1)+'°':fx(v,1)+'°';
+ $('omTbl').innerHTML='<thead><tr><th>Mark</th><th>Frames</th><th>Time ms</th><th>Angle from</th><th>to</th><th>ω °/s</th></tr></thead><tbody>'+
+  (Q.om.map(o=>`<tr data-f="${o.a.f}" data-id="${o.a.id}"><td>${esc(o.name)}</td><td>${o.a.f+1}→${o.b.f+1}</td><td>${Math.round(o.dt*1000)}</td><td>${vt(o.a,o.from)}</td><td>${vt(o.b,o.to)}</td><td><b class="mono">${o.w>0?'+':''}${Math.round(o.w)}</b></td></tr>`).join('')||'<tr><td colspan="6" class="mut" style="text-align:left;white-space:normal">Mark the same joint or segment (same label and side) on two or more frames to get its angular velocity.</td></tr>')+'</tbody>';
+ const tms=st.items.filter(i=>i.type==='tm').sort((a,b)=>a.f-b.f);
+ $('tmTbl').innerHTML='<thead><tr><th>Mark</th><th>Frame</th><th>Time from 0 s</th><th>Since previous ms</th><th></th></tr></thead><tbody>'+
+  (tms.map((t,i)=>`<tr data-f="${t.f}" data-id="${t.id}" class="${st.sel===t.id?'sel':''}"><td>${esc(t.label)}</td><td>${t.f+1}</td><td>${fx(tOf(t.f),3)}</td><td>${i?Math.round((t.f-tms[i-1].f)/rfps()*1000):'–'}</td><td><button class="del" data-del="${t.id}" aria-label="Delete time mark">✕</button></td></tr>`).join('')||'<tr><td colspan="5" class="mut" style="text-align:left;white-space:normal">No time marks yet.</td></tr>')+'</tbody>';
+}
+for(const tb of ['stepTbl','angTbl','omTbl','tmTbl'])$(tb).addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]');if(d){st.sel=+d.dataset.del;delSel();return}
+ const tr=e.target.closest('tr[data-f]');if(!tr)return;st.sel=+tr.dataset.id;ui();seekFrame(+tr.dataset.f,true);stage.scrollIntoView({behavior:'smooth',block:'center'});
+});
+function setTab(t){curTab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('[data-p]').forEach(p=>p.classList.toggle('hide',p.dataset.p!==t))}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));setTab('steps');
+
+/* ---------- frame image ---------- */
+$('imgBtn').onclick=()=>{
+ const c=document.createElement('canvas');const k=Math.max(1,Math.min(2,1280/st.vw));c.width=Math.round(st.vw*k);c.height=Math.round(st.vh*k);
+ const x=c.getContext('2d');x.drawImage(vid,0,0,c.width,c.height);
+ const sc=c.width/st.W;x.scale(sc,sc);const z0=st.z,px=st.px,py=st.py;
+ paint(x,p=>({x:p.x*st.s0,y:p.y*st.s0}),1);
+ x.setTransform(1,0,0,1,0,0);x.font='600 '+Math.round(14*sc)+'px "JetBrains Mono",monospace';x.fillStyle='rgba(13,15,18,.8)';const lab=`SprintGate · frame ${st.frame+1} · t ${tOf(st.frame).toFixed(3)} s`;x.fillRect(0,c.height-28*sc,x.measureText(lab).width+20*sc,28*sc);x.fillStyle='#E8FF47';x.textBaseline='middle';x.fillText(lab,10*sc,c.height-14*sc);
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`sprintgate-frame-${st.frame+1}.jpg`;a.click()},'image/jpeg',.92);
+};
+
+/* ---------- Google Sheet ---------- */
+function sheetUi(){
+ if(!window.SGR){$('sheetBtn').disabled=true;return}
+ if(!$('athPick').firstChild)SGR.mountPicker($('athPick'));
+ const linked=!!SGR.sheetUrl();
+ $('sheetBtn').disabled=!linked;
+ $('sheetNote').innerHTML=linked?'Adds a row to the "Frame analysis" tab of your linked sheet.':'No Google Sheet linked on this phone yet. Link one on the <a href="results.html" style="color:var(--acc)">Results</a> page, then come back.';
+}
+['kind','note'].forEach(k=>{const v=localStorage.getItem(LS+k);if(v!==null&&k==='kind')$(k).value=v;$(k).addEventListener('change',()=>localStorage.setItem(LS+k,$(k).value))});
+const r3=v=>Number.isFinite(v)?Math.round(v*1000)/1000:'';
+function marksText(){return summary().marks.sort((a,b)=>a.f-b.f).map(it=>`${nm(it)} ${valText(it)}${refTxt(it)} @${tOf(it.f).toFixed(3)}s`).join('; ')}
+function omText(){return summary().om.map(o=>`${o.name} ${o.w>0?'+':''}${Math.round(o.w)}°/s (f${o.a.f+1}-${o.b.f+1})`).join('; ')}
+function tmText(){return st.items.filter(i=>i.type==='tm').sort((a,b)=>a.f-b.f).map(t=>`${t.label} ${tOf(t.f).toFixed(3)}s`).join('; ')}
+function sheetRow(){
+ const Q=summary(),d=new Date(),pad=n=>String(n).padStart(2,'0'),a=SGR.athlete&&SGR.athlete(SGR.current());
+ return{day:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),clock:pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()),
+  athlete:a?a.name:'(unassigned)',type:$('kind').value,note:$('note').value.trim(),contacts:Q.contacts,steps:Q.steps,
+  speed:r3(Q.spd),rate:r3(Q.rate),len:r3(Q.len),contact:Number.isFinite(Q.ct)?Math.round(Q.ct*1000):'',flight:Number.isFinite(Q.ft)?Math.round(Q.ft*1000):'',
+  thighW:(()=>{const w=Q.om.filter(o=>o.thigh).map(o=>Math.abs(o.w));return w.length?Math.round(Math.max(...w)):''})(),
+  marks:marksText(),omega:omText(),times:tmText(),fps:Math.round(rfps())};
+}
+$('sheetBtn').onclick=async()=>{
+ if(!st.key||!window.SGR||!SGR.sheetUrl())return;
+ $('sheetBtn').disabled=true;$('sheetNote').textContent='Sending…';
+ const ok=await SGR.sheetPost({frames:sheetRow()});
+ $('sheetBtn').disabled=false;
+ $('sheetNote').textContent=ok?'Sent. Check the "Frame analysis" tab in your sheet. (No tab? Update the script: see the Results page.)':'Could not reach the sheet. Check the signal and try again.';
+};
+$('csvBtn').onclick=()=>{
+ if(!st.key)return;const Q=summary(),q=v=>Number.isFinite(v)?+v.toFixed(4):'',c=s=>'"'+String(s).replace(/"/g,'""')+'"',r=[];
+ r.push(['SprintGate frame analysis',c($('kind').value),c($('note').value),'real fps',q(rfps()),'scale m/px',q(mpp())]);
+ r.push([]);r.push(['Steps']);r.push(['#','foot','touchdown frame','touchdown s','toe-off frame','step length m','step time s','step rate /s','speed m/s','contact s','flight s']);
+ Q.S.forEach(s=>r.push([s.n,s.foot,s.f+1,q(s.t),s.toF!=null?s.toF+1:'',q(s.len),q(s.time),q(s.rate),q(s.spd),q(s.ct),q(s.ft)]));
+ r.push([]);r.push(['Angles and distances']);r.push(['label','type','frame','time s','value','unit']);
+ Q.marks.sort((a,b)=>a.f-b.f).forEach(it=>r.push([c(nm(it)),it.type==='line'?'segment'+refTxt(it):it.type,it.f+1,q(tOf(it.f)),q(value(it)),it.type==='dist'?(mpp()?'m':'px'):'deg']));
+ r.push([]);r.push(['Angular velocity']);r.push(['mark','from frame','to frame','time s','angle from','angle to','omega deg/s']);
+ Q.om.forEach(o=>r.push([c(o.name),o.a.f+1,o.b.f+1,q(o.dt),q(o.from),q(o.to),q(o.w)]));
+ r.push([]);r.push(['Time marks']);r.push(['mark','frame','time from 0 s']);
+ st.items.filter(i=>i.type==='tm').sort((a,b)=>a.f-b.f).forEach(t=>r.push([c(t.label),t.f+1,q(tOf(t.f))]));
+ const blob=new Blob([r.map(x=>x.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sprintgate-frame-analysis.csv';a.click();
+};
+
+/* ---------- second video for comparison ---------- */
+const B=(()=>{
+ const v=$('vidB'),cv=$('ovB'),sg=$('stageB'),o={on:false,file:null,fps:30,n:1,frame:0,z:1,px:0,py:0,vw:16,vh:9,W:16,H:9,s0:1,off:null};
+ const rf=()=>o.fps*(+$('slowB').value||1);
+ const raw=()=>(st.frame/rfps()); // real seconds of the top video's frame (no time-zero)
+ function fitB(){const ar=o.vw/o.vh,maxH=Math.min(innerHeight*.5,600),W=Math.min(sg.parentElement.clientWidth,maxH*ar);o.W=W;o.H=W/ar;o.s0=W/o.vw;sg.style.width=W+'px';sg.style.height=o.H+'px';v.style.width=W+'px';v.style.height=o.H+'px';tf()}
+ function tf(){o.z=Math.max(1,Math.min(8,o.z));o.px=Math.max(0,Math.min(o.vw-o.vw/o.z,o.px));o.py=Math.max(0,Math.min(o.vh-o.vh/o.z,o.py));const k=o.s0*o.z;v.style.transform=`translate(${-o.px*k}px,${-o.py*k}px) scale(${o.z})`}
+ let sk=false,w=null;
+ function seek(f){f=Math.max(0,Math.min(o.n-1,Math.round(f)));o.frame=f;read();w=f;
+  const go=()=>{if(w===null){sk=false;return}const t=(w+.5)/o.fps;w=null;sk=true;const d=()=>{v.removeEventListener('seeked',d);go()};v.addEventListener('seeked',d);v.currentTime=Math.min(t,v.duration-1e-3)};if(!sk)go()}
+ function read(){$('scrubB').value=o.frame;$('fNowB').textContent=`Frame ${o.frame+1} / ${o.n}`;$('tNowB').textContent=(o.off!=null?'Δ vs sync '+((o.frame/rf())-(raw()+o.off)>=0?'+':'')+((o.frame/rf())-(raw()+o.off)).toFixed(3):'t = '+(o.frame/rf()).toFixed(3))+' s'}
+ async function load(file){
+  o.file=file;$('bWrap').classList.remove('hide');o.off=null;syncTxt();
+  if(v.src)URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(file);
+  await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('This browser cannot open the second video.'))});
+  if(!isFinite(v.duration))await new Promise(ok=>{v.ontimeupdate=()=>{v.ontimeupdate=null;ok()};v.currentTime=1e9});
+  o.vw=v.videoWidth;o.vh=v.videoHeight;o.z=1;fitB();
+  o.fps=($('fps').value==='auto'?await detectFps(v):+$('fps').value)||30;o.n=Math.max(1,Math.floor(v.duration*o.fps+1e-6));$('scrubB').max=o.n-1;o.on=true;seek(0);
+ }
+ function syncTxt(){$('syncNote').textContent=o.off!=null?`Synced: top frame ${o.syncA+1} = this frame ${o.syncB+1}. Step or play the top video and this one follows. Tap Sync here again to re-sync.`:'Not synced: each video steps on its own. Marks go on the top video; Swap videos to mark this one.';$('syncBtn').textContent=o.off!=null?'Re-sync here':'Sync here'}
+ $('fileB').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load(f).catch(err=>{$('syncNote').textContent=err.message})};
+ $('slowB').onchange=()=>{if(o.on){o.off=null;syncTxt();read()}};
+ $('scrubB').oninput=()=>{o.off=null;syncTxt();seek(+$('scrubB').value)};
+ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const d=+b.dataset.b;if(o.off!=null)seekFrame(st.frame+d);else seek(o.frame+d)});
+ $('syncBtn').onclick=()=>{if(!o.on||!st.key)return;if(st.playing)pause();o.off=o.frame/rf()-raw();o.syncA=st.frame;o.syncB=o.frame;syncTxt();read()};
+ $('swapBtn').onclick=async()=>{if(!o.file||!st.file)return;const a=st.file,b=o.file,fa=st.frame,fb=o.frame,sa=$('slow').value,sb=$('slowB').value;
+  $('slow').value=sb;$('slowB').value=sa;await window.__sgfLoad(b);await load(a);seekFrame(fb,true);seek(fa)};
+ $('cmpOpen').onclick=()=>{$('cmpCard').classList.remove('hide');$('cmpCard').scrollIntoView({behavior:'smooth',block:'start'})};
+ $('cmpClose').onclick=()=>{$('cmpCard').classList.add('hide');o.off=null;syncTxt();v.pause()};
+ addEventListener('resize',()=>{if(o.on)fitB()});
+ // pan / pinch / wheel zoom on the second video
+ const P=new Map();let pan=null,pin=null;const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*o.W/r.width,y:(e.clientY-r.top)*o.H/r.height}};
+ const toVB=(sx,sy)=>{const k=o.s0*o.z;return{x:sx/k+o.px,y:sy/k+o.py}};
+ function zoomB(z,sx,sy){const p=toVB(sx,sy);o.z=Math.max(1,Math.min(8,z));const k=o.s0*o.z;o.px=p.x-sx/k;o.py=p.y-sy/k;tf()}
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const s=pos(e);P.set(e.pointerId,s);if(P.size===2){const[a,b]=[...P.values()];pin={d:Math.hypot(a.x-b.x,a.y-b.y),z:o.z,c:toVB((a.x+b.x)/2,(a.y+b.y)/2)};pan=null}else pan={s,px:o.px,py:o.py}});
+ cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;const s=pos(e);P.set(e.pointerId,s);
+  if(pin&&P.size===2){const[a,b]=[...P.values()],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};o.z=Math.max(1,Math.min(8,pin.z*Math.hypot(a.x-b.x,a.y-b.y)/(pin.d||1)));const k=o.s0*o.z;o.px=pin.c.x-m.x/k;o.py=pin.c.y-m.y/k;tf()}
+  else if(pan){const k=o.s0*o.z;o.px=pan.px-(s.x-pan.s.x)/k;o.py=pan.py-(s.y-pan.s.y)/k;tf()}});
+ const upB=e=>{P.delete(e.pointerId);if(P.size<2)pin=null;if(!P.size)pan=null};cv.addEventListener('pointerup',upB);cv.addEventListener('pointercancel',upB);
+ cv.addEventListener('wheel',e=>{if(!o.on)return;e.preventDefault();const s=pos(e);zoomB(o.z*Math.exp(-e.deltaY*.0015),s.x,s.y)},{passive:false});
+ return{
+  follow(){if(o.on&&o.off!=null)seek((raw()+o.off)*rf())},
+  play(){if(!(o.on&&o.off!=null))return;v.currentTime=((raw()+o.off)*rf()+.5)/o.fps;v.playbackRate=+$('rate').value*(+$('slowB').value||1)/slow();v.play().catch(()=>{})},
+  pause(){if(o.on)v.pause()},state:o};
+})();
+window.__sgfLoad=load;window.__sgfB=B;
+setTool('move');setFoot('L');
+window.__sgf=st; // for testing
+})();
+</script>
+</body></html>

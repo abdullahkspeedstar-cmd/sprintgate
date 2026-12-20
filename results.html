@@ -144,11 +144,11 @@ function doPost(e){
   try{
     const p=JSON.parse(e.postData.contents);
     if(p.app!=='sprintgate')return out({ok:false});
-    if(p.analysis){ // a row from the AI analysis page (Beta)
-      const o=p.analysis,ss=book();
-      const AI=['Date','Time','Athlete','Type','Steps','Speed (m/s)','Step rate (/s)','Step length (m)','First step (m)','Contact (ms)','Flight (ms)','Touchdown dist (cm)','Shin at TD (°)','Knee at TD (°)','Trunk lean (°)','Thigh ω fwd (°/s)','Thigh ω back (°/s)','Video fps','Height (cm)'];
-      const sh=tab(ss,'AI analysis',AI,2);
-      sh.appendRow([o.day,o.clock,o.athlete,o.type,o.steps,o.speed,o.rate,o.len,o.first,o.contact,o.flight,o.tdDist,o.shinTD,o.kneeTD,o.trunk,o.thighFwd,o.thighBack,o.fps,o.height]);
+    if(p.frames){ // a row from the Frame analysis page
+      const o=p.frames,ss=book();
+      const FA=['Date','Time','Athlete','Type','Note','Steps','Contacts','Speed (m/s)','Step rate (/s)','Step length (m)','Contact (ms)','Flight (ms)','Peak thigh ω (°/s)','Angles & distances','Angular velocity','Time marks','Real fps'];
+      const sh=tab(ss,'Frame analysis',FA,2);
+      sh.appendRow([o.day,o.clock,o.athlete,o.type,o.note,o.steps,o.contacts,o.speed,o.rate,o.len,o.contact,o.flight,o.thighW,o.marks,o.omega,o.times,o.fps]);
       return out({ok:true});
     }
     const ss=book(),sh=tab(ss,'Log',LOG,99);

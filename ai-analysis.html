@@ -191,7 +191,7 @@ seg('srcSeg','s','up',s=>{st.src=s;$('srcUp').classList.toggle('hide',s!=='up');
 for(const k of ['height','slow','model']){const v=localStorage.getItem(LS+k);if(v!==null)$(k).value=v;$(k).addEventListener('change',()=>{localStorage.setItem(LS+k,$(k).value);if(st.frames.length&&k==='height'){analyse();render()}})}
 
 // ---------- pose model ----------
-let lmP=null,lmKey='';
+let lmP=null,lmKey='',forceCpu=false;
 async function getModel(running){
  const key=$('model').value+(running?'v':'');
  if(lmP&&lmKey===key)return lmP;
@@ -201,7 +201,7 @@ async function getModel(running){
   const {PoseLandmarker,FilesetResolver}=await import(MP+'/vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
   const opts=d=>({baseOptions:{modelAssetPath:MODELS[$('model').value],delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
-  if(!/[?&]cpu/.test(location.search))try{return await PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch(e){console.warn('GPU failed',e)}
+  if(!forceCpu&&!/[?&]cpu/.test(location.search))try{const m=await PoseLandmarker.createFromOptions(fs,opts('GPU'));m._gpu=true;return m}catch(e){console.warn('GPU failed',e)}
   return await PoseLandmarker.createFromOptions(fs,opts('CPU'));
  })();
  lmP.catch(()=>{lmP=null});
@@ -358,6 +358,7 @@ async function analyseVideo(){
  st.running=false;$('stopBtn').classList.add('hide');$('goBtn').disabled=false;$('progI').style.width='100%';
  st.frames=frames;
  const ok=frames.filter(f=>f.ok).length;
+ if(ok<8&&lm._gpu&&!forceCpu){forceCpu=true;lmP=null;setStatus('Trying again with the slower, safer mode…');return analyseVideo()}
  if(ok<8){setStatus('');msg(`The athlete was found in only ${ok} of ${frames.length} frames. Film side-on with the whole body in view and good light, then try again.`,'err');return}
  analyse();
  $('anaBar').classList.add('hide');$('anaBtns').classList.add('hide');
@@ -376,6 +377,8 @@ function smooth(a,h){if(h<1)return a.slice();const o=new Array(a.length);for(let
 function deriv(a,t,h){const o=new Array(a.length).fill(NaN);for(let i=0;i<a.length;i++){const i0=Math.max(0,i-h),i1=Math.min(a.length-1,i+h);if(i1>i0&&Number.isFinite(a[i0])&&Number.isFinite(a[i1]))o[i]=(a[i1]-a[i0])/(t[i1]-t[i0])}return o}
 
 // ---------- analysis ----------
+const CT={y:.06,v:.6,m:.8}; // contact thresholds: height above ground (× body height), foot speed (× hip speed), floor (m/s)
+window.__sgaRe=()=>{analyse();return st.A};window.__CT=CT;
 function analyse(){
  const slow=+$('slow').value||1,Hm=(+$('height').value||175)/100;
  const F=st.frames,n=F.length;
@@ -429,7 +432,7 @@ function analyse(){
   o.shin=t.map((_,i)=>fwd(X[kn][i],Y[kn][i],X[an][i],Y[an][i]));
   o.thighAV=deriv(o.thigh,t,h);
   o.fx=t.map((_,i)=>(X[he][i]+X[ft][i])/2);o.fy=t.map((_,i)=>Math.max(Y[he][i],Y[ft][i]));
-  o.fvx=deriv(o.fx,t,h).map(Math.abs);
+  o.fvx=deriv(o.fx,t,Math.max(1,Math.round(.02*fps))).map(Math.abs);
  }
  const trunk=t.map((_,i)=>{const s=mid(LM.ls,LM.rs,i);return deg(Math.atan2(dir*(s[0]-hipX[i]),hipY[i]-s[1]))});
  const hipV=smooth(deriv(hipX,t,Math.max(1,Math.round(.05*fps))).map(v=>dir*v/pxPerM),Math.max(1,Math.round(.04*fps)));
@@ -440,7 +443,7 @@ function analyse(){
  const contacts=[];
  for(const s of ['L','R']){
   const o=S[s];
-  const c=t.map((_,i)=>Number.isFinite(o.fy[i])&&o.fy[i]>ground[i]-.035*Hpx&&o.fvx[i]<Math.max(.3*Math.abs(hipV[i])*pxPerM,1.0*pxPerM));
+  const c=t.map((_,i)=>Number.isFinite(o.fy[i])&&o.fy[i]>ground[i]-CT.y*Hpx&&o.fvx[i]<Math.max(CT.v*Math.abs(hipV[i])*pxPerM,CT.m*pxPerM));
   for(let i=1;i<n-1;i++)if(!c[i]&&c[i-1]&&c[i+1])c[i]=true; // close 1-frame gaps
   o.contact=c;
   const minN=Math.max(1,Math.round(.03*fps));
@@ -451,10 +454,17 @@ function analyse(){
    }i=j}else i++}
  }
  contacts.sort((a,b)=>a.td-b.td);
- // steps: consecutive contacts of opposite feet
+ // Sprinting has no double support, so one contact at a time. The same contact seen on both legs
+ // (when the model mixes the legs up) is merged, then feet are made to alternate.
+ for(let k=1;k<contacts.length;k++){const a=contacts[k-1],b=contacts[k];
+  if(b.td<a.to&&Math.abs(b.x-a.x)<.3*pxPerM){const keep=a.ct>=b.ct?a:b;keep.i0=Math.min(a.i0,b.i0);keep.i1=Math.max(a.i1,b.i1);keep.td=t[keep.i0];keep.to=t[keep.i1]+dt;keep.ct=keep.to-keep.td;contacts.splice(k-1,2,keep);k--}}
+ let fixed=0;
+ if(contacts.length>1){let v=0;contacts.forEach((c,k)=>v+=((c.s==='L')===(k%2===0))?1:-1);const ev=v>=0?'L':'R',od=ev==='L'?'R':'L';
+  contacts.forEach((c,k)=>{const want=k%2===0?ev:od;if(c.s!==want){c.s=want;fixed++}})}
+ // steps: consecutive contacts
  const steps=[];
  for(let k=1;k<contacts.length;k++){
-  const a=contacts[k-1],b=contacts[k];if(a.s===b.s)continue;
+  const a=contacts[k-1],b=contacts[k];if(Math.abs(b.x-a.x)<.25*pxPerM)continue;
   const time=b.td-a.td;if(time<=0||time>1)continue;
   const len=Math.abs(b.x-a.x)/pxPerM;
   const sw=b.s==='L'?'R':'L';
@@ -468,13 +478,15 @@ function analyse(){
    kneeTO:S[a.s].knee[Math.min(n-1,iTO)],trunkTO:trunk[Math.min(n-1,iTO)],thighFrontTO:S[b.s].thigh[Math.min(n-1,iTO)],
    avF:pf,avB:pb,avStance:pba});
  }
+ // a step twice as long as the others means a contact was missed in between: leave it out
+ {const mt=med(steps.map(x=>x.time));for(let k=steps.length-1;k>=0;k--)if(steps.length>2&&steps[k].time>1.6*mt)steps.splice(k,1);steps.forEach((x,k)=>x.n=k+1)}
  // strides / gait cycles: touchdown to next touchdown of the same foot
  const strides=[];
  for(const s of ['L','R']){const cs=contacts.filter(c=>c.s===s);for(let k=1;k<cs.length;k++){const a=cs[k-1],b=cs[k];const time=b.td-a.td;if(time>1.4)continue;
   const swingMinKnee=Math.min(...S[s].knee.slice(a.i1,b.i0).filter(Number.isFinite));
   const maxThigh=Math.max(...S[s].thigh.slice(a.i1,b.i0).filter(Number.isFinite));
   strides.push({s,time,len:Math.abs(b.x-a.x)/pxPerM,ct:a.ct,swing:b.td-a.to,cpct:100*a.ct/time,minKnee:swingMinKnee,maxThigh})}}
- st.A={t,n,dt,fps,dir,pxPerM,Hm,S,trunk,hipV,contacts,steps,strides,L90,swaps,X,Y,slow};
+ st.A={t,n,dt,fps,dir,pxPerM,Hm,S,trunk,hipV,contacts,steps,strides,L90,swaps,fixed,X,Y,slow};
  if(st.cur>=n)st.cur=0;
 }
 
@@ -627,7 +639,7 @@ function render(){
   k+=kpi('Peak thigh ω backward',f1(avB,0),'°/s');
  }
  $('kpis').innerHTML=k;
- $('resNote').textContent=`${A.n} frames at ${Math.round(A.fps)} fps (real time), ${A.contacts.length} foot contacts, ${S.length} steps. Scale ${f1(A.pxPerM,0)} px per metre from ${Math.round(A.Hm*100)} cm height.${A.swaps?` Fixed ${A.swaps} left/right leg swaps.`:''}`;
+ $('resNote').textContent=`${A.n} frames at ${Math.round(A.fps)} fps (real time), ${A.contacts.length} foot contacts, ${S.length} steps. Scale ${f1(A.pxPerM,0)} px per metre from ${Math.round(A.Hm*100)} cm height.${A.swaps?` Fixed ${A.swaps} left/right leg swaps.`:''}${A.fixed?` ${A.fixed} contact${A.fixed>1?'s':''} relabelled so feet alternate.`:''}`;
  // steps table
  const cols=mode==='start'
   ?[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Time ms',s=>ms(s.time)],['Rate /s',s=>f1(s.rate,2)],['Speed m/s',s=>f1(s.spd,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['Shin TD°',s=>f1(s.shinTD,0)],['Trunk TO°',s=>f1(s.trunkTO,0)],['TD dist cm',s=>f1(s.tdDist*100,0)]]

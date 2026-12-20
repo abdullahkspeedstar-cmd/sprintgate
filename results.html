@@ -105,7 +105,7 @@ td small{color:var(--mut);display:block;font-size:12px}
  </details>
  <div class="row" style="margin-top:6px"><input class="grow" id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Google Sheets web app URL" inputmode="url" autocomplete="off"><button type="button" id="shSave">Link</button></div>
  <div class="row" style="margin-top:8px"><button type="button" class="alt sm" id="shAll">Send all results now</button><button type="button" class="alt sm danger" id="shOff">Unlink</button></div>
- <p class="mut" style="margin-top:12px">Using Excel? <button type="button" class="alt sm" id="csv">Download Excel file</button> Same tabs as the Google Sheet: PRs, then one tab per day.</p>
+ <p class="mut" style="margin-top:12px">Using Excel? <button type="button" class="alt sm" id="csv">Download Excel file</button> Same tabs as the Google Sheet: PRs, Progress, a progress tab with charts for each athlete, then one tab per day.</p>
 </div>
 
 <div class="card">
@@ -119,7 +119,8 @@ td small{color:var(--mut);display:block;font-size:12px}
 <script type="text/plain" id="gsSrc">// SprintGate → Google Sheets
 // Paste this into Extensions → Apps Script of your Google Sheet, save, then Deploy → New deployment → Web app
 // (Execute as: Me, Who has access: Anyone). Paste the Web app URL into the SprintGate results page.
-// Tabs it keeps: "PRs" (one row per athlete), one tab per day (every sprint with its time), and "Log" (raw rows).
+// Tabs it keeps: "PRs" (one row per athlete), "Progress" (first vs latest vs best, with trend lines),
+// one "Progress · name" tab per athlete (best of each day, a chart per sprint type), one tab per day, and "Log" (raw rows).
 const LOG=['Date','Time','Athlete','Type','Distance','Unit','Time (s)','Speed (m/s)','Timer','Part','Distance (m)','Key','Run ID'];
 
 function book(){
@@ -137,7 +138,7 @@ function out(o,cb){
 }
 function doGet(e){
   const ss=book(),sh=ss.getSheetByName('Log');
-  return out({ok:true,rows:sh?Math.max(0,sh.getLastRow()-1):0,url:ss.getUrl(),name:ss.getName()},e&&e.parameter&&e.parameter.cb);
+  return out({ok:true,ver:2,rows:sh?Math.max(0,sh.getLastRow()-1):0,url:ss.getUrl(),name:ss.getName()},e&&e.parameter&&e.parameter.cb);
 }
 function doPost(e){
   const lock=LockService.getScriptLock();lock.waitLock(20000);
@@ -198,7 +199,33 @@ function layout(rows){
     days[d]=[['Time','Athlete','Timer','Top speed (km/h)'].concat(cs.map(c=>c.label))]
       .concat(rs.map(x=>[x.clock,x.athlete,x.timer,x.top?kmh(x.top):''].concat(cs.map(c=>x.t[c.k]||''))));
   });
-  return {prs:prs,days:days};
+  // progress: one tab per athlete, best of each day for every sprint type (oldest day first), plus a summary
+  const P=new Map();
+  rows.forEach(r=>{let p=P.get(r.athlete);if(!p)P.set(r.athlete,p={});
+    const d=p[r.day]=p[r.day]||{t:{},top:0},k=key(r);
+    if(!(d.t[k]>0)||r.time<d.t[k])d.t[k]=r.time;
+    if(r.type==='Flying'&&r.ms>d.top)d.top=r.ms});
+  const prog=[],used=new Set(),summary=[['Athlete','Sprint','Days','First day','First','Latest day','Latest','Best','Best day','Better by','Better by %']],refs=[];
+  const tabName=n=>{let b=('Progress · '+n).replace(/[\[\]*?\/\\:]/g,'').slice(0,31),s=b,i=2;while(used.has(s.toLowerCase()))s=b.slice(0,28)+' '+(i++);used.add(s.toLowerCase());return s};
+  const r2=v=>Math.round(v*100)/100;
+  [...P.keys()].sort((a,b)=>String(a).localeCompare(String(b))).forEach(n=>{
+    const p=P.get(n),ds=Object.keys(p).sort(),cs=C.filter(c=>ds.some(d=>p[d].t[c.k]>0)),top=ds.some(d=>p[d].top>0);
+    const series=cs.map(c=>({label:c.label,unit:'s',low:true,v:d=>p[d].t[c.k]||''}));
+    if(top)series.push({label:'MaxV',unit:'km/h',low:false,v:d=>p[d].top?kmh(p[d].top):''});
+    const name=tabName(n);
+    const table=[['Day'].concat(series.map(s=>s.label+' ('+s.unit+')'))].concat(ds.map(d=>[d].concat(series.map(s=>s.v(d)))));
+    const charts=series.map((s,i)=>({col:i+1,title:n+' · '+s.label+(s.low?' (best time each day)':' (top speed each day)'),
+      axis:s.low?'Time (s), lower is better':'Speed (km/h), higher is better'}));
+    prog.push({name:name,athlete:n,rows:table,charts:charts});
+    series.forEach((s,i)=>{
+      const pts=ds.map(d=>({d:d,v:s.v(d)})).filter(x=>x.v>0);if(!pts.length)return;
+      const f=pts[0],l=pts[pts.length-1],b=pts.reduce((a,x)=>(s.low?x.v<a.v:x.v>a.v)?x:a);
+      const gain=s.low?f.v-l.v:l.v-f.v;
+      summary.push([n,s.label+' ('+s.unit+')',pts.length,f.d,f.v,l.d,l.v,b.v,b.d,pts.length>1?r2(gain):'',pts.length>1?r2(gain/f.v*100):'']);
+      refs.push({tab:name,col:i+1,n:ds.length});
+    });
+  });
+  return {prs:prs,days:days,prog:prog,summary:summary,refs:refs};
 }
 
 function tab(ss,name,head,pos){
@@ -217,10 +244,61 @@ function put(sh,table,firstTime){
   if(table.length>1)sh.getRange(2,firstTime?5:4,table.length-1,Math.max(1,w-(firstTime?4:3))).setNumberFormat('0.00');
   sh.autoResizeColumns(1,w);
 }
+// a table where some columns are text (days), the rest numbers shown with 2 decimals
+function putTable(sh,table,textCols,freeze){
+  sh.clear();if(!table.length)return 0;
+  const w=Math.max.apply(null,table.map(r=>r.length)),n=table.length;
+  table=table.map(r=>r.concat(Array(w-r.length).fill('')));
+  sh.getRange(1,1,n,w).setNumberFormat('0.00');
+  textCols.forEach(c=>sh.getRange(1,c+1,n,1).setNumberFormat('@'));
+  sh.getRange(1,1,n,w).setValues(table);
+  sh.getRange(1,1,1,w).setFontWeight('bold').setBackground('#e8f5ee').setWrap(true);
+  sh.setFrozenRows(1);sh.setFrozenColumns(freeze);
+  sh.autoResizeColumns(1,w);
+  return w;
+}
+function drawProgress(ss,L){
+  // summary: every athlete and sprint type, first vs latest vs best, with a small trend line
+  const sum=tab(ss,'Progress',null,1);
+  const w=putTable(sum,L.summary,[0,1,3,5,8],2);
+  sum.getRange(1,3,L.summary.length,1).setNumberFormat('0');
+  if(w){
+    sum.getRange(1,w+1).setValue('Trend').setFontWeight('bold').setBackground('#e8f5ee');
+    L.refs.forEach((f,i)=>{
+      const c=f.col<26?String.fromCharCode(65+f.col):String.fromCharCode(64+Math.floor(f.col/26),65+f.col%26),q="'"+f.tab.replace(/'/g,"''")+"'";
+      sum.getRange(i+2,w+1).setFormula('=SPARKLINE('+q+'!'+c+'2:'+c+(f.n+1)+',{"charttype","line";"empty","ignore";"color","#0D0F12";"linewidth",2})');
+    });
+    sum.setColumnWidth(w+1,140);
+  }
+  // one tab per athlete: best of each day, with a chart for every sprint type
+  const keep=new Set();
+  L.prog.forEach((a,i)=>{
+    keep.add(a.name);
+    const sh=tab(ss,a.name,null,2+i);
+    sh.getCharts().forEach(c=>sh.removeChart(c));
+    const cols=putTable(sh,a.rows,[0],1),n=a.rows.length;
+    a.charts.forEach((c,j)=>{
+      const ch=sh.newChart().setChartType(Charts.ChartType.LINE)
+        .addRange(sh.getRange(1,1,n,1)).addRange(sh.getRange(1,c.col+1,n,1))
+        .setNumHeaders(1)
+        .setOption('title',c.title).setOption('legend',{position:'none'})
+        .setOption('colors',['#0D0F12']).setOption('pointSize',7).setOption('lineWidth',2)
+        .setOption('interpolateNulls',true)
+        .setOption('vAxis',{title:c.axis}).setOption('hAxis',{title:'Day'})
+        .setOption('width',520).setOption('height',300)
+        .setPosition(1+Math.floor(j/2)*16,cols+2+(j%2)*6,0,0)
+        .build();
+      sh.insertChart(ch);
+    });
+  });
+  // athletes that are gone (deleted, renamed): remove their tab
+  ss.getSheets().forEach(sh=>{const n=sh.getName();if(n.indexOf('Progress · ')===0&&!keep.has(n)&&ss.getSheets().length>1)ss.deleteSheet(sh)});
+}
 function draw(ss,L){
   put(tab(ss,'PRs',null,0),L.prs,false);
-  const days=Object.keys(L.days).sort().reverse();
-  days.forEach((d,i)=>put(tab(ss,d,null,1+i),L.days[d],true));
+  drawProgress(ss,L);
+  const days=Object.keys(L.days).sort().reverse(),at=2+L.prog.length;
+  days.forEach((d,i)=>put(tab(ss,d,null,at+i),L.days[d],true));
   // a day with no sprints left (all deleted): clear its tab
   ss.getSheets().forEach(sh=>{const n=sh.getName();if(/^\d{4}-\d\d-\d\d$/.test(n)&&!L.days[n])sh.clear()});
   const s1=ss.getSheetByName('Sheet1');if(s1&&s1.getLastRow()===0&&ss.getSheets().length>1)ss.deleteSheet(s1);
@@ -409,13 +487,14 @@ function shUI(){
  $('shUrl').value=u||$('shUrl').value;
  $('shAll').classList.toggle('hide',!u);$('shOff').classList.toggle('hide',!u);$('shSave').textContent=u?'Update':'Link';
  $('shHow').open=!u&&$('shHow').open;
- $('shState').textContent=!u?'Not linked. Link a Google Sheet and every run saved on this phone is added to it as it happens, with a PRs tab (one row per athlete) and a tab for each day.'
+ $('shState').textContent=!u?'Not linked. Link a Google Sheet and every run saved on this phone is added to it as it happens, with a PRs tab (one row per athlete), progress charts for each athlete and a tab for each day.'
   :dirty?'Linked, but the last send failed (no signal?). Everything is sent again with the next run, or tap Send all results now.'
   :'Linked ✓ New runs go to your sheet as they are saved.'+(at?' Last sent '+new Date(at).toLocaleString()+'.':'');
 }
 async function shCheck(){
  const o=await R.sheetCheck();
- if(o){$('shState').replaceChildren('Linked ✓ Your sheet has '+o.rows+' rows. New runs go to it as they are saved. ',el('a',{href:o.url,target:'_blank',rel:'noopener',style:'color:var(--acc);font-weight:700',text:'Open the sheet'}))}
+ if(o){$('shState').replaceChildren('Linked ✓ Your sheet has '+o.rows+' rows. New runs go to it as they are saved. ',el('a',{href:o.url,target:'_blank',rel:'noopener',style:'color:var(--acc);font-weight:700',text:'Open the sheet'}));
+  if(!(o.ver>=2))$('shState').append(el('span',{style:'display:block;margin-top:8px;color:var(--ink)',text:'New: athlete progress tabs with charts. Your sheet has the older script, so they won’t appear yet. To update: open “How to link a Google Sheet” below, copy the code, paste it over the old code in Extensions → Apps Script and save. Then Deploy → Manage deployments → pencil (Edit) → Version: New version → Deploy (the URL stays the same). Then tap Send all results now.'}))}
  else $('shState').textContent='The sheet didn’t answer. In Apps Script check: Deploy → Manage deployments shows a Web app with Who has access: Anyone, and you pasted the newest code (after pasting new code, use Manage deployments → Edit → Version: New version → Deploy). Then tap Send all results now again.';
  return o;
 }
@@ -428,23 +507,47 @@ $('shAll').onclick=async()=>{$('shState').textContent='Sending your results…';
 $('shOff').onclick=()=>{R.put('sheet','');$('shUrl').value='';shUI()};
 shUI();if(R.sheetUrl())shCheck();
 
-/* ---------- Excel: a real .xlsx with the same tabs as the Google Sheet (PRs, one per day) ---------- */
+/* ---------- Excel: a real .xlsx with the same tabs as the Google Sheet (PRs, Progress, a progress tab with charts per athlete, one per day) ---------- */
 const layout=new Function($('gsSrc').textContent+';return layout')();
 function xlsx(sheets){
  const enc=new TextEncoder(),X=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
  const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
- const sheetXml=(rows,nFirst)=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" xSplit="'+nFirst+'" topLeftCell="'+col(nFirst)+'2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+Math.max(1,rows[0].length)+'" width="14" customWidth="1"/></cols><sheetData>'+
+ const sheetXml=(s,si)=>{const rows=s.rows,nFirst=s.first,ints=s.ints||[],w=Math.max(1,...rows.map(r=>r.length));
+  return'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" xSplit="'+nFirst+'" topLeftCell="'+col(nFirst)+'2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+w+'" width="'+(s.width||14)+'" customWidth="1"/></cols><sheetData>'+
   rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=col(ci)+(ri+1);
    if(v===''||v==null)return'';
-   if(typeof v==='number')return'<c r="'+ref+'" s="2"><v>'+v+'</v></c>';
-   return'<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t>'+X(v)+'</t></is></c>'}).join('')+'</row>').join('')+'</sheetData></worksheet>';
+   if(typeof v==='number')return'<c r="'+ref+'" s="'+(ints.includes(ci)?3:2)+'"><v>'+v+'</v></c>';
+   return'<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t>'+X(v)+'</t></is></c>'}).join('')+'</row>').join('')+'</sheetData>'+(s.charts&&s.charts.length?'<drawing r:id="rId1"/>':'')+'</worksheet>'};
+ /* a line chart per sprint type on an athlete's progress tab: days along the bottom, best time (or top speed) up the side */
+ const charts=[];sheets.forEach((s,si)=>(s.charts||[]).forEach((c,j)=>charts.push({s,si,c,j})));
+ const chartXml=({s,c})=>{
+  const n=s.rows.length-1,q="'"+s.name.replace(/'/g,"''")+"'",cc=col(c.col);
+  const cat='<c:cat><c:strRef><c:f>'+X(q)+'!$A$2:$A$'+(n+1)+'</c:f><c:strCache><c:ptCount val="'+n+'"/>'+s.rows.slice(1).map((r,i)=>'<c:pt idx="'+i+'"><c:v>'+X(r[0])+'</c:v></c:pt>').join('')+'</c:strCache></c:strRef></c:cat>';
+  const val='<c:val><c:numRef><c:f>'+X(q)+'!$'+cc+'$2:$'+cc+'$'+(n+1)+'</c:f><c:numCache><c:formatCode>0.00</c:formatCode><c:ptCount val="'+n+'"/>'+s.rows.slice(1).map((r,i)=>r[c.col]===''||r[c.col]==null?'':'<c:pt idx="'+i+'"><c:v>'+r[c.col]+'</c:v></c:pt>').join('')+'</c:numCache></c:numRef></c:val>';
+  const tx=(t,sz)=>'<c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="'+sz+'" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="'+sz+'" b="1"/><a:t>'+X(t)+'</a:t></a:r></a:p></c:rich></c:tx>';
+  const grid='<c:majorGridlines><c:spPr><a:ln w="6350"><a:solidFill><a:srgbClr val="E4E7EC"/></a:solidFill></a:ln></c:spPr></c:majorGridlines>';
+  return'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><c:roundedCorners val="0"/><c:chart><c:title>'+tx(c.title,1300)+'<c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/><c:plotArea><c:layout/><c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/><c:ser><c:idx val="0"/><c:order val="0"/><c:tx><c:strRef><c:f>'+X(q)+'!$'+cc+'$1</c:f><c:strCache><c:ptCount val="1"/><c:pt idx="0"><c:v>'+X(s.rows[0][c.col])+'</c:v></c:pt></c:strCache></c:strRef></c:tx><c:spPr><a:ln w="28575" cap="rnd"><a:solidFill><a:srgbClr val="0D0F12"/></a:solidFill><a:round/></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="8"/><c:spPr><a:solidFill><a:srgbClr val="E8FF47"/></a:solidFill><a:ln w="15875"><a:solidFill><a:srgbClr val="0D0F12"/></a:solidFill></a:ln></c:spPr></c:marker>'+(n<=15?'<c:dLbls><c:numFmt formatCode="0.00" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:dLblPos val="t"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>':'')+''+cat+val+'<c:smooth val="0"/></c:ser><c:marker val="1"/><c:axId val="1001"/><c:axId val="1002"/></c:lineChart>'+
+   '<c:catAx><c:axId val="1001"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="b"/><c:title>'+tx('Day',900)+'<c:overlay val="0"/></c:title><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/><c:txPr><a:bodyPr rot="-2700000"/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:crossAx val="1002"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>'+
+   '<c:valAx><c:axId val="1002"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>'+grid+'<c:title>'+tx(c.axis,900)+'<c:overlay val="0"/></c:title><c:numFmt formatCode="0.00" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:p><a:pPr><a:defRPr sz="800"/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:crossAx val="1001"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>'+
+   '</c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="span"/></c:chart><c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr></c:chartSpace>'};
+ const drawingXml=(s,list)=>{const w=Math.max(1,...s.rows.map(r=>r.length));
+  return'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart">'+
+  list.map((x,k)=>{const c0=w+1+(x.j%2)*8,r0=1+Math.floor(x.j/2)*18;
+   return'<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>'+c0+'</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+r0+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>'+(c0+7)+'</xdr:col><xdr:colOff>400000</xdr:colOff><xdr:row>'+(r0+17)+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="'+(k+2)+'" name="Chart '+(k+1)+'"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart r:id="rId'+(k+1)+'"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>'}).join('')+'</xdr:wsDr>'};
+ const withCharts=sheets.map((s,si)=>({s,si,list:charts.filter(x=>x.si===si)})).filter(x=>x.list.length);
+ const rels=b=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+b+'</Relationships>';
  const files=[
-  ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+  ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+withCharts.map(x=>'<Override PartName="/xl/drawings/drawing'+(x.si+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>').join('')+charts.map((x,k)=>'<Override PartName="/xl/charts/chart'+(k+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>').join('')+'</Types>'],
   ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
   ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>'<sheet name="'+X(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
   ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-  ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F5EE"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
-  ...sheets.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s.rows,s.first)])
+  ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F5EE"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+  ...sheets.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s,i)]),
+  ...withCharts.flatMap(x=>{const k0=charts.indexOf(x.list[0]);return[
+   ['xl/worksheets/_rels/sheet'+(x.si+1)+'.xml.rels',rels('<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing'+(x.si+1)+'.xml"/>')],
+   ['xl/drawings/drawing'+(x.si+1)+'.xml',drawingXml(x.s,x.list)],
+   ['xl/drawings/_rels/drawing'+(x.si+1)+'.xml.rels',rels(x.list.map((c,k)=>'<Relationship Id="rId'+(k+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/chart'+(k0+k+1)+'.xml"/>').join(''))]]}),
+  ...charts.map((x,k)=>['xl/charts/chart'+(k+1)+'.xml',chartXml(x)])
  ].map(([n,t])=>[enc.encode(n),enc.encode(t)]);
  /* zip, stored (no compression) */
  const crcT=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0}
@@ -462,7 +565,9 @@ function xlsx(sheets){
 }
 $('csv').onclick=()=>{
  const L=layout(R.sheetRows(R.runs()));
- const sheets=[{name:'PRs',rows:L.prs,first:1},...Object.keys(L.days).sort().reverse().map(d=>({name:d,rows:L.days[d],first:2}))];
+ const sheets=[{name:'PRs',rows:L.prs,first:1},{name:'Progress',rows:L.summary,first:2,ints:[2]},
+  ...L.prog.map(a=>({name:a.name,rows:a.rows,first:1,charts:a.charts,width:13})),
+  ...Object.keys(L.days).sort().reverse().map(d=>({name:d,rows:L.days[d],first:2}))];
  const a=el('a',{href:URL.createObjectURL(xlsx(sheets)),download:'sprintgate-results-'+new Date().toISOString().slice(0,10)+'.xlsx'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 render();

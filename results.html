@@ -84,6 +84,25 @@ td small{color:var(--mut);display:block;font-size:12px}
  </div>
 </section>
 
+<div class="card" id="sheetCard">
+ <h2 style="margin-top:0;color:var(--ink);font-size:18px">Google Sheets</h2>
+ <p class="mut" id="shState"></p>
+ <details id="shHow"><summary class="mut" style="cursor:pointer;min-height:44px;padding:8px 0">How to link a Google Sheet (about 2 minutes, once per phone)</summary>
+  <ol class="mut" style="padding-left:20px">
+   <li>On a computer, open <a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--acc)">a new Google Sheet</a> and give it a name.</li>
+   <li>In the sheet, open <b>Extensions → Apps Script</b>. Delete what's there and paste the code below. Press save.</li>
+   <li>Press <b>Deploy → New deployment</b>. Pick type <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Press Deploy and allow access when Google asks.</li>
+   <li>Copy the <b>Web app URL</b> (it ends in <code>/exec</code>) and paste it below on each phone that times runs.</li>
+  </ol>
+  <textarea id="gsCode" readonly rows="8" style="width:100%;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px"></textarea>
+  <button type="button" class="alt sm" id="gsCopy">Copy the code</button>
+  <p class="mut">Anyone who has the web app URL can add rows to that sheet, so keep it to yourself.</p>
+ </details>
+ <div class="row" style="margin-top:6px"><input class="grow" id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Google Sheets web app URL" inputmode="url" autocomplete="off"><button type="button" id="shSave">Link</button></div>
+ <div class="row" style="margin-top:8px"><button type="button" class="alt sm" id="shAll">Send all results now</button><button type="button" class="alt sm danger" id="shOff">Unlink</button></div>
+ <p class="mut" style="margin-top:12px">Using Excel? <button type="button" class="alt sm" id="csv">Download spreadsheet (CSV)</button> It opens in Excel and Google Sheets.</p>
+</div>
+
 <div class="card">
  <details><summary class="mut" style="cursor:pointer;min-height:44px;padding:8px 0">Back up or move results to another phone</summary>
   <p class="mut">Results live in this browser on this phone. Download a backup file, then open it here on another phone to add its results.</p>
@@ -92,6 +111,72 @@ td small{color:var(--mut);display:block;font-size:12px}
  </details>
 </div>
 </main>
+<script type="text/plain" id="gsSrc">// SprintGate → Google Sheets. Paste this into Extensions → Apps Script of your sheet, then deploy as a web app.
+// It keeps two tabs: "Efforts" (every timed run, one row per start or flying distance) and "PRs" (best per athlete).
+const EH=['Date','Athlete','Type','Distance','Unit','Time (s)','Speed (m/s)','Speed (km/h)','Speed (mph)','Timer','Part','Distance (m)','Key','Run ID'];
+const PH=['Athlete','PR','Distance','Unit','Time (s)','Speed (km/h)','Speed (m/s)','Speed (mph)','Date','Timer'];
+
+function doGet(){return ContentService.createTextOutput('SprintGate sheet link is working.')}
+
+function doPost(e){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const p=JSON.parse(e.postData.contents);
+    if(p.app!=='sprintgate')return ContentService.createTextOutput('ignored');
+    const ss=SpreadsheetApp.getActiveSpreadsheet();
+    const sh=tab(ss,'Efforts',EH);
+    const n=sh.getLastRow()-1;
+    let data=n>0?sh.getRange(2,1,n,EH.length).getValues():[];
+    const del=new Set((p.del||[]).map(String));
+    data=data.filter(r=>!del.has(String(r[13])));
+    const idx=new Map();data.forEach((r,i)=>idx.set(String(r[12]),i));
+    (p.rows||[]).forEach(o=>{
+      const row=[new Date(o.at),o.athlete,o.type,o.dist,o.unit,o.time,o.ms,o.ms*3.6,o.ms*2.2369363,o.timer,o.part,o.dm,o.key,o.run];
+      const i=idx.get(String(o.key));
+      if(i!=null)data[i]=row;else{idx.set(String(o.key),data.length);data.push(row)}
+    });
+    data.sort((a,b)=>new Date(b[0])-new Date(a[0]));
+    if(n>0)sh.getRange(2,1,n,EH.length).clearContent();
+    if(data.length){
+      sh.getRange(2,1,data.length,EH.length).setValues(data);
+      sh.getRange(2,1,data.length,1).setNumberFormat('yyyy-mm-dd hh:mm');
+      sh.getRange(2,6,data.length,4).setNumberFormat('0.00');
+    }
+    prs(ss,data);
+    return ContentService.createTextOutput('ok');
+  }finally{lock.releaseLock()}
+}
+
+function tab(ss,name,head){
+  const sh=ss.getSheetByName(name)||ss.insertSheet(name);
+  if(sh.getLastRow()===0){sh.appendRow(head);sh.setFrozenRows(1);sh.getRange(1,1,1,head.length).setFontWeight('bold')}
+  return sh;
+}
+
+// best time per athlete, type and distance, plus each athlete's top speed
+function prs(ss,data){
+  const best=new Map(),top=new Map();
+  data.forEach(r=>{
+    const k=r[1]+'|'+r[2]+'|'+Math.round(r[11]*100),b=best.get(k);
+    if(!b||r[5]<b[5])best.set(k,r);
+    if(r[2]==='Flying'){const t=top.get(r[1]);if(!t||r[6]>t[6])top.set(r[1],r)}
+  });
+  const out=[];
+  const line=(r,label)=>[r[1],label,r[3],r[4],r[5],r[7],r[6],r[8],r[0],r[9]+(r[10]?' · '+r[10]:''),r[11]];
+  top.forEach(r=>out.push(line(r,'Max velocity')));
+  best.forEach(r=>out.push(line(r,r[2])));
+  const order={'Max velocity':0,'Start':1,'Flying':2};
+  out.sort((a,b)=>String(a[0]).localeCompare(String(b[0]))||order[a[1]]-order[b[1]]||a[10]-b[10]);
+  out.forEach(r=>r.pop()); // drop the distance in metres used for sorting
+  const sh=tab(ss,'PRs',PH);
+  if(sh.getLastRow()>1)sh.getRange(2,1,sh.getLastRow()-1,PH.length).clearContent();
+  if(out.length){
+    sh.getRange(2,1,out.length,PH.length).setValues(out);
+    sh.getRange(2,5,out.length,4).setNumberFormat('0.00');
+    sh.getRange(2,9,out.length,1).setNumberFormat('yyyy-mm-dd');
+  }
+}
+</script>
 <script src="lib/results.js"></script>
 <script>if(/[?&]embed=1/.test(location.search)){document.querySelector('.topbar').style.display='none'}</script>
 <script>
@@ -265,6 +350,35 @@ $('imp').onchange=async()=>{
   R.saveAthletes(A);R.saveRuns(Rs);$('impNote').textContent='Added '+na+' athletes and '+nr+' runs.';render();
  }catch(e){$('impNote').textContent='That file is not a SprintGate results backup.'}
  $('imp').value='';
+};
+/* ---------- Google Sheets ---------- */
+$('gsCode').value=$('gsSrc').textContent.trim();
+$('gsCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('gsCode').value);$('gsCopy').textContent='Copied ✓'}catch(e){$('gsCode').select();$('gsCopy').textContent='Selected: copy it now'}};
+function shUI(){
+ const u=R.sheetUrl(),at=R.get('sheetAt',0),dirty=R.get('sheetDirty',0);
+ $('shUrl').value=u||$('shUrl').value;
+ $('shAll').classList.toggle('hide',!u);$('shOff').classList.toggle('hide',!u);$('shSave').textContent=u?'Update':'Link';
+ $('shHow').open=!u&&$('shHow').open;
+ $('shState').textContent=!u?'Not linked. Link a Google Sheet and every run saved on this phone is added to it as it happens, with a PRs tab that keeps itself up to date.'
+  :dirty?'Linked, but the last send failed (no signal?). Everything is sent again with the next run, or tap Send all results now.'
+  :'Linked ✓ New runs go to your sheet as they are saved.'+(at?' Last sent '+new Date(at).toLocaleString()+'.':'');
+}
+$('shSave').onclick=async()=>{
+ const u=$('shUrl').value.trim();
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){$('shState').textContent='That doesn’t look like a web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec.';return}
+ R.put('sheet',u);$('shState').textContent='Sending your results…';await R.sheetSendAll();shUI();
+};
+$('shAll').onclick=async()=>{$('shState').textContent='Sending your results…';await R.sheetSendAll();shUI()};
+$('shOff').onclick=()=>{R.put('sheet','');$('shUrl').value='';shUI()};
+shUI();
+/* CSV with the same columns as the sheet, for Excel */
+$('csv').onclick=()=>{
+ const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const head=['Date','Athlete','Type','Distance','Unit','Time (s)','Speed (m/s)','Speed (km/h)','Speed (mph)','Timer','Part','Run ID'];
+ const rows=R.sheetRows(R.runs()).sort((a,b)=>b.at-a.at).map(o=>{const d=new Date(o.at),p=n=>String(n).padStart(2,'0');
+  return [d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()),o.athlete,o.type,o.dist,o.unit,o.time.toFixed(2),o.ms.toFixed(2),(o.ms*3.6).toFixed(2),(o.ms*2.2369363).toFixed(2),o.timer,o.part,o.run]});
+ const csv='\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
+ const a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'sprintgate-results-'+new Date().toISOString().slice(0,10)+'.csv'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 render();
 }

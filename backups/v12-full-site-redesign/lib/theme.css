@@ -1,0 +1,22 @@
+/* SprintGate theme: shared by every page, loaded after the page's own styles. */
+:root{
+ --bg:#0D0F12;--card:#151920;--card2:#1B2029;--s1:#151920;--s2:#1B2029;
+ --ink:#F3F5F7;--mut:#98A2B3;--dim:#667085;--line:#252B35;--rule:#252B35;
+ --acc:#E8FF47;--acc2:#F1FF8F;--on-acc:#0D0F12;
+ --f-head:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --f-body:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+ --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+ --ease:180ms cubic-bezier(.2,.8,.2,1);
+}
+html,body{font-family:var(--f-body)}
+h1,h2,h3,.brand,.topbar>a:first-child{font-family:var(--f-head);letter-spacing:-.03em}
+h1{font-weight:700}
+.kick,.kicker{font-family:var(--f-mono);font-weight:600;letter-spacing:.14em}
+.time,.big,.code,.no,.rows b,.speed,.metric b,.chip,.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+input,select,textarea,button{font-family:var(--f-body)}
+a,button,input,select,textarea,summary,.btn,.lane .no,.topbar a{transition:color var(--ease),background-color var(--ease),border-color var(--ease),opacity var(--ease),transform var(--ease)}
+:focus-visible{outline:2px solid var(--acc)!important;outline-offset:3px}
+.brand .g,.topbar .g{color:var(--acc)}
+@media (hover:hover){button:not(:disabled):hover{filter:brightness(1.06)}button.alt:not(:disabled):hover{border-color:var(--mut)}}
+button:not(:disabled):active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

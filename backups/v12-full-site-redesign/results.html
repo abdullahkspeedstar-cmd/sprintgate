@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Results · SprintGate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D0F12">
+<style>
+:root{--bg:#0D0F12;--card:#151920;--card2:#1B2029;--ink:#F3F5F7;--mut:#98A2B3;--dim:#667085;--acc:#E8FF47;--red:#ff4d3d;--amb:#ffb020;--line:#252B35;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 2px;letter-spacing:-.02em}
+h2{font-size:15px;margin:16px 0 6px;color:var(--mut);font-weight:700;letter-spacing:.02em}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#0D0F12;touch-action:manipulation;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.sm{min-height:40px;padding:6px 12px;font-size:14px}
+button.danger{color:var(--red);border-color:#5a2a26}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+.mut{color:var(--mut);font-size:14px;margin:6px 0}
+.hide{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 180px}
+.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:var(--card2);color:var(--ink);border:1px solid #2A303A;border-radius:10px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#0D0F12;border-color:var(--acc)}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:52px;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
+.topbar a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;min-height:44px}
+.topbar a.all{color:var(--mut);font-weight:600;font-size:14px}.topbar a.all:hover{color:var(--ink)}
+.kick{font:700 12px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
+.mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+/* athletes */
+details.ath{background:var(--card);border-radius:16px;margin:10px 0;overflow:hidden}
+details.ath>summary{list-style:none;cursor:pointer;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px}
+details.ath>summary::-webkit-details-marker{display:none}
+details.ath>summary .nm{font-weight:800;font-size:18px}
+details.ath>summary .chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font:600 13px/1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:7px 9px;border-radius:8px;background:var(--card2);color:var(--mut);white-space:nowrap}
+.chip b{color:var(--ink)}
+.chip.top{background:rgba(232,255,71,.14);color:var(--acc)}.chip.top b{color:var(--acc)}
+details.ath .body{padding:0 14px 14px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:13px;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid #1f2732;vertical-align:top}
+td.n,th.n{text-align:right}
+td small{color:var(--mut);display:block;font-size:12px}
+.hist li{padding:8px 0;border-bottom:1px solid #1f2732;list-style:none}
+.hist{margin:0;padding:0}
+.hist .h1{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hist .acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}
+.hist select{min-height:40px;padding:6px 8px;font-size:14px}
+/* rankings */
+.rank td.pos{width:44px;font-weight:800;color:var(--mut)}
+.rank tr:nth-child(1) td.pos{color:#ffd35a}.rank tr:nth-child(2) td.pos{color:#cfd8e3}.rank tr:nth-child(3) td.pos{color:#d79a63}
+.big{font:800 20px/1.1 "JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.empty{color:var(--mut);text-align:center;padding:24px 8px}
+</style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lib/theme.css">
+</head><body><main>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg><span>Sprint<span class="g">Gate</span></span></a><span style="display:flex;gap:14px"><a class="all" href="conversions.html">Conversions</a><a class="all" href="./#timers">All timers</a></span></nav>
+<p class="kick">Results</p>
+<h1>Athletes and PRs</h1>
+<p class="sub">Every run timed on this phone with an athlete picked is saved here. PRs are grouped by distance: <b>start</b> is from the gun, <b>flying</b> is through two gates at speed.</p>
+
+<div class="seg" id="tabs" role="group" aria-label="View">
+ <button type="button" data-v="ath">Athletes</button><button type="button" data-v="rank">Rankings</button>
+</div>
+<label class="mut" for="suSeg">Show speed in</label>
+<div class="seg" id="suSeg" role="group" aria-label="Speed units">
+ <button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button>
+</div>
+
+<section id="vAth">
+ <div class="card">
+  <div class="row"><input class="grow" id="newName" placeholder="New athlete name" maxlength="60" aria-label="New athlete name"><button type="button" id="addAth">Add athlete</button></div>
+ </div>
+ <div id="athList"></div>
+</section>
+
+<section id="vRank" class="hide">
+ <div class="card">
+  <label class="mut" for="metric">Rank by</label>
+  <select id="metric" style="width:100%"></select>
+  <p class="mut" id="metricNote"></p>
+  <div id="rankOut"></div>
+ </div>
+</section>
+
+<div class="card" id="sheetCard">
+ <h2 style="margin-top:0;color:var(--ink);font-size:18px">Google Sheets</h2>
+ <p class="mut" id="shState"></p>
+ <details id="shHow"><summary class="mut" style="cursor:pointer;min-height:44px;padding:8px 0">How to link a Google Sheet (about 2 minutes, once per phone)</summary>
+  <ol class="mut" style="padding-left:20px">
+   <li>On a computer, open <a href="https://sheets.new" target="_blank" rel="noopener" style="color:var(--acc)">a new Google Sheet</a> and give it a name.</li>
+   <li>In the sheet, open <b>Extensions → Apps Script</b>. Delete what's there and paste the code below. Press save.</li>
+   <li>Press <b>Deploy → New deployment</b>. Pick type <b>Web app</b>. Set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>. Press Deploy and allow access when Google asks.</li>
+   <li>Copy the <b>Web app URL</b> (it ends in <code>/exec</code>) and paste it below on each phone that times runs.</li>
+  </ol>
+  <textarea id="gsCode" readonly rows="8" style="width:100%;font:12px/1.4 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px"></textarea>
+  <button type="button" class="alt sm" id="gsCopy">Copy the code</button>
+  <p class="mut">Anyone who has the web app URL can add rows to that sheet, so keep it to yourself.</p>
+ </details>
+ <div class="row" style="margin-top:6px"><input class="grow" id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Google Sheets web app URL" inputmode="url" autocomplete="off"><button type="button" id="shSave">Link</button></div>
+ <div class="row" style="margin-top:8px"><button type="button" class="alt sm" id="shAll">Send all results now</button><button type="button" class="alt sm danger" id="shOff">Unlink</button></div>
+ <p class="mut" style="margin-top:12px">Using Excel? <button type="button" class="alt sm" id="csv">Download Excel file</button> Same tabs as the Google Sheet: PRs, then one tab per day.</p>
+</div>
+
+<div class="card">
+ <details><summary class="mut" style="cursor:pointer;min-height:44px;padding:8px 0">Back up or move results to another phone</summary>
+  <p class="mut">Results live in this browser on this phone. Download a backup file, then open it here on another phone to add its results.</p>
+  <div class="row"><button type="button" class="alt" id="exp">Download backup</button><label class="alt" style="display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer">Open backup<input type="file" id="imp" accept="application/json,.json" class="hide"></label></div>
+  <p class="mut" id="impNote"></p>
+ </details>
+</div>
+</main>
+<script type="text/plain" id="gsSrc">// SprintGate → Google Sheets
+// Paste this into Extensions → Apps Script of your Google Sheet, save, then Deploy → New deployment → Web app
+// (Execute as: Me, Who has access: Anyone). Paste the Web app URL into the SprintGate results page.
+// Tabs it keeps: "PRs" (one row per athlete), one tab per day (every sprint with its time), and "Log" (raw rows).
+const LOG=['Date','Time','Athlete','Type','Distance','Unit','Time (s)','Speed (m/s)','Timer','Part','Distance (m)','Key','Run ID'];
+
+function book(){
+  let ss=SpreadsheetApp.getActiveSpreadsheet();
+  if(ss)return ss;
+  // pasted into a stand-alone Apps Script project: keep the results in a sheet of its own
+  const pr=PropertiesService.getScriptProperties(),id=pr.getProperty('sheet');
+  if(id)try{return SpreadsheetApp.openById(id)}catch(e){}
+  ss=SpreadsheetApp.create('SprintGate results');pr.setProperty('sheet',ss.getId());return ss;
+}
+function out(o,cb){
+  // a callback name means the results page asked by script tag (JSONP), so it can read the answer
+  if(cb&&/^[\w.]+$/.test(cb))return ContentService.createTextOutput(cb+'('+JSON.stringify(o)+')').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e){
+  const ss=book(),sh=ss.getSheetByName('Log');
+  return out({ok:true,rows:sh?Math.max(0,sh.getLastRow()-1):0,url:ss.getUrl(),name:ss.getName()},e&&e.parameter&&e.parameter.cb);
+}
+function doPost(e){
+  const lock=LockService.getScriptLock();lock.waitLock(20000);
+  try{
+    const p=JSON.parse(e.postData.contents);
+    if(p.app!=='sprintgate')return out({ok:false});
+    if(p.analysis){ // a row from the AI analysis page (Beta)
+      const o=p.analysis,ss=book();
+      const AI=['Date','Time','Athlete','Type','Steps','Speed (m/s)','Step rate (/s)','Step length (m)','First step (m)','Contact (ms)','Flight (ms)','Touchdown dist (cm)','Shin at TD (°)','Knee at TD (°)','Trunk lean (°)','Thigh ω fwd (°/s)','Thigh ω back (°/s)','Video fps','Height (cm)'];
+      const sh=tab(ss,'AI analysis',AI,2);
+      sh.appendRow([o.day,o.clock,o.athlete,o.type,o.steps,o.speed,o.rate,o.len,o.first,o.contact,o.flight,o.tdDist,o.shinTD,o.kneeTD,o.trunk,o.thighFwd,o.thighBack,o.fps,o.height]);
+      return out({ok:true});
+    }
+    const ss=book(),sh=tab(ss,'Log',LOG,99);
+    const n=sh.getLastRow()-1;
+    let data=n>0?sh.getRange(2,1,n,LOG.length).getValues():[];
+    const del=new Set((p.del||[]).map(String));
+    data=data.filter(r=>r[12]!==''&&!del.has(String(r[12])));
+    const idx=new Map();data.forEach((r,i)=>idx.set(String(r[11]),i));
+    (p.rows||[]).forEach(o=>{
+      const row=[o.day,o.clock,o.athlete,o.type,o.dist,o.unit,o.time,o.ms,o.timer,o.part,o.dm,o.key,o.run];
+      const i=idx.get(String(o.key));
+      if(i!=null)data[i]=row;else{idx.set(String(o.key),data.length);data.push(row)}
+    });
+    data.sort((a,b)=>(String(b[0])+b[1]).localeCompare(String(a[0])+a[1]));
+    if(n>0)sh.getRange(2,1,n,LOG.length).clearContent();
+    if(data.length){sh.getRange(2,1,data.length,2).setNumberFormat('@');sh.getRange(2,1,data.length,LOG.length).setValues(data)}
+    const rows=data.map(r=>({day:String(r[0]),clock:String(r[1]),athlete:r[2],type:r[3],dist:r[4],unit:r[5],time:+r[6],ms:+r[7],timer:r[8],part:r[9],dm:+r[10],run:String(r[12])}));
+    draw(ss,layout(rows));
+    return out({ok:true,rows:data.length});
+  }finally{lock.releaseLock()}
+}
+
+// ---- layout, shared with the Excel download on the results page ----
+// columns: "10 m", "30 m" … (from the gun, fastest first) then "Fly 10 m" … ; cells are times in seconds
+function layout(rows){
+  const cats=new Map();
+  rows.forEach(r=>{const k=(r.type==='Flying'?'F':'S')+Math.round(r.dm*100);if(!cats.has(k))cats.set(k,{k:k,fly:r.type==='Flying',dm:r.dm,label:(r.type==='Flying'?'Fly ':'')+r.dist+' '+r.unit})});
+  const C=[...cats.values()].sort((a,b)=>a.fly-b.fly||a.dm-b.dm);
+  const key=r=>(r.type==='Flying'?'F':'S')+Math.round(r.dm*100);
+  const kmh=ms=>Math.round(ms*36)/10,mph=ms=>Math.round(ms*22.369363)/10;
+  // PRs: one row per athlete
+  const A=new Map();
+  rows.forEach(r=>{let a=A.get(r.athlete);if(!a)A.set(r.athlete,a={best:{},top:0,topDay:''});
+    const k=key(r);if(!(a.best[k]>0)||r.time<a.best[k])a.best[k]=r.time;
+    if(r.type==='Flying'&&r.ms>a.top){a.top=r.ms;a.topDay=r.day}});
+  const prs=[['Athlete','MaxV (km/h)','MaxV (mph)'].concat(C.map(c=>c.label))];
+  [...A.keys()].sort((a,b)=>String(a).localeCompare(String(b))).forEach(n=>{const a=A.get(n);
+    prs.push([n,a.top?kmh(a.top):'',a.top?mph(a.top):''].concat(C.map(c=>a.best[c.k]||'')))});
+  // days: one row per sprint
+  const days={},runs=new Map();
+  rows.forEach(r=>{let x=runs.get(r.run);if(!x)runs.set(r.run,x={day:r.day,clock:r.clock,athlete:r.athlete,timer:r.timer,t:{},top:0});
+    x.t[key(r)]=r.time;if(r.type==='Flying'&&r.ms>x.top)x.top=r.ms});
+  [...runs.values()].sort((a,b)=>(a.clock).localeCompare(b.clock)).forEach(x=>{
+    (days[x.day]=days[x.day]||{runs:[]}).runs.push(x)});
+  Object.keys(days).forEach(d=>{
+    const rs=days[d].runs,cs=C.filter(c=>rs.some(x=>x.t[c.k]>0));
+    days[d]=[['Time','Athlete','Timer','Top speed (km/h)'].concat(cs.map(c=>c.label))]
+      .concat(rs.map(x=>[x.clock,x.athlete,x.timer,x.top?kmh(x.top):''].concat(cs.map(c=>x.t[c.k]||''))));
+  });
+  return {prs:prs,days:days};
+}
+
+function tab(ss,name,head,pos){
+  let sh=ss.getSheetByName(name);
+  if(!sh){sh=ss.insertSheet(name,Math.min(pos,ss.getSheets().length));}
+  if(head&&sh.getLastRow()===0){sh.appendRow(head);sh.setFrozenRows(1);sh.getRange(1,1,1,head.length).setFontWeight('bold')}
+  return sh;
+}
+function put(sh,table,firstTime){
+  sh.clear();if(!table.length)return;
+  const w=Math.max.apply(null,table.map(r=>r.length));
+  table=table.map(r=>r.concat(Array(w-r.length).fill('')));
+  sh.getRange(1,1,table.length,w).setValues(table);
+  sh.getRange(1,1,1,w).setFontWeight('bold').setBackground('#e8f5ee');
+  sh.setFrozenRows(1);sh.setFrozenColumns(firstTime?2:1);
+  if(table.length>1)sh.getRange(2,firstTime?5:4,table.length-1,Math.max(1,w-(firstTime?4:3))).setNumberFormat('0.00');
+  sh.autoResizeColumns(1,w);
+}
+function draw(ss,L){
+  put(tab(ss,'PRs',null,0),L.prs,false);
+  const days=Object.keys(L.days).sort().reverse();
+  days.forEach((d,i)=>put(tab(ss,d,null,1+i),L.days[d],true));
+  // a day with no sprints left (all deleted): clear its tab
+  ss.getSheets().forEach(sh=>{const n=sh.getName();if(/^\d{4}-\d\d-\d\d$/.test(n)&&!L.days[n])sh.clear()});
+  const s1=ss.getSheetByName('Sheet1');if(s1&&s1.getLastRow()===0&&ss.getSheets().length>1)ss.deleteSheet(s1);
+}
+</script>
+<script src="lib/results.js"></script>
+<script>if(/[?&]embed=1/.test(location.search)){document.querySelector('.topbar').style.display='none'}</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const R=window.SGR;
+let unit=R.okSU(R.get('unit','kmh')),view=R.get('view','ath')==='rank'?'rank':'ath',openIds=new Set();
+const el=(tag,props,...kids)=>{const e=document.createElement(tag);if(props)for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else e[k]=props[k]}kids.forEach(k=>k!=null&&e.append(k));return e};
+const dateText=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const T2=T=>T.toFixed(2)+' s';
+const SRC={start:'Start timer',fly:'Speed gates',gated:'Gated sprint',splits:'Split sprint'};
+const srcText=e=>SRC[e.run.timer]+(e.part?' · '+e.part:'');
+const distLab=e=>R.distText(e.d,e.run.du);
+const spd=(d,T)=>R.speedText(d,T,unit);
+
+/* best effort per kind and distance; lower time is better */
+function bests(effs){
+ const m=new Map();
+ effs.forEach(e=>{const k=e.kind+':'+R.dkey(e.d),b=m.get(k);if(!b||e.T<b.T)m.set(k,e)});
+ return [...m.values()].sort((a,b)=>a.d-b.d);
+}
+const maxV=effs=>effs.filter(e=>e.kind==='fly').reduce((b,e)=>!b||e.d/e.T>b.d/b.T?e:b,null);
+
+function runText(r){
+ const dl=d=>R.distText(d,r.du),t=T=>T>0?T2(T):'missed';
+ if(r.timer==='start')return{head:t(r.T)+' · '+(r.d>0?dl(r.d)+' start':'no distance'),sub:'Start timer'+(r.d>0&&r.T>0?' · '+spd(r.d,r.T):'')};
+ if(r.timer==='fly')return{head:t(r.T)+' · '+(r.d>0?'flying '+dl(r.d):'no distance'),sub:'Speed gates'+(r.d>0&&r.T>0?' · '+spd(r.d,r.T):'')};
+ if(r.timer==='splits'){
+  const d=Array.isArray(r.d)?r.d:[],tt=Array.isArray(r.t)?r.t:[],sum=d.reduce((a,b)=>a+(+b||0),0);let pt=0;
+  const sp=tt.map(T=>{if(T==null||!(T>0))return'–';const s=(T-pt).toFixed(2);pt=T;return s});
+  return{head:'Total '+t(tt[tt.length-1])+' · '+dl(sum),sub:'Split sprint · '+d.length+' gate'+(d.length>1?'s':'')+' · splits '+sp.join(' · ')};
+ }
+ const tot=(r.d1||0)+(r.d2||0);
+ return{head:'Total '+t(r.Tt)+' · '+dl(tot),sub:'Gated sprint · split 1 '+t(r.T1)+' ('+dl(r.d1||0)+') · split 2 '+t(r.T2)+' ('+dl(r.d2||0)+(r.d2>0&&r.T2>0?', '+spd(r.d2,r.T2):'')+')'};
+}
+
+/* a button that asks for a second tap before it acts */
+function confirmBtn(label,fn){
+ const b=el('button',{type:'button',class:'alt sm danger',text:label});let t=0;
+ b.onclick=()=>{if(Date.now()-t<4000){fn();return}t=Date.now();b.textContent='Tap again to '+label.toLowerCase();setTimeout(()=>{if(b.isConnected)b.textContent=label},4000)};
+ return b;
+}
+
+function historyList(list,athletes){
+ const ul=el('ul',{class:'hist'});
+ list.slice().sort((a,b)=>b.at-a.at).forEach(r=>{
+  const tx=runText(r);
+  const sel=el('select');
+  sel.setAttribute('aria-label','Move this run to another athlete');
+  sel.append(el('option',{value:'',text:'Unassigned'}));
+  athletes.forEach(a=>sel.append(el('option',{value:a.id,text:a.name})));
+  sel.value=R.athlete(r.aid)?r.aid:'';
+  sel.onchange=()=>{R.setRunAthlete(r.id,sel.value);render()};
+  ul.append(el('li',null,
+   el('div',{class:'h1'},el('b',{class:'mono',text:tx.head}),el('span',{class:'mut',style:'margin:0',text:dateText(r.at)+' '+new Date(r.at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})})),
+   el('div',{class:'mut',style:'margin:2px 0 0',text:tx.sub}),
+   el('div',{class:'acts'},el('span',{class:'mut',style:'margin:0',text:'Athlete'}),sel,confirmBtn('Delete run',()=>{R.deleteRun(r.id);render()}))));
+ });
+ return ul;
+}
+
+function prTables(effs){
+ const frag=document.createDocumentFragment(),b=bests(effs);
+ const sp=b.filter(e=>e.kind==='sprint'),fl=b.filter(e=>e.kind==='fly'),mv=maxV(effs);
+ if(mv)frag.append(el('h2',{text:'Max velocity'}),el('p',{style:'margin:0 0 4px'},el('span',{class:'big',text:spd(mv.d,mv.T)}),el('span',{class:'mut',text:'  flying '+distLab(mv)+' in '+T2(mv.T)+' · '+dateText(mv.run.at)})));
+ const tbl=(rows,flying)=>{
+  const t=el('table');
+  t.append(el('thead',null,el('tr',null,el('th',{text:'Distance'}),el('th',{class:'n',text:'PR'}),el('th',{class:'n',text:flying?'Speed':'Avg speed'}))));
+  const tb=el('tbody');
+  rows.forEach(e=>tb.append(el('tr',null,el('td',null,distLab(e),el('small',{text:srcText(e)})),el('td',{class:'n mono'},T2(e.T),el('small',{text:dateText(e.run.at)})),el('td',{class:'n mono',text:spd(e.d,e.T)}))));
+  t.append(tb);return t;
+ };
+ if(sp.length)frag.append(el('h2',{text:'Start PRs · from the gun'}),tbl(sp,false));
+ if(fl.length)frag.append(el('h2',{text:'Flying PRs · gate to gate'}),tbl(fl,true));
+ if(!sp.length&&!fl.length)frag.append(el('p',{class:'mut',text:'No timed runs with a distance yet.'}));
+ return frag;
+}
+
+function renderAthletes(){
+ const box=$('athList');box.replaceChildren();
+ const athletes=R.athletes().sort((a,b)=>a.name.localeCompare(b.name)),runs=R.runs();
+ if(!athletes.length&&!runs.length){box.append(el('div',{class:'card empty',text:'No athletes yet. Add one above, then pick them on a timer before the run.'}));return}
+ athletes.forEach(a=>{
+  const mine=runs.filter(r=>r.aid===a.id),effs=mine.flatMap(R.efforts),mv=maxV(effs);
+  const sprint=bests(effs).filter(e=>e.kind==='sprint');
+  const chips=el('span',{class:'chips'});
+  if(mv)chips.append(el('span',{class:'chip top'},'MaxV ',el('b',{text:spd(mv.d,mv.T)})));
+  sprint.slice(0,3).forEach(e=>chips.append(el('span',{class:'chip'},distLab(e)+' ',el('b',{text:T2(e.T)}))));
+  if(!chips.childNodes.length)chips.append(el('span',{class:'chip',text:mine.length?mine.length+(mine.length===1?' run':' runs'):'no runs yet'}));
+  const d=el('details',{class:'ath',open:openIds.has(a.id)});
+  d.ontoggle=()=>{if(d.open)openIds.add(a.id);else openIds.delete(a.id)};
+  const name=el('input',{value:a.name,maxLength:60});name.setAttribute('aria-label','Athlete name');name.style.flex='1 1 160px';
+  const save=el('button',{type:'button',class:'alt sm',text:'Rename'});save.onclick=()=>{R.renameAthlete(a.id,name.value);render()};
+  d.append(el('summary',null,el('span',{class:'nm',text:a.name}),chips),
+   el('div',{class:'body'},prTables(effs),
+    el('h2',{text:'Runs ('+mine.length+')'}),mine.length?historyList(mine,athletes):el('p',{class:'mut',text:'No runs yet. Pick '+a.name+' on a timer before the run.'}),
+    el('h2',{text:'Athlete'}),el('div',{class:'row'},name,save,confirmBtn('Delete athlete',()=>{R.deleteAthlete(a.id);render()}))));
+  box.append(d);
+ });
+ const un=runs.filter(r=>!R.athlete(r.aid));
+ if(un.length){
+  const d=el('details',{class:'ath',open:openIds.has('_un')});d.ontoggle=()=>{if(d.open)openIds.add('_un');else openIds.delete('_un')};
+  d.append(el('summary',null,el('span',{class:'nm',style:'color:var(--mut)',text:'Unassigned runs'}),el('span',{class:'chips'},el('span',{class:'chip',text:un.length+(un.length===1?' run':' runs')}))),
+   el('div',{class:'body'},el('p',{class:'mut',text:'Runs timed with no athlete picked. Move each one to the right athlete.'}),historyList(un,athletes)));
+  box.append(d);
+ }
+}
+
+/* ---------- rankings ---------- */
+function metrics(){
+ const effs=R.runs().filter(r=>R.athlete(r.aid)).flatMap(R.efforts),m=[];
+ if(effs.some(e=>e.kind==='fly'))m.push({id:'maxv',label:'Max velocity (top speed)'});
+ const seen=new Map();
+ effs.forEach(e=>{const id=e.kind+':'+R.dkey(e.d);if(!seen.has(id))seen.set(id,e)});
+ [...seen.entries()].sort((a,b)=>a[1].kind===b[1].kind?a[1].d-b[1].d:a[1].kind==='sprint'?-1:1)
+  .forEach(([id,e])=>m.push({id,label:(e.kind==='sprint'?'Fastest '+distLab(e)+' start':'Fastest flying '+distLab(e))}));
+ return{m,effs};
+}
+function renderRank(){
+ const {m,effs}=metrics(),sel=$('metric'),prev=R.get('metric','maxv');
+ sel.replaceChildren(...m.map(x=>el('option',{value:x.id,text:x.label})));
+ const out=$('rankOut');out.replaceChildren();
+ if(!m.length){out.append(el('p',{class:'empty',text:'No ranked results yet. Time a few athletes first.'}));$('metricNote').textContent='';return}
+ sel.value=m.some(x=>x.id===prev)?prev:m[0].id;
+ const id=sel.value,isV=id==='maxv',best=new Map();
+ effs.forEach(e=>{
+  if(isV?e.kind!=='fly':e.kind+':'+R.dkey(e.d)!==id)return;
+  const score=isV?-e.d/e.T:e.T,b=best.get(e.run.aid);if(!b||score<b.score)best.set(e.run.aid,{e,score});
+ });
+ $('metricNote').textContent=isV?'Each athlete’s best speed through any flying zone (Speed gates, split 2 of a gated sprint, or a split between two gates of a split sprint).':id.startsWith('sprint')?'Gun start over this distance: Start timer runs, gated sprint split 1 and totals, and split sprint times at each gate.':'Flying start through two gates over this distance.';
+ const rows=[...best.values()].sort((a,b)=>a.score-b.score);
+ const t=el('table',{class:'rank'}),tb=el('tbody');
+ t.append(el('thead',null,el('tr',null,el('th',{text:'#'}),el('th',{text:'Athlete'}),el('th',{class:'n',text:isV?'Top speed':'Time'}))));
+ rows.forEach(({e},i)=>{const a=R.athlete(e.run.aid);
+  tb.append(el('tr',null,el('td',{class:'pos mono',text:String(i+1)}),
+   el('td',null,el('b',{text:a?a.name:'?'}),el('small',{text:srcText(e)+(isV?' · flying '+distLab(e)+' in '+T2(e.T):'')+' · '+dateText(e.run.at)})),
+   el('td',{class:'n big',text:isV?spd(e.d,e.T):T2(e.T)},isV?null:el('small',{text:spd(e.d,e.T)}))))});
+ t.append(tb);out.append(t);
+}
+$('metric').onchange=()=>{R.put('metric',$('metric').value);renderRank()};
+
+/* ---------- shell ---------- */
+function render(){
+ document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view?'true':'false'));
+ document.querySelectorAll('#suSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===unit?'true':'false'));
+ $('vAth').classList.toggle('hide',view!=='ath');$('vRank').classList.toggle('hide',view!=='rank');
+ if(view==='ath')renderAthletes();else renderRank();
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{view=b.dataset.v;R.put('view',view);render()});
+document.querySelectorAll('#suSeg button').forEach(b=>b.onclick=()=>{unit=b.dataset.u;R.put('unit',unit);render()});
+const addA=()=>{const a=R.addAthlete($('newName').value);if(a){$('newName').value='';openIds.add(a.id);render()}};
+$('addAth').onclick=addA;$('newName').onkeydown=e=>{if(e.key==='Enter')addA()};
+/* a timer open in another tab saves runs here: show them as they come in */
+window.addEventListener('storage',e=>{if(e.key&&e.key.indexOf('sgr.')===0)render()});
+window.addEventListener('pageshow',render);
+
+/* backup: one JSON file with athletes and runs; opening a backup adds what this phone doesn't have yet */
+$('exp').onclick=()=>{
+ const blob=new Blob([JSON.stringify({app:'sprintgate-results',v:1,athletes:R.athletes(),runs:R.runs()},null,1)],{type:'application/json'});
+ const a=el('a',{href:URL.createObjectURL(blob),download:'sprintgate-results-'+new Date().toISOString().slice(0,10)+'.json'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+$('imp').onchange=async()=>{
+ const f=$('imp').files[0];if(!f)return;
+ try{
+  const j=JSON.parse(await f.text());if(!j||!Array.isArray(j.athletes)||!Array.isArray(j.runs))throw 0;
+  const A=R.athletes(),Rs=R.runs(),map={};let na=0,nr=0;
+  j.athletes.forEach(a=>{if(!a||!a.id||typeof a.name!=='string')return;
+   const same=A.find(x=>x.id===a.id)||A.find(x=>x.name.toLowerCase()===a.name.trim().toLowerCase());
+   if(same)map[a.id]=same.id;else{A.push({id:a.id,name:a.name.trim().slice(0,60)});map[a.id]=a.id;na++}});
+  j.runs.forEach(r=>{if(!r||!r.id||!r.timer||Rs.some(x=>x.id===r.id))return;Rs.push(Object.assign({},r,{aid:map[r.aid]||''}));nr++});
+  R.saveAthletes(A);R.saveRuns(Rs);$('impNote').textContent='Added '+na+' athletes and '+nr+' runs.';render();
+ }catch(e){$('impNote').textContent='That file is not a SprintGate results backup.'}
+ $('imp').value='';
+};
+/* ---------- Google Sheets ---------- */
+$('gsCode').value=$('gsSrc').textContent.trim();
+$('gsCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('gsCode').value);$('gsCopy').textContent='Copied ✓'}catch(e){$('gsCode').select();$('gsCopy').textContent='Selected: copy it now'}};
+function shUI(){
+ const u=R.sheetUrl(),at=R.get('sheetAt',0),dirty=R.get('sheetDirty',0);
+ $('shUrl').value=u||$('shUrl').value;
+ $('shAll').classList.toggle('hide',!u);$('shOff').classList.toggle('hide',!u);$('shSave').textContent=u?'Update':'Link';
+ $('shHow').open=!u&&$('shHow').open;
+ $('shState').textContent=!u?'Not linked. Link a Google Sheet and every run saved on this phone is added to it as it happens, with a PRs tab (one row per athlete) and a tab for each day.'
+  :dirty?'Linked, but the last send failed (no signal?). Everything is sent again with the next run, or tap Send all results now.'
+  :'Linked ✓ New runs go to your sheet as they are saved.'+(at?' Last sent '+new Date(at).toLocaleString()+'.':'');
+}
+async function shCheck(){
+ const o=await R.sheetCheck();
+ if(o){$('shState').replaceChildren('Linked ✓ Your sheet has '+o.rows+' rows. New runs go to it as they are saved. ',el('a',{href:o.url,target:'_blank',rel:'noopener',style:'color:var(--acc);font-weight:700',text:'Open the sheet'}))}
+ else $('shState').textContent='The sheet didn’t answer. In Apps Script check: Deploy → Manage deployments shows a Web app with Who has access: Anyone, and you pasted the newest code (after pasting new code, use Manage deployments → Edit → Version: New version → Deploy). Then tap Send all results now again.';
+ return o;
+}
+$('shSave').onclick=async()=>{
+ const u=$('shUrl').value.trim();
+ if(!R.SHEET_RE.test(u)){$('shState').textContent='That doesn’t look like a web app URL. It starts with https://script.google.com/ and ends with /exec (in Apps Script: Deploy → Manage deployments → copy the Web app URL).';return}
+ R.put('sheet',u);$('shState').textContent='Sending your results…';await R.sheetSendAll();$('shState').textContent='Sent. Checking the sheet…';await new Promise(r=>setTimeout(r,2500));shCheck();
+};
+$('shAll').onclick=async()=>{$('shState').textContent='Sending your results…';await R.sheetSendAll();$('shState').textContent='Sent. Checking the sheet…';await new Promise(r=>setTimeout(r,2500));shCheck()};
+$('shOff').onclick=()=>{R.put('sheet','');$('shUrl').value='';shUI()};
+shUI();if(R.sheetUrl())shCheck();
+
+/* ---------- Excel: a real .xlsx with the same tabs as the Google Sheet (PRs, one per day) ---------- */
+const layout=new Function($('gsSrc').textContent+';return layout')();
+function xlsx(sheets){
+ const enc=new TextEncoder(),X=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+ const sheetXml=(rows,nFirst)=>'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" xSplit="'+nFirst+'" topLeftCell="'+col(nFirst)+'2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+Math.max(1,rows[0].length)+'" width="14" customWidth="1"/></cols><sheetData>'+
+  rows.map((r,ri)=>'<row r="'+(ri+1)+'">'+r.map((v,ci)=>{const ref=col(ci)+(ri+1);
+   if(v===''||v==null)return'';
+   if(typeof v==='number')return'<c r="'+ref+'" s="2"><v>'+v+'</v></c>';
+   return'<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t>'+X(v)+'</t></is></c>'}).join('')+'</row>').join('')+'</sheetData></worksheet>';
+ const files=[
+  ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((s,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('')+'</Types>'],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((s,i)=>'<sheet name="'+X(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets></workbook>'],
+  ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((s,i)=>'<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>').join('')+'<Relationship Id="rId'+(sheets.length+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+  ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F5EE"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+  ...sheets.map((s,i)=>['xl/worksheets/sheet'+(i+1)+'.xml',sheetXml(s.rows,s.first)])
+ ].map(([n,t])=>[enc.encode(n),enc.encode(t)]);
+ /* zip, stored (no compression) */
+ const crcT=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0}
+ const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+ const parts=[],cen=[];let off=0;
+ const h=(n,len)=>{const a=new Uint8Array(len),v=new DataView(a.buffer);return{a,v}};
+ files.forEach(([name,data])=>{
+  const c=crc(data),L=h(0,30);L.v.setUint32(0,0x04034b50,true);L.v.setUint16(4,20,true);L.v.setUint32(14,c,true);L.v.setUint32(18,data.length,true);L.v.setUint32(22,data.length,true);L.v.setUint16(26,name.length,true);
+  parts.push(L.a,name,data);
+  const C=h(0,46);C.v.setUint32(0,0x02014b50,true);C.v.setUint16(4,20,true);C.v.setUint16(6,20,true);C.v.setUint32(16,c,true);C.v.setUint32(20,data.length,true);C.v.setUint32(24,data.length,true);C.v.setUint16(28,name.length,true);C.v.setUint32(42,off,true);
+  cen.push(C.a,name);off+=30+name.length+data.length;
+ });
+ const cl=cen.reduce((a,b)=>a+b.length,0),E=h(0,22);E.v.setUint32(0,0x06054b50,true);E.v.setUint16(8,files.length,true);E.v.setUint16(10,files.length,true);E.v.setUint32(12,cl,true);E.v.setUint32(16,off,true);
+ return new Blob([...parts,...cen,E.a],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+$('csv').onclick=()=>{
+ const L=layout(R.sheetRows(R.runs()));
+ const sheets=[{name:'PRs',rows:L.prs,first:1},...Object.keys(L.days).sort().reverse().map(d=>({name:d,rows:L.days[d],first:2}))];
+ const a=el('a',{href:URL.createObjectURL(xlsx(sheets)),download:'sprintgate-results-'+new Date().toISOString().slice(0,10)+'.xlsx'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+render();
+}
+</script>
+</body></html>

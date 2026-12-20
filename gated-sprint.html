@@ -59,7 +59,7 @@ a.home{display:inline-block;color:var(--mut);text-decoration:none;font-size:14px
 .kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
 h1{letter-spacing:-.02em}
 </style></head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><a class="all" href="./#timers">All timers</a></nav>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><span style="display:flex;gap:14px"><a class="all" href="results.html" target="_blank" rel="noopener">Results</a><a class="all" href="./#timers">All timers</a></span></nav>
 <p class="kick">Timer 03 · 3 phones</p>
 <h1>Start gated sprint</h1>
 <p class="sub">Three phones. The start phone calls the commands and fires GO. Gate 2’s camera stops split 1 and starts split 2, gate 3’s camera stops the clock.</p>
@@ -88,13 +88,15 @@ h1{letter-spacing:-.02em}
   <button id="fire" disabled>FIRE</button>
   <button class="alt hide" id="cancel">Cancel (false start)</button>
   <div class="row">
-   <div><label for="d1">Start → gate 2 (m)</label><input type="number" id="d1" value="10" min="0" step="0.5" inputmode="decimal"></div>
-   <div><label for="d2">Gate 2 → gate 3 (m)</label><input type="number" id="d2" value="20" min="0" step="0.5" inputmode="decimal"></div>
+   <div><label for="d1">Start → gate 2 (<span class="duL">m</span>)</label><input type="number" id="d1" value="10" min="0" step="0.5" inputmode="decimal"></div>
+   <div><label for="d2">Gate 2 → gate 3 (<span class="duL">m</span>)</label><input type="number" id="d2" value="20" min="0" step="0.5" inputmode="decimal"></div>
   </div>
+  <div class="seg" id="duSeg" role="group" aria-label="Distance unit"><button type="button" data-du="m">metres</button><button type="button" data-du="ft">feet</button><button type="button" data-du="yd">yards</button></div>
   <label>Show speed in</label>
   <div class="seg" id="unitSeg" role="group" aria-label="Speed units">
    <button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button>
   </div>
+  <div id="athPick"></div>
   <ol id="sRes"></ol>
   <details open><summary>Start commands: On your marks · Set · GO</summary>
    <p class="mut">Each wait is picked at random between the two numbers, so the athlete can’t guess the gun. Make both numbers the same for a fixed wait.</p>
@@ -171,6 +173,7 @@ h1{letter-spacing:-.02em}
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.js"></script>
+<script src="lib/results.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -306,6 +309,11 @@ function speedText(d,T,u){if(!(d>0)||!(T>0))return'';const U=UNITS[u||unit]||UNI
 function unitButtons(){document.querySelectorAll('#unitSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===unit?'true':'false'))}
 document.querySelectorAll('#unitSeg button').forEach(b=>b.onclick=()=>{unit=b.dataset.u;store('unit',unit);unitButtons();refreshRes()});
 unitButtons();
+/* the distance boxes can be in metres, feet or yards; splits, speeds and saved runs use metres */
+let du=SGR.okDU(store('du'));
+function duUI(){document.querySelectorAll('#duSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.du===du?'true':'false'));document.querySelectorAll('.duL').forEach(e=>e.textContent=SGR.DU[du].l)}
+document.querySelectorAll('#duSeg button').forEach(b=>b.onclick=()=>{du=b.dataset.du;store('du',du);duUI()});
+duUI();SGR.mountPicker($('athPick'));
 const fmt=T=>T!=null&&isFinite(T)?T.toFixed(2)+' s':'missed';
 /* r = {T1,T2,Tt,d1,d2}: split 1 start → gate 2, split 2 gate 2 → gate 3, total start → gate 3 */
 function splitLines(r,u){
@@ -334,7 +342,7 @@ function onStartMsg(m){
  }
 }
 function calc(){
- const r={d1:+$('d1').value||0,d2:+$('d2').value||0,T1:null,T2:null,Tt:null};
+ const r={d1:SGR.toM($('d1').value,du),d2:SGR.toM($('d2').value,du),T1:null,T2:null,Tt:null};
  if(run.tMid!=null)r.T1=(run.tMid-tStart)/1000;
  if(run.tFin!=null){r.Tt=(run.tFin-tStart)/1000;if(run.tMid!=null)r.T2=(run.tFin-run.tMid)/1000}
  run.r=r;drawSplits($('sSplits'),r);
@@ -344,6 +352,7 @@ function finish(){
  const r=run.r;firing=false;$('cancel').classList.add('hide');$('sTime').classList.remove('split2');
  $('sTime').textContent=r.Tt.toFixed(2);$('sLab').textContent='Total';
  sendTwice({k:'result',...r,u:unit});
+ if(r.Tt>0||r.T1>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'gated',d1:r.d1,d2:r.d2,T1:r.T1,T2:r.T2,Tt:r.Tt,du}));
  const li=document.createElement('li');li._r=r;li.append('Total '+fmt(r.Tt)+' ');const s=document.createElement('small');s.className='spd';s.style.display='block';s.textContent=resSmall(r);li.append(s);$('sRes').prepend(li);
  for(const mid of [run.midMid,run.finMid])if(typeof mid==='string'){medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No photo came from this gate')},12000)}}
  setT('sState','Finished ✓ '+fmt(r.Tt),'ok');gArm.mid=gArm.fin=false;setTimeout(updFire,1500);

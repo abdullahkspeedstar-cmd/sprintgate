@@ -57,7 +57,7 @@ a.home{display:inline-block;color:var(--mut);text-decoration:none;font-size:14px
 .kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
 h1{letter-spacing:-.02em}
 </style></head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><a class="all" href="./#timers">All timers</a></nav>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><span style="display:flex;gap:14px"><a class="all" href="results.html" target="_blank" rel="noopener">Results</a><a class="all" href="./#timers">All timers</a></span></nav>
 <p class="kick">Timer 02 · 2 phones</p>
 <h1>Speed gates</h1>
 <p class="sub">Two camera gates. The runner crossing gate 1 starts the clock, crossing gate 2 stops it, and you get the speed between them.</p>
@@ -108,12 +108,14 @@ h1{letter-spacing:-.02em}
   <p class="st" id="fState">Not linked</p>
   <button class="alt hide" id="cancelRun">Cancel this run</button>
   <div class="row">
-   <div><label for="dist">Distance between the gates (m)</label><input type="number" id="dist" value="20" min="0" step="0.5" inputmode="decimal"></div>
+   <div><label for="dist">Distance between the gates (<span class="duL">m</span>)</label><input type="number" id="dist" value="20" min="0" step="0.5" inputmode="decimal"></div>
   </div>
+  <div class="seg duSeg" id="duSeg" role="group" aria-label="Distance unit"><button type="button" data-du="m">metres</button><button type="button" data-du="ft">feet</button><button type="button" data-du="yd">yards</button></div>
   <label>Show speed in</label>
   <div class="seg" id="unitSeg" role="group" aria-label="Speed units">
    <button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button>
   </div>
+  <div id="athPick" class="hide"></div>
   <button class="alt" id="wave">Test: wave through the line</button>
   <details><summary>Diagnostics: replay a clip through the detector</summary>
    <p class="mut">Pick a clip saved by "Record a clip of each run" (or any video of the line). Every frame goes through the same detector, and you get a per-frame CSV, a summary and the frames around the crossing. Clips saved here remember where the line was.</p>
@@ -134,6 +136,7 @@ h1{letter-spacing:-.02em}
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.js"></script>
+<script src="lib/results.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -221,10 +224,17 @@ let unit=['ms','kmh','mph'].includes(store('unit'))?store('unit'):'kmh';
 const UNITS={ms:['m/s',1],kmh:['km/h',3.6],mph:['mph',2.2369363]};
 function speedText(d,T){if(!(d>0)||!(T>0))return'';const u=UNITS[unit]||UNITS.kmh,v=d/T*u[1];return v.toFixed(unit==='ms'?2:1)+' '+u[0]}
 function unitButtons(){document.querySelectorAll('#unitSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===unit?'true':'false'))}
-function sendCfg(){if(linked)sendTwice({k:'cfg',d:+$('dist').value||0,u:unit})}
+/* the distance box can be in metres, feet or yards; times, speeds and saved runs use metres */
+let du=SGR.okDU(store('du'));
+const distM=()=>SGR.toM($('dist').value,du);
+function duUI(){document.querySelectorAll('#duSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.du===du?'true':'false'));document.querySelectorAll('.duL').forEach(e=>e.textContent=SGR.DU[du].l)}
+document.querySelectorAll('#duSeg button').forEach(b=>b.onclick=()=>{du=b.dataset.du;store('du',du);duUI();refreshSpeeds();sendCfg()});
+duUI();
+function sendCfg(){if(linked)sendTwice({k:'cfg',d:+$('dist').value||0,du,u:unit})}
 function applyCfg(m){
  if(isFinite(+m.d)&&+m.d>=0){$('dist').value=+m.d;store('dist',$('dist').value)}
  if(UNITS[m.u]){unit=m.u;store('unit',unit);unitButtons()}
+ if(SGR.DU[m.du]){du=m.du;store('du',du);duUI()}
  refreshSpeeds();
 }
 /* every result keeps its time and distance, so switching units rewrites the speeds already shown */
@@ -233,7 +243,7 @@ function refreshSpeeds(){
  if(lastRes)$('fSpeed').textContent=speedText(lastRes.d,lastRes.T);
 }
 let lastRes=null;
-const resText=(T,d)=>d>0?d+' m · '+speedText(d,T):'no distance set';
+const resText=(T,d)=>d>0?SGR.distText(d,du)+' · '+speedText(d,T):'no distance set';
 document.querySelectorAll('#unitSeg button').forEach(b=>b.onclick=()=>{unit=b.dataset.u;store('unit',unit);unitButtons();refreshSpeeds();sendCfg()});
 $('dist').addEventListener('change',sendCfg);
 unitButtons();
@@ -250,6 +260,7 @@ function drawQR(text){
 let tStart=0,startShot=null;
 $('bG1').onclick=()=>{
  role='start';show('vGate');wake();
+ $('athPick').classList.remove('hide');SGR.mountPicker($('athPick'));
  code=newCode();$('pairBox').classList.remove('hide');
  drawQR(location.origin+location.pathname+'#'+code);connect();openCam();
 };
@@ -262,6 +273,7 @@ function onG1Msg(m){
  else if(m.k==='result'){
   const T=+m.T,d=+m.d||0;fstate='done';$('cancelRun').classList.add('hide');showResult(T,d);
   const li=addRes(T,d);
+  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'fly',d,T,du:SGR.okDU(m.du||du)}));
   if(startShot){const c=startShot;startShot=null;try{stamp(c,0,0,false,'Gate 1');attachPhoto(li,c,T,false,'Gate 1 photo')}catch(e){}}
   if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for the gate 2 photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No photo came from gate 2')},12000)}}
  }
@@ -333,11 +345,11 @@ function crossed(tf,shot){
   tStart=tf;startShot=shot;sendTwice({k:'go',ta:tf});fstate='go';fUI();
   $('fSpeed').textContent='';$('cancelRun').classList.remove('hide');return;
  }
- const T=(tf-tEmit)/1000,d=+$('dist').value||0;
+ const T=(tf-tEmit)/1000,d=distM();
  $('cancelRun').classList.add('hide');fstate='done';showResult(T,d);
  const li=addRes(T,d);
  if(shot&&li)try{stamp(shot,T,d,false,'Gate 2');attachPhoto(li,shot,T,false,'Gate 2 photo')}catch(e){}
- const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,mid});
+ const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,du,mid});
  shareMedia(tf,shot,T,d,mid);
  setTimeout(doSync,2500);
 }
@@ -448,7 +460,7 @@ function snap(){
 function stamp(c,T,d,test,label){
  const x=c.getContext('2d'),w=c.width,h=c.height,u=Math.max(w,h)/100;
  drawROI(x,0,0,w,h,lastC); /* the exact pixels the detector sampled, not the on-screen line */
- const big=(test?'Test  ':'')+(label?label+'  ':'')+(T>0?T.toFixed(2)+' s':''),small=(d>0&&T>0?d+' m · '+speedText(d,T)+' · ':'')+new Date().toLocaleString();
+ const big=(test?'Test  ':'')+(label?label+'  ':'')+(T>0?T.toFixed(2)+' s':''),small=(d>0&&T>0?SGR.distText(d,du)+' · '+speedText(d,T)+' · ':'')+new Date().toLocaleString();
  const fb=Math.round(u*5.2),fs=Math.round(u*2.2);
  x.font='800 '+fb+'px system-ui,sans-serif';const wb=x.measureText(big).width;x.font='500 '+fs+'px system-ui,sans-serif';const ws=x.measureText(small).width;
  const pad=u*1.4,bw=Math.max(wb,ws)+pad*2,bh=fb+fs+pad*2.4;

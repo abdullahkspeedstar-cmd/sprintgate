@@ -56,7 +56,7 @@ a.home{display:inline-block;color:var(--mut);text-decoration:none;font-size:14px
 .kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
 h1{letter-spacing:-.02em}
 </style></head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><a class="all" href="./#timers">All timers</a></nav>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><span style="display:flex;gap:14px"><a class="all" href="results.html" target="_blank" rel="noopener">Results</a><a class="all" href="./#timers">All timers</a></span></nav>
 <p class="kick">Timer 01 · 2 phones</p>
 <h1>Start timer</h1>
 <p class="sub">Two-phone sprint timer. The gun starts the clock, the camera stops it.</p>
@@ -80,6 +80,9 @@ h1{letter-spacing:-.02em}
   <p class="st" id="sState">Waiting for the finish phone</p>
   <button id="fire" disabled>FIRE</button>
   <button class="alt hide" id="cancel">Cancel (false start)</button>
+  <div id="athPick"></div>
+  <label>Show speed in</label>
+  <div class="seg suSeg" role="group" aria-label="Speed units"><button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button></div>
   <ol id="sRes"></ol>
   <details open><summary>Start commands: On your marks · Set · GO</summary>
    <p class="mut">Each wait is picked at random between the two numbers, so the athlete can’t guess the gun. Make both numbers the same for a fixed wait.</p>
@@ -134,9 +137,12 @@ h1{letter-spacing:-.02em}
   <div class="time" id="fTime">0.00</div>
   <p class="st" id="fState">Not linked</p>
   <div class="row">
-   <div><label for="dist">Distance (m)</label><input type="number" id="dist" value="40" min="0" inputmode="decimal"></div>
+   <div><label for="dist">Distance (<span class="duL">m</span>)</label><input type="number" id="dist" value="40" min="0" inputmode="decimal"></div>
    <div><button class="alt" id="wave">Test: wave through the line</button></div>
   </div>
+  <div class="seg duSeg" role="group" aria-label="Distance unit"><button type="button" data-du="m">metres</button><button type="button" data-du="ft">feet</button><button type="button" data-du="yd">yards</button></div>
+  <label>Show speed in</label>
+  <div class="seg suSeg" role="group" aria-label="Speed units"><button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button></div>
   <details><summary>Diagnostics: replay a clip through the detector</summary>
    <p class="mut">Pick a clip saved by "Record a clip of each run" (or any video of the line). Every frame goes through the same detector, and you get a per-frame CSV, a summary and the frames around the crossing. Clips saved here remember where the line was.</p>
    <input type="file" id="rpFile" accept="video/*">
@@ -156,6 +162,7 @@ h1{letter-spacing:-.02em}
 <script src="lib/mqtt.min.js"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.js"></script>
+<script src="lib/results.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -177,6 +184,20 @@ if(store('det')!=='2'){try{localStorage.removeItem('sg5.sens')}catch(e){}store('
 /* the finish line is straight, edge to edge, either vertical or horizontal; only its position slides */
 let lineMode='v',linePos=.5;
 try{const l=JSON.parse(store('line2')||'null');if(l&&(l.m==='v'||l.m==='h')&&l.p>=0&&l.p<=1){lineMode=l.m;linePos=l.p}else{const o=JSON.parse(store('line')||'null');if(o&&o.A&&o.B)linePos=(o.A.x+o.B.x)/2}}catch(e){}
+/* distance unit (m, ft, yd) for the distance box; speeds in m/s, km/h or mph. Distances travel between phones in metres. */
+let du=SGR.okDU(store('du')),unit=SGR.okSU(store('unit'));
+const distM=()=>SGR.toM($('dist').value,du);
+function unitUI(){
+ document.querySelectorAll('.duSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.du===du?'true':'false'));
+ document.querySelectorAll('.suSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===unit?'true':'false'));
+ document.querySelectorAll('.duL').forEach(e=>e.textContent=SGR.DU[du].l);
+ document.querySelectorAll('li[data-t]').forEach(li=>{const s=li.querySelector('small');if(s)s.textContent=resText(+li.dataset.t,+li.dataset.d,li.dataset.du)});
+}
+document.querySelectorAll('.duSeg button').forEach(b=>b.onclick=()=>{du=b.dataset.du;store('du',du);unitUI()});
+document.querySelectorAll('.suSeg button').forEach(b=>b.onclick=()=>{unit=b.dataset.u;store('unit',unit);unitUI()});
+const resText=(T,d,u)=>d>0?SGR.distText(d,u||du)+' · '+SGR.speedText(d,T,unit):'';
+setTimeout(unitUI);
+SGR.mountPicker($('athPick'));
 function setLine(){if(lineMode==='v'){A={x:linePos,y:.03};B={x:linePos,y:.97}}else{A={x:.03,y:linePos};B={x:.97,y:linePos}}}
 setLine();
 function show(v){['home','vStart','vFinish'].forEach(i=>$(i).classList.toggle('hide',i!==v));$('back').classList.toggle('hide',v==='home')}
@@ -265,7 +286,8 @@ function onStartMsg(m){
  else if(m.k==='mc')onMediaChunk(m);
  else if(m.k==='result'){
   firing=false;$('cancel').classList.add('hide');
-  const T=+m.T;$('sTime').textContent=T.toFixed(2);const li=addRes('sRes',T,m.d);
+  const T=+m.T,rd=+m.d||0,rdu=SGR.okDU(m.du);$('sTime').textContent=T.toFixed(2);const li=addRes('sRes',T,rd,false,rdu);
+  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'start',d:rd,T,du:rdu}));
   if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for finish photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No finish photo came from the finish phone')},12000)}}
   setT('sState','Finish: '+T.toFixed(2)+' s','ok');fArmed=false;setTimeout(updFire,1500);
  }
@@ -408,18 +430,19 @@ function onFinishMsg(m){
 $('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;clear=false;fstate='test';fUI();recStart()};
 function crossed(tf,shot){
  if(rec){rec.stopping=true;recStop(1500)}
- const T=(tf-tEmit)/1000,test=fstate==='test',d=+$('dist').value||0;
+ const T=(tf-tEmit)/1000,test=fstate==='test',d=distM();
  $('fTime').textContent=T.toFixed(2);const li=addRes('fRes',T,test?null:d,test);
  if(shot&&li)try{stamp(shot,T,test?0:d,test);attachPhoto(li,shot,T,test)}catch(e){}
  if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
  if(test){arm();setT('fState','Test: line triggered ✓','ok');return}
- const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,mid});fstate='done';fUI();
+ const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,du,mid});fstate='done';fUI();
  shareMedia(tf,shot,T,d,mid);
  setTimeout(doSync,2500);
 }
-function addRes(id,T,d,test){
+function addRes(id,T,d,test,u){
  const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
- const s=document.createElement('small');s.textContent=test?'test':(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h':'');li.append(s);$(id).prepend(li);
+ const s=document.createElement('small');s.textContent=test?'test':resText(T,d,u);li.append(s);$(id).prepend(li);
+ if(!test){li.dataset.t=T;li.dataset.d=d||0;li.dataset.du=u||du}
  return li;
 }
 
@@ -522,7 +545,7 @@ function snap(){
 function stamp(c,T,d,test){
  const x=c.getContext('2d'),w=c.width,h=c.height,u=Math.max(w,h)/100;
  drawROI(x,0,0,w,h,lastC); /* the exact pixels the detector sampled, not the on-screen line */
- const big=(test?'Test  ':'')+T.toFixed(2)+' s',small=(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h · ':'')+new Date().toLocaleString();
+ const big=(test?'Test  ':'')+T.toFixed(2)+' s',small=(d?resText(T,d)+' · ':'')+new Date().toLocaleString();
  const fb=Math.round(u*5.2),fs=Math.round(u*2.2);
  x.font='800 '+fb+'px system-ui,sans-serif';const wb=x.measureText(big).width;x.font='500 '+fs+'px system-ui,sans-serif';const ws=x.measureText(small).width;
  const pad=u*1.4,bw=Math.max(wb,ws)+pad*2,bh=fb+fs+pad*2.4;

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>SprintGate · Sprint timing with the phones you already have</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#0a1224">
 <meta name="description" content="Camera-based sprint timing that runs in the browser. Gun starts, flying starts and split times with two or three phones.">
 <script>
 /* Old pairing links pointed at this page (…/#abcde). Send them to the timer. */
@@ -10,8 +10,8 @@
 </script>
 <style>
 :root{
- --bg:#0a0d12;--s1:#10151c;--s2:#161d26;--ink:#eef2f6;--mut:#8a96a5;--dim:#5b6676;--rule:#222b36;
- --acc:#22d37a;--acc2:#7cf0b4;--lane:rgba(238,242,246,.07);color-scheme:dark
+ --bg:#0a1224;--s1:#0f1930;--s2:#15223d;--ink:#eef2f6;--mut:#97a5bb;--dim:#5b6676;--rule:#22314d;
+ --acc:#c8ff2e;--acc2:#e2ff8a;--lane:rgba(238,242,246,.07);color-scheme:dark
 }
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
@@ -24,21 +24,21 @@ a{color:inherit}
 .kicker{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
 
 /* header */
-header{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.82);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
+header{position:sticky;top:0;z-index:20;background:rgba(10,18,36,.82);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
 header .wrap{display:flex;align-items:center;gap:20px;height:64px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none}
 .mark{width:28px;height:28px;display:block}
 nav{margin-left:auto;display:flex;align-items:center;gap:2px}
 nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:0 12px;height:44px;display:flex;align-items:center;border-radius:10px}
 nav a:hover{color:var(--ink)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--acc);color:#04140b;border:1px solid var(--acc);transition:background .15s,border-color .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--acc);color:#0a1224;border:1px solid var(--acc);transition:background .15s,border-color .15s}
 .btn:hover{background:var(--acc2);border-color:var(--acc2)}
-nav a.btn{color:#04140b;margin-left:8px}
+nav a.btn{color:#0a1224;margin-left:8px}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
 .btn.ghost:hover{border-color:var(--mut);background:transparent}
-.btn.sm{height:40px;padding:0 14px;font-size:15px}
+.btn.sm{white-space:nowrap;height:40px;padding:0 14px;font-size:15px}
 .btn svg{width:16px;height:16px}
-@media (max-width:760px){nav a.opt{display:none}}
+@media (max-width:760px){nav a.opt{display:none}}@media (max-width:400px){nav a{padding:0 8px}.brand{font-size:16px}}
 
 /* hero */
 .hero{position:relative;padding:88px 0 72px;border-bottom:1px solid var(--rule);overflow:hidden}
@@ -56,7 +56,7 @@ h1 em{font-style:normal;color:var(--acc)}
 .board{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--rule);border-radius:20px;padding:22px 22px 18px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
 .board .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
 .live{display:flex;align-items:center;gap:6px;color:var(--acc)}
-.live i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(34,211,122,.18)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(200,255,46,.18)}
 .big{font:800 clamp(56px,8vw,88px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em;margin:18px 0 4px;font-variant-numeric:tabular-nums}
 .big small{font-size:.32em;color:var(--mut);letter-spacing:0;margin-left:6px}
 .board .unit{color:var(--mut);font-size:14px;margin:0 0 16px}
@@ -117,20 +117,30 @@ footer{padding:40px 0 56px;color:var(--dim);font-size:14px}
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
 footer nav{margin-left:0}
 footer nav a{font-size:14px;height:36px;padding:0 10px}
-</style></head><body>
+footer .brand{color:var(--ink);font-size:16px}
+.ig{display:inline-flex;align-items:center;gap:8px;color:var(--mut);text-decoration:none;min-height:44px}.ig:hover{color:var(--acc)}.ig svg{width:18px;height:18px}
+h1{font-weight:900;letter-spacing:-.04em}
+.hero::after{content:"";position:absolute;right:-10%;top:-30%;width:60%;height:120%;background:radial-gradient(closest-side,rgba(200,255,46,.10),transparent);pointer-events:none}
+.board{border-color:#2a3d5e}
+</style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>/* brand */h1,h2,h3,.brand,.topbar>a:first-child,.kick,.kicker{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.kick,.kicker{letter-spacing:.16em}.brand .g,.topbar .g{color:var(--acc)}</style>
+</head><body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
  <defs>
   <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-gun" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#161d26" stroke="currentColor" stroke-width="1.6"/><path d="M9 10v4h2l3 2.5v-9L11 10z" fill="currentColor"/></symbol>
-  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#161d26" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-gun" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#15223d" stroke="currentColor" stroke-width="1.6"/><path d="M9 10v4h2l3 2.5v-9L11 10z" fill="currentColor"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#15223d" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
  </defs>
 </svg>
 
 <header><div class="wrap">
  <a class="brand" href="./" aria-label="SprintGate home">
-  <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>
-  SprintGate
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#c8ff2e"/><path d="M15 13v38M49 13v38" stroke="#0a1224" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0a1224" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0a1224"/></svg>
+  <span>Sprint<span class="g">Gate</span></span>
  </a>
  <nav aria-label="Main">
   <a href="#timers" class="opt">Timers</a>
@@ -184,9 +194,9 @@ footer nav a{font-size:14px;height:36px;padding:0 10px}
      <ul><li>On your marks · Set · GO</li><li>Random holds</li><li>Finish photo</li></ul>
     </div>
     <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone at the start line, camera phone at the finish">
-     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
-     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#22d37a" stroke-width="2"/>
-     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#22d37a"/>
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#15223d"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#97a5bb" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#c8ff2e" stroke-width="2"/>
+     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#c8ff2e"/>
      <text x="24" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">START</text><text x="296" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">FINISH</text>
     </svg>
     <a class="btn go" href="start-timer.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -200,10 +210,10 @@ footer nav a{font-size:14px;height:36px;padding:0 10px}
      <ul><li>Runner starts the clock</li><li>m/s · km/h · mph</li><li>Photo at both gates</li></ul>
     </div>
     <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Run-up, then camera gate 1 and camera gate 2">
-     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M8 36H90" stroke="#5b6676" stroke-width="2" stroke-dasharray="2 5"/><path d="M84 32l6 4-6 4" fill="none" stroke="#5b6676" stroke-width="2"/>
-     <path d="M110 36H286" stroke="#22d37a" stroke-width="2"/>
-     <line x1="110" y1="22" x2="110" y2="50" stroke="#22d37a" stroke-width="2"/><line x1="286" y1="22" x2="286" y2="50" stroke="#22d37a" stroke-width="2"/>
-     <use href="#i-cam" x="98" y="0" width="24" height="24" color="#22d37a"/><use href="#i-cam" x="274" y="0" width="24" height="24" color="#22d37a"/>
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#15223d"/><path d="M8 36H90" stroke="#5b6676" stroke-width="2" stroke-dasharray="2 5"/><path d="M84 32l6 4-6 4" fill="none" stroke="#5b6676" stroke-width="2"/>
+     <path d="M110 36H286" stroke="#c8ff2e" stroke-width="2"/>
+     <line x1="110" y1="22" x2="110" y2="50" stroke="#c8ff2e" stroke-width="2"/><line x1="286" y1="22" x2="286" y2="50" stroke="#c8ff2e" stroke-width="2"/>
+     <use href="#i-cam" x="98" y="0" width="24" height="24" color="#c8ff2e"/><use href="#i-cam" x="274" y="0" width="24" height="24" color="#c8ff2e"/>
      <text x="40" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">RUN-UP</text><text x="110" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 1</text><text x="286" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 2</text>
     </svg>
     <a class="btn go" href="speed-gates.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -217,9 +227,9 @@ footer nav a{font-size:14px;height:36px;padding:0 10px}
      <ul><li>Split 1 · split 2 · total</li><li>Speed per split</li><li>Results on every phone</li></ul>
     </div>
     <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone, camera gate 2 in the middle, camera gate 3 at the finish">
-     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
-     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/><line x1="140" y1="22" x2="140" y2="50" stroke="#22d37a" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#22d37a" stroke-width="2"/>
-     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="128" y="0" width="24" height="24" color="#22d37a"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#22d37a"/>
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#15223d"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#97a5bb" stroke-width="2"/><line x1="140" y1="22" x2="140" y2="50" stroke="#c8ff2e" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#c8ff2e" stroke-width="2"/>
+     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="128" y="0" width="24" height="24" color="#c8ff2e"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#c8ff2e"/>
      <text x="24" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">START</text><text x="140" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 2</text><text x="296" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 3</text>
     </svg>
     <a class="btn go" href="gated-sprint.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -233,11 +243,11 @@ footer nav a{font-size:14px;height:36px;padding:0 10px}
      <ul><li>Every 20 m split</li><li>Speed per split</li><li>Total and fastest split</li></ul>
     </div>
     <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone, then five camera gates spaced evenly to the finish">
-     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
-     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/>
-     <g stroke="#22d37a" stroke-width="2"><line x1="78.4" y1="22" x2="78.4" y2="50"/><line x1="132.8" y1="22" x2="132.8" y2="50"/><line x1="187.2" y1="22" x2="187.2" y2="50"/><line x1="241.6" y1="22" x2="241.6" y2="50"/><line x1="296" y1="22" x2="296" y2="50"/></g>
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#15223d"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#97a5bb" stroke-width="2"/>
+     <g stroke="#c8ff2e" stroke-width="2"><line x1="78.4" y1="22" x2="78.4" y2="50"/><line x1="132.8" y1="22" x2="132.8" y2="50"/><line x1="187.2" y1="22" x2="187.2" y2="50"/><line x1="241.6" y1="22" x2="241.6" y2="50"/><line x1="296" y1="22" x2="296" y2="50"/></g>
      <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/>
-     <use href="#i-cam" x="68.4" y="2" width="20" height="20" color="#22d37a"/><use href="#i-cam" x="122.8" y="2" width="20" height="20" color="#22d37a"/><use href="#i-cam" x="177.2" y="2" width="20" height="20" color="#22d37a"/><use href="#i-cam" x="231.6" y="2" width="20" height="20" color="#22d37a"/><use href="#i-cam" x="286" y="2" width="20" height="20" color="#22d37a"/>
+     <use href="#i-cam" x="68.4" y="2" width="20" height="20" color="#c8ff2e"/><use href="#i-cam" x="122.8" y="2" width="20" height="20" color="#c8ff2e"/><use href="#i-cam" x="177.2" y="2" width="20" height="20" color="#c8ff2e"/><use href="#i-cam" x="231.6" y="2" width="20" height="20" color="#c8ff2e"/><use href="#i-cam" x="286" y="2" width="20" height="20" color="#c8ff2e"/>
      <g fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace"><text x="24" y="68">0</text><text x="78.4" y="68">20</text><text x="132.8" y="68">40</text><text x="187.2" y="68">60</text><text x="241.6" y="68">80</text><text x="296" y="68">100 m</text></g>
     </svg>
     <a class="btn go" href="split-sprint.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
@@ -279,7 +289,8 @@ footer nav a{font-size:14px;height:36px;padding:0 10px}
 </main>
 
 <footer><div class="wrap">
- <span>SprintGate · draft</span>
- <nav aria-label="Timers"><a href="start-timer.html">Start timer</a><a href="speed-gates.html">Speed gates</a><a href="gated-sprint.html">Start gated sprint</a><a href="split-sprint.html">Split sprint</a><a href="results.html">Results</a><a href="conversions.html">Conversions</a><a href="ai-analysis.html">AI analysis</a></nav>
+ <a class="brand" href="./"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#c8ff2e"/><path d="M15 13v38M49 13v38" stroke="#0a1224" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0a1224" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0a1224"/></svg><span>Sprint<span class="g">Gate</span></span></a>
+ <a class="ig" href="https://www.instagram.com/akhan3lite/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg>@akhan3lite</a>
+ <nav aria-label="Timers"><a href="start-timer.html">Start timer</a><a href="speed-gates.html">Speed gates</a><a href="gated-sprint.html">Start gated sprint</a><a href="split-sprint.html">Split sprint</a><a href="results.html">Results</a><a href="conversions.html">Conversions</a></nav>
 </div></footer>
 </body></html>

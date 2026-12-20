@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Start timer · SprintGate</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#0a1224">
 <style>
-:root{--bg:#0b0f14;--card:#151b23;--ink:#f2f5f8;--mut:#8b97a6;--acc:#22d37a;--red:#ff4d3d;--amb:#ffb020;--line:#2a333f;color-scheme:dark}
+:root{--bg:#0a1224;--card:#111c33;--ink:#f2f5f8;--mut:#97a5bb;--acc:#c8ff2e;--red:#ff4d3d;--amb:#ffb020;--line:#24344f;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
@@ -12,7 +12,7 @@ main{max-width:560px;margin:0 auto;padding:16px}
 h1{font-size:30px;line-height:1.05;margin:4px 0 2px}
 .sub{color:var(--mut);margin:0 0 14px}
 .card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
-button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px;min-height:52px;width:100%;background:var(--acc);color:#04140b;margin:6px 0;touch-action:manipulation}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px;min-height:52px;width:100%;background:var(--acc);color:#0a1224;margin:6px 0;touch-action:manipulation}
 button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
 button:disabled{opacity:.3}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -43,9 +43,9 @@ li .thumb img{display:block;width:100%;height:auto}
 .pv{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px}
 .pvBox{width:100%;max-width:960px;max-height:100%;display:flex;flex-direction:column;gap:10px}
 .pvBox img{width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:10px;background:#000}
-a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#22d37a;color:#06130c;font-weight:700;text-decoration:none;flex:1}
-.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:#1b2330;color:var(--ink);border:1px solid #2c3746;border-radius:10px}
-.seg button[aria-pressed="true"]{background:#22d37a;color:#06130c;border-color:#22d37a;font-weight:700}
+a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#c8ff2e;color:#0a1224;font-weight:700;text-decoration:none;flex:1}
+.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:#18264a;color:var(--ink);border:1px solid #2c3746;border-radius:10px}
+.seg button[aria-pressed="true"]{background:#c8ff2e;color:#0a1224;border-color:#c8ff2e;font-weight:700}
 details summary{cursor:pointer;color:var(--mut);padding:8px 0;min-height:44px}
 .trio{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:8px;align-items:center;margin:6px 0}.trio span{font-size:14px}
 label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0}label.chk input{width:22px;height:22px;flex:none}
@@ -55,8 +55,13 @@ a.home{display:inline-block;color:var(--mut);text-decoration:none;font-size:14px
 .topbar a.all{color:var(--mut);font-weight:600;font-size:14px}.topbar a.all:hover{color:var(--ink)}
 .kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
 h1{letter-spacing:-.02em}
-</style></head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><span style="display:flex;gap:14px"><a class="all" href="results.html" target="_blank" rel="noopener">Results</a><a class="all" href="./#timers">All timers</a></span></nav>
+</style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>/* brand */h1,h2,h3,.brand,.topbar>a:first-child,.kick,.kicker{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.kick,.kicker{letter-spacing:.16em}.brand .g,.topbar .g{color:var(--acc)}</style>
+</head><body><main>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#c8ff2e"/><path d="M15 13v38M49 13v38" stroke="#0a1224" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0a1224" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0a1224"/></svg><span>Sprint<span class="g">Gate</span></span></a><span style="display:flex;gap:14px"><a class="all" href="results.html" target="_blank" rel="noopener">Results</a><a class="all" href="./#timers">All timers</a></span></nav>
 <p class="kick">Timer 01 · 2 phones</p>
 <h1>Start timer</h1>
 <p class="sub">Two-phone sprint timer. The gun starts the clock, the camera stops it.</p>
@@ -523,7 +528,7 @@ function player(p){
  function draw(){
   const im=imgs[k];if(!im.complete||!im.naturalWidth){im.onload=draw;return}
   cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);
-  x.strokeStyle='rgba(34,211,122,.9)';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(A2.x*cv.width,A2.y*cv.height);x.lineTo(B2.x*cv.width,B2.y*cv.height);x.stroke();
+  x.strokeStyle='rgba(200,255,46,.9)';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(A2.x*cv.width,A2.y*cv.height);x.lineTo(B2.x*cv.width,B2.y*cv.height);x.stroke();
   const o=p.frames[k].o;lab.textContent=(o>=0?'+':'')+o+' ms from the crossing · frame '+(k+1)+'/'+p.frames.length;rng.value=k;
  }
  function stop(){clearTimeout(timer);timer=null;bPlay.textContent='Play';bPlay.setAttribute('aria-label','Play')}
@@ -695,7 +700,7 @@ function frame(t){
  motion=cover(C,R-W,R+W);const gate=motion>=sens;any=any||gate;
  row.gate=motion.toFixed(1);row.str=lastStretch.toFixed(1);row.win=lastWin.toFixed(1);
  if(motion<sens/2)clear=true;
- if(!rp)$('ln').setAttribute('stroke',gate?'#22d37a':'#ff4d3d');
+ if(!rp)$('ln').setAttribute('stroke',gate?'#c8ff2e':'#ff4d3d');
  /* background: frozen while anything in the band is lit (a crossing is in progress); if something stays lit for over 3 s,
     rows that are not lit start updating again so a parked bag or a new shadow is eventually absorbed */
  if(!any)litSince=0;else if(!litSince)litSince=t;
@@ -755,7 +760,7 @@ function logHeader(extra){
   '# exposure column: exposureTime from the camera settings, in 100 microsecond units, empty if this browser does not report it',
   ...(extra||[]),LOG_COLS].join('\n');
 }
-function csvLink(text,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.textContent=label;a.style.cssText='display:block;margin:4px 0;color:#22d37a';return a}
+function csvLink(text,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.textContent=label;a.style.cssText='display:block;margin:4px 0;color:#c8ff2e';return a}
 const stampName=()=>new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
 const lineTag=()=>'L'+[A.x,A.y,B.x,B.y].map(v=>v.toFixed(4)).join('_');
 /* the exact detector samples: gate points coloured by changed (red) or not (green), band edges and the read-back box in yellow.
@@ -765,7 +770,7 @@ function drawROI(x,ox,oy,w,h,C){
  x.save();x.strokeStyle='#ffd400';x.lineWidth=Math.max(1,sx*.5);x.setLineDash([]);
  x.strokeRect(ox+roi.box[0]*sx,oy+roi.box[1]*sy,roi.box[2]*sx,roi.box[3]*sy);
  x.fillStyle='#ffd400';for(let k=0;k<roi.ex.length;k++)x.fillRect(ox+(roi.ex[k]+.5)*sx-d/2,oy+(roi.ey[k]+.5)*sy-d/2,d,d);
- for(let k=0;k<roi.gx.length;k++){x.fillStyle=C&&C[(R-W)*N+k]?'#ff2d2d':'#22d37a';x.fillRect(ox+(roi.gx[k]+.5)*sx-d/2,oy+(roi.gy[k]+.5)*sy-d/2,d,d)}
+ for(let k=0;k<roi.gx.length;k++){x.fillStyle=C&&C[(R-W)*N+k]?'#ff2d2d':'#c8ff2e';x.fillRect(ox+(roi.gx[k]+.5)*sx-d/2,oy+(roi.gy[k]+.5)*sy-d/2,d,d)}
  x.restore();
 }
 /* live "what the detector sees": its own 320 px copy with the sampled pixels on top */
@@ -889,7 +894,7 @@ function recDone(){
  const r=rec;rec=null;if(!r||!r.parts.length)return;
  const ext=/mp4/.test(r.mt)?'mp4':'webm',b=new Blob(r.parts,{type:r.parts[0].type||r.mt}),base='sprintgate-clip-'+stampName()+'-'+lineTag();
  const li=document.createElement('li');li.append('Clip ');const s=document.createElement('small');s.textContent=(b.size/1e6).toFixed(1)+' MB';li.append(s);
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base+'.'+ext;a.textContent='Save clip';a.style.cssText='display:block;margin:4px 0;color:#22d37a';li.append(a);
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base+'.'+ext;a.textContent='Save clip';a.style.cssText='display:block;margin:4px 0;color:#c8ff2e';li.append(a);
  if($('dbgOn').checked)li.append(csvLink(logHeader(['# frames logged live during this clip'])+'\n'+LOG.slice(Math.max(0,r.log0-5)).join('\n'),base+'-live.csv','Save live frame log (CSV)'));
  $('fRes').prepend(li);
 }

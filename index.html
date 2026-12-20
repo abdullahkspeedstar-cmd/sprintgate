@@ -1,927 +1,264 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>SprintGate</title>
+<title>SprintGate · Sprint timing with the phones you already have</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0f14">
-<style>
-:root{--bg:#0b0f14;--card:#151b23;--ink:#f2f5f8;--mut:#8b97a6;--acc:#22d37a;--red:#ff4d3d;--amb:#ffb020;--line:#2a333f;color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
-main{max-width:560px;margin:0 auto;padding:16px}
-h1{font-size:30px;line-height:1.05;margin:4px 0 2px}
-.sub{color:var(--mut);margin:0 0 14px}
-.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
-button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px;min-height:52px;width:100%;background:var(--acc);color:#04140b;margin:6px 0;touch-action:manipulation}
-button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
-button:disabled{opacity:.3}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.huge{font-size:24px;min-height:130px}.huge small{display:block;font-size:15px;font-weight:500;opacity:.8}
-#fire{font-size:40px;min-height:150px;letter-spacing:.05em}
-.time{font:800 76px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0 4px}
-.st{font-weight:600;text-align:center;margin:8px 0}
-.ok{color:var(--acc)}.warn{color:var(--amb)}.bad{color:var(--red)}
-.mut{color:var(--mut);font-size:14px;margin:6px 0}
-.hide{display:none!important}
-.qr{display:block;margin:6px auto;width:min(78vw,300px);background:#fff;border-radius:12px;image-rendering:pixelated}
-.code{font:800 40px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.25em;text-align:center;margin:4px 0}
-.cam{position:relative;border-radius:14px;overflow:hidden;background:#000;min-height:180px;touch-action:none;user-select:none;-webkit-user-select:none}
-video{display:block;width:100%}
-.ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.dot{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px solid #fff;background:rgba(255,77,61,.8);pointer-events:none;box-shadow:0 0 0 1px #0009}
-.guide{position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border:4px solid #fff;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.45);pointer-events:none}
-.bar{height:10px;border-radius:5px;background:#0008;position:relative;overflow:hidden;margin:8px 0}
-.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc)}
-.bar b{position:absolute;top:0;bottom:0;width:3px;background:var(--red)}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
-input{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-input[type=range]{padding:0;border:0;accent-color:var(--acc)}
-ol{margin:8px 0;padding-left:24px;font-variant-numeric:tabular-nums}li{margin:4px 0}li small{color:var(--mut)}
-li .thumb{display:block;margin:6px 0 10px;padding:0;border:1px solid #2c3746;border-radius:10px;overflow:hidden;background:#000;width:100%;max-width:340px;min-height:0;cursor:zoom-in}
-li .thumb img{display:block;width:100%;height:auto}
-.pv{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px}
-.pvBox{width:100%;max-width:960px;max-height:100%;display:flex;flex-direction:column;gap:10px}
-.pvBox img{width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:10px;background:#000}
-a.btn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#22d37a;color:#06130c;font-weight:700;text-decoration:none;flex:1}
-.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:44px;padding:8px 4px;font-size:15px;background:#1b2330;color:var(--ink);border:1px solid #2c3746;border-radius:10px}
-.seg button[aria-pressed="true"]{background:#22d37a;color:#06130c;border-color:#22d37a;font-weight:700}
-details summary{cursor:pointer;color:var(--mut);padding:8px 0;min-height:44px}
-.trio{display:grid;grid-template-columns:minmax(0,1fr) 78px 78px;gap:8px;align-items:center;margin:6px 0}.trio span{font-size:14px}
-label.chk{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:10px 0}label.chk input{width:22px;height:22px;flex:none}
-</style></head><body><main>
-<h1>SprintGate</h1>
-<p class="sub">Two-phone sprint timer. The gun starts the clock, the camera stops it.</p>
-
-<section id="home">
- <button class="huge" id="bStart">Start phone<small>at the start line · fires the gun</small></button>
- <button class="huge alt" id="bFinish">Finish phone<small>at the finish line · camera stops the clock</small></button>
- <p class="mut">Open this page on both phones. Tap Start phone on one and Finish phone on the other, then point the finish phone at the QR code.</p>
-</section>
-
-<section id="vStart" class="hide">
- <div class="card">
-  <p class="st warn" id="sLink">Connecting…</p>
-  <div id="pairBox">
-   <canvas id="qr" class="qr"></canvas>
-   <p class="mut" style="text-align:center">On the finish phone tap Finish phone and point its camera at this QR code.</p>
-  </div>
- </div>
- <div class="card">
-  <div class="time" id="sTime">0.00</div>
-  <p class="st" id="sState">Waiting for the finish phone</p>
-  <button id="fire" disabled>FIRE</button>
-  <button class="alt hide" id="cancel">Cancel (false start)</button>
-  <ol id="sRes"></ol>
-  <details open><summary>Start commands: On your marks · Set · GO</summary>
-   <p class="mut">Each wait is picked at random between the two numbers, so the athlete can’t guess the gun. Make both numbers the same for a fixed wait.</p>
-   <div class="trio"><span>Before “On your marks”</span><input type="number" id="w1a" value="3" step="0.5" min="0" inputmode="decimal" aria-label="Before On your marks, shortest seconds"><input type="number" id="w1b" value="3" step="0.5" min="0" inputmode="decimal" aria-label="Before On your marks, longest seconds"></div>
-   <div class="trio"><span>“On your marks” → “Set”</span><input type="number" id="w2a" value="8" step="0.5" min="0" inputmode="decimal" aria-label="On your marks to Set, shortest seconds"><input type="number" id="w2b" value="10" step="0.5" min="0" inputmode="decimal" aria-label="On your marks to Set, longest seconds"></div>
-   <div class="trio"><span>“Set” → GO beep</span><input type="number" id="w3a" value="1.5" step="0.1" min="0.5" inputmode="decimal" aria-label="Set to GO, shortest seconds"><input type="number" id="w3b" value="2.5" step="0.1" min="0.5" inputmode="decimal" aria-label="Set to GO, longest seconds"></div>
-   <p class="mut" style="text-align:right">seconds: shortest · longest</p>
-   <label class="chk"><input type="checkbox" id="voice" checked> Say “On your marks” and “Set” out loud (otherwise short tones)</label>
-  </details>
-  <details><summary>Calibration: start the clock when the athlete hears GO</summary>
-   <p class="mut">The clock starts when this phone’s speaker plays GO, plus the sound’s travel time to the athlete, plus the offset. Auto-calibrate measures this phone’s speaker delay with its microphone.</p>
-   <button class="alt" id="calib">Auto-calibrate (quiet place, phone on a table, 5 beeps)</button>
-   <p class="mut" id="calRes"></p>
-   <div class="row">
-    <div><label for="spk">Speaker to athlete (m)</label><input type="number" id="spk" value="1" min="0" step="0.5" inputmode="decimal"></div>
-    <div><label for="sOff">Offset (ms)</label><input type="number" id="sOff" value="0" inputmode="numeric"></div>
-   </div>
-   <button class="alt" id="testBeep">Test beep</button>
-  </details>
- </div>
-</section>
-
-<section id="vFinish" class="hide">
- <div class="card">
-  <p class="st warn" id="fLink">Point the camera at the QR code on the start phone</p>
-  <div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video>
-   <svg class="ov hide" id="ov" viewBox="0 0 1000 1000" preserveAspectRatio="none"><line id="ln" stroke="#ff4d3d" stroke-width="5" vector-effect="non-scaling-stroke"/></svg>
-   <div class="dot hide" id="dA"></div>
-   <div class="guide" id="guide"></div>
-  </div>
-  <p class="mut" id="camInfo">Opening camera…</p>
-  <div class="seg" id="fpsSeg" role="group" aria-label="Camera frame rate">
-   <button type="button" data-f="30">30 fps</button><button type="button" data-f="60">60 fps</button><button type="button" data-f="max">Max</button>
-  </div>
-  <button class="alt hide" id="camBtn">Allow camera</button>
-  <div id="lineUI" class="hide">
-   <div class="seg" id="lmSeg" role="group" aria-label="Finish line direction">
-    <button type="button" data-m="v">Vertical line</button><button type="button" data-m="h">Horizontal line</button>
-   </div>
-   <p class="mut">Slide the line (drag anywhere on the picture) onto the finish line on the track. It stays straight and runs edge to edge. Use Horizontal if the phone is turned sideways to the track. The line turns green while something crosses it.</p>
-   <div class="bar"><i id="mI"></i><b id="mB"></b></div>
-   <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
-   <label class="chk"><input type="checkbox" id="dbgOn"> Show detector numbers</label>
-   <p class="mut hide" id="dbg" style="font:13px/1.4 ui-monospace,Menlo,Consolas,monospace"></p>
-   <canvas id="dv" class="hide" style="display:block;width:100%;border-radius:8px;image-rendering:pixelated" aria-label="What the detector sees: its own copy of the frame with the sampled pixels"></canvas>
-   <p class="mut hide" id="logRow" style="font-size:13px">Above: the detector's own copy of the frame. Dots are the exact pixels it samples: green unchanged, red changed, yellow the band edges and the area read. <button type="button" class="alt" id="logDl" style="margin-top:6px">Download frame log (CSV)</button></p>
-   <label class="chk"><input type="checkbox" id="nmOn"> Save frames around near misses (score over half the trigger level)</label>
-   <label class="chk"><input type="checkbox" id="recOn"> Record a clip of each run and each test (to replay later)</label>
-  </div>
- </div>
- <div class="card">
-  <div class="time" id="fTime">0.00</div>
-  <p class="st" id="fState">Not linked</p>
-  <div class="row">
-   <div><label for="dist">Distance (m)</label><input type="number" id="dist" value="40" min="0" inputmode="decimal"></div>
-   <div><button class="alt" id="wave">Test: wave through the line</button></div>
-  </div>
-  <details><summary>Diagnostics: replay a clip through the detector</summary>
-   <p class="mut">Pick a clip saved by "Record a clip of each run" (or any video of the line). Every frame goes through the same detector, and you get a per-frame CSV, a summary and the frames around the crossing. Clips saved here remember where the line was.</p>
-   <input type="file" id="rpFile" accept="video/*">
-   <p class="st" id="rpState"></p>
-  </details>
-  <ol id="fRes"></ol>
- </div>
-</section>
-<button class="alt hide" id="back">Back</button>
-</main>
-<div class="pv hide" id="pv" role="dialog" aria-modal="true" aria-label="Finish photo">
- <div class="pvBox">
-  <img id="pvImg" alt="Camera frame at the moment the line was crossed">
-  <div class="row"><a class="btn" id="pvSave" href="#" download>Save photo</a><button type="button" id="pvShare" class="hide">Share</button><button type="button" class="alt" id="pvClose">Close</button></div>
- </div>
-</div>
-<script src="lib/mqtt.min.js"></script>
-<script src="lib/qrcode.min.js"></script>
-<script src="lib/jsQR.js"></script>
+<meta name="theme-color" content="#0a0d12">
+<meta name="description" content="Camera-based sprint timing that runs in the browser. Gun starts, flying starts and split times with two or three phones.">
 <script>
-{
-const $=i=>document.getElementById(i);
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
-const TOP='sprintgate5/',me=Math.random().toString(36).slice(2,9);
-let role='',code='',clients=[],seen=new Set(),seq=0,linked=false,lastHeard=0,beatIv=null;
-let offset=0,syncErr=null,samples=[];
-let actx=null,firing=false,tStart=0,fArmed=false,pend=null,fireT=0;
-let fstate='idle',tEmit=0,lockUntil=0,stream=null,bg=null,hit=0,hitT=0,hitPrev=0,lastT=0,frameMs=33,motion=0,scanN=0,tsSrc='display';
-let A={x:.5,y:.08},B={x:.5,y:.92};
-
-const setT=(id,t,c)=>{const e=$(id);e.textContent=t;e.className='st'+(c?' '+c:'')};
-const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem('sg5.'+k);localStorage.setItem('sg5.'+k,v)}catch(e){return null}};
-/* the trigger level means something new since the single-frame detector: drop a saved value from before */
-if(store('det')!=='2'){try{localStorage.removeItem('sg5.sens')}catch(e){}store('det','2')}
-['sOff','dist','sens','spk','w1a','w1b','w2a','w2b','w3a','w3b'].forEach(k=>{const v=store(k);if(v!=null)$(k).value=v;$(k).addEventListener('change',()=>store(k,$(k).value))});
-{const v=store('voice');if(v!=null)$('voice').checked=v==='1';$('voice').addEventListener('change',()=>store('voice',$('voice').checked?'1':'0'))}
-/* the finish line is straight, edge to edge, either vertical or horizontal; only its position slides */
-let lineMode='v',linePos=.5;
-try{const l=JSON.parse(store('line2')||'null');if(l&&(l.m==='v'||l.m==='h')&&l.p>=0&&l.p<=1){lineMode=l.m;linePos=l.p}else{const o=JSON.parse(store('line')||'null');if(o&&o.A&&o.B)linePos=(o.A.x+o.B.x)/2}}catch(e){}
-function setLine(){if(lineMode==='v'){A={x:linePos,y:.03};B={x:linePos,y:.97}}else{A={x:.03,y:linePos};B={x:.97,y:linePos}}}
-setLine();
-function show(v){['home','vStart','vFinish'].forEach(i=>$(i).classList.toggle('hide',i!==v));$('back').classList.toggle('hide',v==='home')}
-$('back').onclick=()=>{location.hash='';location.reload()};
-async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&role)wake()});
-
-/* ================= link: two internet relays at once, duplicates dropped ================= */
-function connect(){
- if(!window.mqtt){setT(role==='start'?'sLink':'fLink','The link library did not load. Reload the page.','bad');return}
- BROKERS.forEach((url,bi)=>{
-  let c;try{c=mqtt.connect(url,{clientId:'sg5'+me+Math.random().toString(36).slice(2,5),clean:true,connectTimeout:8000,reconnectPeriod:2000,keepalive:20})}catch(e){return}
-  c.on('connect',()=>{c.subscribe(TOP+code+'/'+role,{qos:0});linkUI()});
-  c.on('message',(t,p)=>{let m;try{m=JSON.parse(new TextDecoder().decode(p))}catch(e){return}recv(m,bi)});
-  c.on('error',()=>{});c.on('close',linkUI);
-  clients[bi]=c;
- });
- beatIv=setInterval(beat,1000);linkUI();
-}
-const up=()=>clients.filter(c=>c&&c.connected).length;
-/* clock-sync messages: every arrival counts, and the reply goes back through the same relay, so each ping/pong pair takes one path */
-function sendVia(bi,o){const c=clients[bi];if(c&&c.connected)try{c.publish(TOP+code+'/'+(role==='start'?'finish':'start'),JSON.stringify(o),{qos:0})}catch(e){}}
-function send(o,qos){
- if(!o.id){o.id=me+'.'+(++seq);o.from=me}
- const s=JSON.stringify(o),t=TOP+code+'/'+(role==='start'?'finish':'start');
- for(const c of clients)if(c&&c.connected)try{c.publish(t,s,{qos:qos||0})}catch(e){}
-}
-function sendTwice(o){send(o,1);setTimeout(()=>send(o,1),250)}
-function recv(m,bi){
- if(!m||m.from===me||typeof m.k!=='string')return;
- if(m.k==='ping'&&role==='start'){sendVia(bi,{k:'pong',from:me,t0:m.t0,ta:performance.now()});return}
- if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0&&isFinite(+m.ta))samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2});return}
- if(typeof m.id!=='string'||seen.has(m.id))return;
- seen.add(m.id);if(seen.size>3000)seen=new Set([m.id]);
- lastHeard=performance.now();
- if(!linked){linked=true;onLink()}
- (role==='start'?onStartMsg:onFinishMsg)(m);
-}
-function beat(){
- if(role==='start')send({k:'hb'});
- else send({k:'hb',armed:fstate==='armed'});
- if(linked&&performance.now()-lastHeard>6000){linked=false;onUnlink()}
- linkUI();
-}
-function linkUI(){
- const id=role==='start'?'sLink':'fLink';if(!role)return;
- if(linked)setT(id,'Linked ✓'+(syncErr!=null?' · clocks synced ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
- else if(role==='finish'&&!code)setT(id,'Point the camera at the QR code on the start phone','warn');
- else if(!up())setT(id,'Connecting to the internet… (check this phone’s data or Wi-Fi)','warn');
- else setT(id,role==='start'?'Ready: scan this QR code with the finish phone':'QR code scanned ✓ Looking for the start phone… keep it open on its QR code','warn');
-}
-function onLink(){
- linkUI();
- if(role==='start'){$('pairBox').classList.add('hide');updFire()}
- else{['ov','dA','lineUI'].forEach(i=>$(i).classList.remove('hide'));$('guide').classList.add('hide');drawLine();bg=null;doSync()}
-}
-function onUnlink(){
- linkUI();
- if(role==='start'){fArmed=false;$('pairBox').classList.remove('hide');updFire();setT('sLink','Link lost. Reconnecting… keep both phones on this page.','bad')}
- else{if(fstate!=='run')fstate='idle';fUI();setT('fLink','Link lost. Reconnecting… keep both phones on this page.','bad')}
-}
-
-/* ================= start phone ================= */
-const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';let c='';for(let i=0;i<5;i++)c+=a[Math.floor(Math.random()*a.length)];return c};
-function drawQR(text){
- const c=$('qr');try{const q=qrcode(0,'M');q.addData(text);q.make();
-  const n=q.getModuleCount(),m=4,s=8;c.width=c.height=(n+2*m)*s;
-  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#000';
-  for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
- }catch(e){c.classList.add('hide')}
-}
-$('bStart').onclick=()=>{
- role='start';show('vStart');unlockAudio();wake();
- code=newCode();
- drawQR(location.origin+location.pathname+'#'+code);connect();
-};
-function updFire(){
- if(firing)return;
- $('fire').disabled=!(linked&&fArmed);
- setT('sState',!linked?'Waiting for the finish phone':fArmed?'Ready. Runner on the line, then FIRE.':'Finish phone is getting ready…',linked&&fArmed?'ok':'');
-}
-function onStartMsg(m){
- if(m.k==='ping')send({k:'pong',t0:m.t0,ta:performance.now()});
- else if(m.k==='hb'){fArmed=!!m.armed;updFire()}
- else if(m.k==='synced'){syncErr=+m.e||0;linkUI()}
- else if(m.k==='mc')onMediaChunk(m);
- else if(m.k==='result'){
-  firing=false;$('cancel').classList.add('hide');
-  const T=+m.T;$('sTime').textContent=T.toFixed(2);const li=addRes('sRes',T,m.d);
-  if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for finish photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No finish photo came from the finish phone')},12000)}}
-  setT('sState','Finish: '+T.toFixed(2)+' s','ok');fArmed=false;setTimeout(updFire,1500);
- }
-}
-async function unlockAudio(){
- if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
- try{await actx.resume()}catch(e){}
- try{const b=actx.createBuffer(1,1,22050),s=actx.createBufferSource();s.buffer=b;s.connect(actx.destination);s.start()}catch(e){}
- const t=performance.now();while(actx.state!=='running'&&performance.now()-t<1500)await sleep(20);
-}
-/* schedule the gun beep w s ahead; cb(ta) gets the performance.now() time the speaker actually played it */
-function beep(w,cb,raw){
- const t0=actx.currentTime+w,o=actx.createOscillator(),g=actx.createGain();
- o.type='square';o.frequency.value=2800;g.gain.value=1;o.connect(g);g.connect(actx.destination);o.start(t0);o.stop(t0+.45);
- let done=false;
- const iv=setInterval(()=>{
-  if(done)return;let ta=null;
-  const ts=actx.getOutputTimestamp?actx.getOutputTimestamp():null;
-  if(ts&&ts.contextTime>0&&ts.performanceTime>0){if(ts.contextTime>=t0)ta=ts.performanceTime-(ts.contextTime-t0)*1000}
-  else if(actx.currentTime>=t0)ta=performance.now()-(actx.currentTime-t0)*1000+(actx.outputLatency||actx.baseLatency||0)*1000;
-  if(ta!=null){done=true;clearInterval(iv);cb(raw?ta:ta+(+$('sOff').value||0)+Math.max(0,+$('spk').value||0)/343*1000)}
- },2);
- return{cancel(){done=true;clearInterval(iv);try{o.stop()}catch(e){}}};
-}
-$('testBeep').onclick=async()=>{await unlockAudio();beep(.05,()=>{})};
-/* auto-calibrate: play 5 beeps, hear them with this phone's mic, offset = when the sound really came out − when the phone said it did */
-let calibrating=false;
-$('calib').onclick=async()=>{
- if(calibrating||firing)return;
- const out=t=>{$('calRes').textContent=t};
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){out('This browser gives no microphone. Set the offset by hand.');return}
- calibrating=true;$('calib').disabled=true;await unlockAudio();out('Listening… keep quiet.');
- let ms=null,sp=null,src=null;
- try{
-  try{ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
-  catch(e){out('Microphone blocked ('+e.name+'). Allow the microphone for this site, or set the offset by hand.');return}
-  const inLat=+(ms.getAudioTracks()[0].getSettings().latency)||0,sr=actx.sampleRate;
-  src=actx.createMediaStreamSource(ms);sp=actx.createScriptProcessor(1024,1,1);const mute=actx.createGain();mute.gain.value=0;
-  src.connect(sp);sp.connect(mute);mute.connect(actx.destination);
-  const chunks=[];let cum=0,env=Infinity;
-  /* env = earliest moment a sample could have arrived: performance time of sample n ≈ env + n/sr */
-  sp.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);chunks.push(new Float32Array(d));cum+=d.length;const b=performance.now()-cum/sr*1000;if(b<env)env=b};
-  await sleep(800);
-  const tas=[];
-  for(let i=0;i<5;i++){out('Beep '+(i+1)+' of 5…');tas.push(await new Promise(r=>beep(.25,r,true)));await sleep(750)}
-  await sleep(300);
-  sp.onaudioprocess=null;
-  const all=new Float32Array(cum);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
-  const quiet=Array.from(all.subarray(0,Math.min(all.length,sr*.5|0)),Math.abs).sort((a,b)=>a-b);
-  const noise=quiet.length?quiet[quiet.length>>1]:0,thr=Math.max(.02,noise*10);
-  const idx=t=>Math.round((t-env)/1000*sr)-1;
-  const corr=[];
-  for(const ta of tas){
-   const a=Math.max(0,idx(ta-40)),b=Math.min(all.length,idx(ta+450));
-   for(let i=a;i<b;i++)if(Math.abs(all[i])>thr){corr.push(env+(i+1)/sr*1000-inLat*1000-ta);break}
-  }
-  if(corr.length<3){out('Didn’t hear the beeps clearly ('+corr.length+' of 5). Turn the volume up, find a quieter spot and try again.');return}
-  corr.sort((a,b)=>a-b);const med=corr[corr.length>>1],spread=(corr[corr.length-1]-corr[0])/2;
-  if(Math.abs(med)>400){out('Measurement looked wrong ('+Math.round(med)+' ms). Try again somewhere quiet.');return}
-  $('sOff').value=Math.round(med);store('sOff',$('sOff').value);
-  out('Done: this phone’s sound comes out '+Math.round(med)+' ms '+(med>=0?'after':'before')+' it reports (±'+Math.max(1,Math.round(spread))+' ms over '+corr.length+' beeps). Offset set to '+Math.round(med)+' ms.');
- }catch(e){out('Calibration failed: '+(e&&e.message||e))}
- finally{
-  try{sp&&sp.disconnect();src&&src.disconnect()}catch(e){}
-  if(ms)ms.getTracks().forEach(t=>t.stop());
-  calibrating=false;$('calib').disabled=false;
- }
-};
-/* start commands: wait → "On your marks" → wait → "Set" → wait → GO beep (each wait random between its two numbers) */
-let seqT=[];
-const rnd=(a,b)=>{a=Math.max(0,+$(a).value||0);b=Math.max(0,+$(b).value||0);if(b<a)[a,b]=[b,a];return a+Math.random()*(b-a)};
-function tone(f,dur,n){for(let i=0;i<n;i++){const t=actx.currentTime+.02+i*(dur+.12),o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;g.gain.value=.6;o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur)}}
-function say(text,f,n){
- if($('voice').checked&&window.speechSynthesis&&window.SpeechSynthesisUtterance){
-  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;u.volume=1;speechSynthesis.speak(u);return}catch(e){}
- }
- tone(f,.18,n);
-}
-$('fire').onclick=async()=>{
- if(calibrating)return;
- await unlockAudio();firing=true;fireT=performance.now();$('fire').disabled=true;tStart=0;
- if(window.speechSynthesis&&window.SpeechSynthesisUtterance)try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
- $('cancel').classList.remove('hide');$('sTime').textContent='0.00';
- const d1=rnd('w1a','w1b')*1000,d2=rnd('w2a','w2b')*1000,d3=Math.max(.5,rnd('w3a','w3b'));
- setT('sState','Get ready…','warn');
- seqT=[
-  setTimeout(()=>{say('On your marks',660,1);sendTwice({k:'marks'});setT('sState','On your marks','warn')},d1),
-  setTimeout(()=>{say('Set',880,2);sendTwice({k:'set'});setT('sState','Set…','warn');
-   pend=beep(d3,ta=>{pend=null;tStart=ta;fireT=performance.now();sendTwice({k:'go',ta});setT('sState','GO! Timing…','ok')});
-  },d1+d2)
- ];
-};
-$('cancel').onclick=()=>{
- seqT.forEach(clearTimeout);seqT=[];try{speechSynthesis.cancel()}catch(e){}
- if(pend){pend.cancel();pend=null}sendTwice({k:'cancel'});
- firing=false;tStart=0;$('cancel').classList.add('hide');$('sTime').textContent='0.00';setT('sState','Cancelled','warn');setTimeout(updFire,1200);
-};
-
-/* ================= finish phone ================= */
-$('bFinish').onclick=()=>startFinish('');
-function startFinish(c){role='finish';show('vFinish');wake();unlockAudio();openCam();if(c)join(c);else linkUI()}
-function join(c){
- c=(c||'').trim().toLowerCase();
- if(code||!/^[a-z0-9]{5}$/.test(c))return;
- code=c;connect();setT('fLink','QR code scanned ✓ Linking…','ok');
- if(navigator.vibrate)try{navigator.vibrate(40)}catch(e){}
-}
-
-async function doSync(){
- if(!linked||fstate==='run')return;
- fstate='sync';fUI();samples=[];
- for(let i=0;i<30&&linked;i++){const t0=performance.now();clients.forEach((c,bi)=>sendVia(bi,{k:'ping',from:me,t0}));await sleep(60)}
- await sleep(900);
- if(!samples.length){fstate='idle';fUI();setT('fState','Clock sync failed. Retrying…','bad');setTimeout(doSync,2000);return}
- const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2;
- send({k:'synced',e:syncErr});linkUI();arm();
-}
-function arm(){
- if(rec&&!rec.stopping){rec.stopping=true;recStop(0)}
- if(!linked){fstate='idle';fUI();return}
- fstate=stream?'armed':'nocam';bg=null;rowLit.fill(0);hit=0;fUI();
-}
-function fUI(){
- const s={idle:['Not linked',''],sync:['Syncing clocks…','warn'],armed:['Armed ✓ Waiting for the gun','ok'],nocam:['Camera needed: allow camera access','bad'],
-  set:['Set…','warn'],run:['Running… the camera stops the clock','ok'],test:['Wave a hand through the line','warn'],done:['Done','ok']}[fstate]||['',''];
- setT('fState',s[0],s[1]);
-}
-function onFinishMsg(m){
- if(m.k==='pong'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
- else if(m.k==='mreq'){if(typeof m.mid==='string'&&Array.isArray(m.miss))sendParts(m.mid,m.miss.filter(i=>Number.isInteger(i)).slice(0,200))}
- else if(m.k==='marks'){if(fstate==='armed')setT('fState','On your marks','warn')}
- else if(m.k==='set'){if(fstate==='armed'){fstate='set';fUI()}}
- else if(m.k==='go'){
-  if((fstate==='armed'||fstate==='set')&&isFinite(+m.ta)){
-   tEmit=+m.ta-offset;const d=+$('dist').value||0;lockUntil=tEmit+500; /* short and fixed: the old distance/12 m/s lockout (3.3 s at 40 m) hid every crossing in the first seconds, and a wrong distance setting made it hide real ones. The re-arm rule (line must clear first) covers someone standing on the line at GO. */hit=0;clear=false;fstate='run';fUI();recStart();
-  }
- }
- else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
-}
-$('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;clear=false;fstate='test';fUI();recStart()};
-function crossed(tf,shot){
- if(rec){rec.stopping=true;recStop(1500)}
- const T=(tf-tEmit)/1000,test=fstate==='test',d=+$('dist').value||0;
- $('fTime').textContent=T.toFixed(2);const li=addRes('fRes',T,test?null:d,test);
- if(shot&&li)try{stamp(shot,T,test?0:d,test);attachPhoto(li,shot,T,test)}catch(e){}
- if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
- if(test){arm();setT('fState','Test: line triggered ✓','ok');return}
- const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,mid});fstate='done';fUI();
- shareMedia(tf,shot,T,d,mid);
- setTimeout(doSync,2500);
-}
-function addRes(id,T,d,test){
- const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
- const s=document.createElement('small');s.textContent=test?'test':(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h':'');li.append(s);$(id).prepend(li);
- return li;
-}
-
-/* ===== finish photo + playback shared with the start phone =====
-   The finish phone keeps small copies of the camera frames while timing and for 0.6 s after the stop. After a real run
-   it sends the finish photo and the frames from 0.6 s before to 0.6 s after the crossing to the start phone, split into
-   small chunks over the same link (public MQTT brokers limit message size). The start phone asks again for any chunk
-   that did not arrive. Test runs stay on the finish phone. */
-const MED_W=360,MED_MS=600,MED_MAX=40,CH=24000;
-let medRing=[],medIdx=0,mediaUntil=0,medOut={},medIn={};
-function keepMedia(t){
- const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
- const w=Math.min(MED_W,vw),h=Math.round(vh*w/vw);
- let c=medRing[medIdx];if(!c||c.width!==w||c.height!==h){c=document.createElement('canvas');c.width=w;c.height=h;medRing[medIdx]=c}
- c.getContext('2d').drawImage(vid,0,0,w,h);c.t=t;medIdx=(medIdx+1)%90;
-}
-function shareMedia(tc,shot,T,d,mid){
- mediaUntil=tc+MED_MS;
- setTimeout(()=>{
-  let fr=medRing.filter(c=>c&&c.t>=tc-MED_MS&&c.t<=tc+MED_MS).sort((a,b)=>a.t-b.t);
-  if(fr.length>MED_MAX){const k=fr.length/MED_MAX;fr=Array.from({length:MED_MAX},(_,i)=>fr[Math.floor(i*k)])}
-  const frames=fr.map(c=>({o:Math.round(c.t-tc),u:c.toDataURL('image/jpeg',.6)}));
-  let photo='';if(shot){const s=Math.min(1,960/Math.max(shot.width,shot.height)),c=document.createElement('canvas');c.width=Math.round(shot.width*s);c.height=Math.round(shot.height*s);c.getContext('2d').drawImage(shot,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8)}
-  const pkg=JSON.stringify({mid,T,d,A,B,photo,frames}),n=Math.ceil(pkg.length/CH),parts=[];
-  for(let i=0;i<n;i++)parts.push(pkg.slice(i*CH,(i+1)*CH));
-  medOut={[mid]:parts}; /* only the latest run is kept for resends */
-  sendParts(mid,[...parts.keys()]);
- },MED_MS+200);
-}
-function sendParts(mid,list){
- const parts=medOut[mid];if(!parts)return;let k=0;
- (function next(){if(k>=list.length)return;const i=list[k++];if(parts[i]!=null)send({k:'mc',mid,i,n:parts.length,c:parts[i]});setTimeout(next,40)})();
-}
-/* start phone */
-function onMediaChunk(m){
- if(typeof m.mid!=='string'||!(m.n>0)||!(m.i>=0&&m.i<m.n)||typeof m.c!=='string')return;
- const e=medIn[m.mid]||(medIn[m.mid]={parts:new Array(m.n),got:0,n:m.n,asks:0,done:false});
- if(e.done||e.parts[m.i]!=null)return;e.parts[m.i]=m.c;e.got++;
- medStatus(m.mid);clearTimeout(e.tm);
- if(e.got===e.n){e.done=true;try{showMedia(m.mid,JSON.parse(e.parts.join('')))}catch(er){medStatus(m.mid,'Finish photo could not be read')}e.parts=null;return}
- e.tm=setTimeout(()=>askMissing(m.mid),2500);
-}
-function askMissing(mid){
- const e=medIn[mid];if(!e||e.done)return;
- if(++e.asks>4){medStatus(mid,'Finish photo did not fully arrive');return}
- const miss=[];for(let i=0;i<e.n;i++)if(e.parts[i]==null)miss.push(i);
- send({k:'mreq',mid,miss});e.tm=setTimeout(()=>askMissing(mid),3000);
-}
-const medLi={};
-function medStatus(mid,txt){
- const li=medLi[mid],e=medIn[mid];if(!li)return;
- let s=li.querySelector('.medst');if(!s){s=document.createElement('small');s.className='medst';s.style.display='block';li.append(s)}
- s.textContent=txt||(e&&!e.done?'Receiving finish photo… '+Math.round(e.got/e.n*100)+'%':'');
-}
-function showMedia(mid,p){
- const li=medLi[mid];if(!li){medIn[mid].pkg=p;return}
- medStatus(mid,'');const s=li.querySelector('.medst');if(s)s.remove();
- if(p.photo)fetch(p.photo).then(r=>r.blob()).then(b=>{
-  const url=URL.createObjectURL(b),name='sprintgate-'+(+p.T).toFixed(2)+'s-'+stampName()+'.jpg';
-  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open finish photo, '+(+p.T).toFixed(2)+' seconds');
-  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.insertBefore(btn,li.querySelector('.player'));
- });
- if(p.frames&&p.frames.length)li.append(player(p));
-}
-/* frame-by-frame playback of the crossing: play at real speed or 1/4 speed, step, or scrub; the line is drawn on top */
-function player(p){
- const box=document.createElement('div');box.className='player';
- const cv=document.createElement('canvas');cv.style.cssText='display:block;width:100%;max-width:340px;border-radius:10px;background:#000';
- const lab=document.createElement('div');lab.className='mut';lab.style.cssText='font:13px ui-monospace,Menlo,monospace;margin:4px 0';
- const rng=document.createElement('input');rng.type='range';rng.min=0;rng.max=p.frames.length-1;rng.value=0;rng.setAttribute('aria-label','Frame');
- const row=document.createElement('div');row.className='row';
- const mk=(t,l)=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=t;b.setAttribute('aria-label',l);b.style.cssText='min-height:44px;flex:1 1 0;padding:8px 4px;font-size:15px';row.append(b);return b};row.style.flexWrap='nowrap';
- const bPrev=mk('◀','Previous frame'),bPlay=mk('Play','Play'),bNext=mk('▶','Next frame'),bSpd=mk('¼ speed','Playback speed');
- box.append(cv,lab,rng,row);
- const imgs=p.frames.map(f=>{const i=new Image();i.src=f.u;return i});
- let k=p.frames.reduce((a,f,i)=>Math.abs(f.o)<Math.abs(p.frames[a].o)?i:a,0),timer=null,slow=true;
- const A2=p.A||A,B2=p.B||B;
- function draw(){
-  const im=imgs[k];if(!im.complete||!im.naturalWidth){im.onload=draw;return}
-  cv.width=im.naturalWidth;cv.height=im.naturalHeight;const x=cv.getContext('2d');x.drawImage(im,0,0);
-  x.strokeStyle='rgba(34,211,122,.9)';x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(A2.x*cv.width,A2.y*cv.height);x.lineTo(B2.x*cv.width,B2.y*cv.height);x.stroke();
-  const o=p.frames[k].o;lab.textContent=(o>=0?'+':'')+o+' ms from the crossing · frame '+(k+1)+'/'+p.frames.length;rng.value=k;
- }
- function stop(){clearTimeout(timer);timer=null;bPlay.textContent='Play';bPlay.setAttribute('aria-label','Play')}
- function play(){
-  if(timer){stop();return}if(k>=p.frames.length-1)k=0;bPlay.textContent='Pause';bPlay.setAttribute('aria-label','Pause');
-  (function step(){draw();if(k>=p.frames.length-1){stop();return}const dt=(p.frames[k+1].o-p.frames[k].o)*(slow?4:1);k++;timer=setTimeout(step,Math.max(10,dt))})();
- }
- bPlay.onclick=play;bPrev.onclick=()=>{stop();k=Math.max(0,k-1);draw()};bNext.onclick=()=>{stop();k=Math.min(p.frames.length-1,k+1);draw()};
- bSpd.onclick=()=>{slow=!slow;bSpd.textContent=slow?'¼ speed':'Real speed'};rng.oninput=()=>{stop();k=+rng.value;draw()};
- draw();return box;
-}
-
-/* finish photo: the exact camera frame that stopped the clock, with the line and the time drawn on it */
-function snap(){
- const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return null;
- const s=Math.min(1,1600/Math.max(vw,vh)),c=document.createElement('canvas');c.width=Math.round(vw*s);c.height=Math.round(vh*s);
- c.getContext('2d').drawImage(vid,0,0,c.width,c.height);return c;
-}
-function stamp(c,T,d,test){
- const x=c.getContext('2d'),w=c.width,h=c.height,u=Math.max(w,h)/100;
- drawROI(x,0,0,w,h,lastC); /* the exact pixels the detector sampled, not the on-screen line */
- const big=(test?'Test  ':'')+T.toFixed(2)+' s',small=(d?d+' m · '+(d/T*3.6).toFixed(1)+' km/h · ':'')+new Date().toLocaleString();
- const fb=Math.round(u*5.2),fs=Math.round(u*2.2);
- x.font='800 '+fb+'px system-ui,sans-serif';const wb=x.measureText(big).width;x.font='500 '+fs+'px system-ui,sans-serif';const ws=x.measureText(small).width;
- const pad=u*1.4,bw=Math.max(wb,ws)+pad*2,bh=fb+fs+pad*2.4;
- x.fillStyle='rgba(0,0,0,.62)';x.fillRect(0,0,bw,bh);
- x.fillStyle='#fff';x.font='800 '+fb+'px system-ui,sans-serif';x.textBaseline='top';x.fillText(big,pad,pad);
- x.fillStyle='#c9d3df';x.font='500 '+fs+'px system-ui,sans-serif';x.fillText(small,pad,pad+fb+pad*.4);
-}
-function attachPhoto(li,c,T,test){
- c.toBlob(b=>{
-  if(!b)return;const url=URL.createObjectURL(b),name='sprintgate-'+(test?'test-':'')+T.toFixed(2)+'s-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';
-  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open finish photo, '+T.toFixed(2)+' seconds');
-  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.append(btn);
- },'image/jpeg',.88);
-}
-let curPhoto=null;
-function openPhoto(url,blob,name){
- curPhoto={url,blob,name};$('pvImg').src=url;$('pvSave').href=url;$('pvSave').download=name;
- $('pvShare').classList.toggle('hide',!(navigator.canShare&&navigator.canShare({files:[new File([blob],name,{type:'image/jpeg'})]})));
- $('pv').classList.remove('hide');$('pvClose').focus();
-}
-$('pvClose').onclick=()=>$('pv').classList.add('hide');
-$('pv').onclick=e=>{if(e.target===$('pv'))$('pv').classList.add('hide')};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pv').classList.add('hide')});
-$('pvShare').onclick=async()=>{if(!curPhoto)return;try{await navigator.share({files:[new File([curPhoto.blob],curPhoto.name,{type:'image/jpeg'})],title:'SprintGate finish'})}catch(e){}};
-
-/* camera */
-async function openCam(){
- if(stream)return;
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('camInfo').textContent='This browser gives no camera. Use Chrome or Safari, over https.';return}
- try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},frameRate:{ideal:fpsMode==='30'?30:60},width:{ideal:1280},height:{ideal:720}}})}
- catch(e){stream=null;$('camInfo').textContent='Camera blocked ('+e.name+'). Allow camera access for this site in the browser settings, then tap Allow camera.';$('camBtn').classList.remove('hide');return}
- $('camBtn').classList.add('hide');
- const v=$('vid');v.srcObject=stream;try{await v.play()}catch(e){}
- await applyFps();
- if(fstate==='nocam')arm();
- loop();
-}
-$('camBtn').onclick=openCam;
-
-/* frame rate: 30, 60, or the most this phone's browser gives (trading resolution for speed if it has to) */
-let fpsMode=['30','60','max'].includes(store('fps'))?store('fps'):'60',fpsSet=0,fpsCap=0,fpsInfoT=0;
-function fpsButtons(){document.querySelectorAll('#fpsSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===fpsMode?'true':'false'))}
-fpsButtons();
-async function tryCons(tr,c){try{await tr.applyConstraints(c);return true}catch(e){return false}}
-async function applyFps(){
- if(!stream)return;
- const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?tr.getCapabilities():{};
- fpsCap=cap.frameRate&&cap.frameRate.max||0;
- if(fpsMode==='max'){
-  const want=fpsCap||240;
-  await tryCons(tr,{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:want}});
-  if(fpsCap&&(tr.getSettings().frameRate||0)<fpsCap-1)await tryCons(tr,{width:{ideal:640},height:{ideal:480},frameRate:{ideal:want}});
- }else{
-  const f=+fpsMode;
-  if(!await tryCons(tr,{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:f,max:f}}))await tryCons(tr,{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:f}});
- }
- fpsSet=Math.round(tr.getSettings().frameRate||0);frameMs=fpsSet?1000/fpsSet:33;lastT=0;bg=null;fpsInfo();
-}
-function fpsInfo(){
- if(!stream)return;const s=stream.getVideoTracks()[0].getSettings(),meas=frameMs>0?Math.round(1000/frameMs):0;
- $('camInfo').textContent='Camera '+(s.width||'?')+'×'+(s.height||'?')+' · '+(fpsMode==='max'?'Max':fpsMode+' fps')+' asked · running at '+meas+' fps'+(fpsMode==='max'&&fpsCap?' (phone allows up to '+Math.round(fpsCap)+')':'');
-}
-document.querySelectorAll('#fpsSeg button').forEach(b=>b.onclick=async()=>{
- if(fstate==='run'){setT('fState','Change the frame rate between runs, not during one.','warn');return}
- fpsMode=b.dataset.f;store('fps',fpsMode);fpsButtons();await applyFps();
-});
-
-/* finish line: drag anywhere on the picture to slide it; the handle dot sits in its middle */
-function drawLine(){
- const l=$('ln');l.setAttribute('x1',A.x*1000);l.setAttribute('y1',A.y*1000);l.setAttribute('x2',B.x*1000);l.setAttribute('y2',B.y*1000);
- $('dA').style.left=(A.x+B.x)*50+'%';$('dA').style.top=(A.y+B.y)*50+'%';
- document.querySelectorAll('#lmSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===lineMode?'true':'false'));
-}
-const cam=$('cam'),cl=v=>Math.min(1,Math.max(0,v));let drag=null;
-const pos=e=>{const r=cam.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}};
-const saveLine=()=>store('line2',JSON.stringify({m:lineMode,p:linePos}));
-cam.addEventListener('pointerdown',e=>{
- if(!linked)return;
- if(fstate==='run'){setT('fState','Move the line between runs, not during one.','warn');return}
- const p=pos(e);drag={p,start:linePos};cam.setPointerCapture(e.pointerId);e.preventDefault();
-});
-cam.addEventListener('pointermove',e=>{if(!drag)return;const p=pos(e);linePos=cl(drag.start+(lineMode==='v'?p.x-drag.p.x:p.y-drag.p.y));setLine();bg=null;drawLine()});
-const endDrag=()=>{if(drag){drag=null;saveLine()}};
-cam.addEventListener('pointerup',endDrag);cam.addEventListener('pointercancel',endDrag);
-document.querySelectorAll('#lmSeg button').forEach(b=>b.onclick=()=>{
- if(fstate==='run'){setT('fState','Change the line between runs, not during one.','warn');return}
- if(lineMode===b.dataset.m)return;lineMode=b.dataset.m;linePos=.5;setLine();bg=null;drawLine();saveLine();
-});
-drawLine();
-$('sens').oninput=()=>{$('mB').style.left=($('sens').value*2)+'%'};$('sens').oninput();
-
-/* every camera frame: scan for the QR code until linked, then watch the line */
-const vid=$('vid'),pc=document.createElement('canvas'),px=pc.getContext('2d',{willReadFrequently:true});
-const qc=document.createElement('canvas'),qx=qc.getContext('2d',{willReadFrequently:true});
-function loop(){
- /* while a clip is being replayed the camera frames are not analysed */
- if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback((now,meta)=>{const c=meta&&meta.captureTime>0;tsSrc=c?'capture':'display';if(meta&&meta.presentedFrames){camSkip=lastPF?Math.max(0,meta.presentedFrames-lastPF-1):0;dropped+=camSkip;lastPF=meta.presentedFrames}if(!rp)frame(c?meta.captureTime:now);loop()});
- else requestAnimationFrame(n=>{if(!rp)frame(n);loop()});
-}
-/* The finish line is watched through a band of thin lines parallel to it, R px each side (at 320 px wide), not just the line itself.
-   Row o (o = -R..R, o = 0 is the finish line) is "on" when its coverage score is over the trigger level.
-   The gate (|o| <= W, 5 px wide) stops the clock. The band does two more things for fast runners:
-   - it sees the runner's front edge on the approach, so the crossing time is interpolated between the last frame before the line
-     and the first frame at or past it, instead of being rounded to the frame where the gate happened to light up;
-   - if a runner jumps the gate between two frames (seen before the line, then past it), the clock still stops.
-   The photo is whichever of those two frames is closer to the crossing moment.
-   Hysteresis: after arming, the gate must first drop under half the trigger level ("clear") before it can stop the clock.
-   Only the band's bounding box is read back from the 320 px copy of the frame.
-   Diagnostics: every frame can be logged (CSV), including each early return and each blocked trigger with its reason;
-   the exact pixels sampled are kept (roi) and drawn on photos, near-miss sheets, replay sheets and the live detector view;
-   a saved clip can be replayed through this same function (rp). */
-const N=120,W=2,PW=320,GAP=3,R=40,ROWS=2*R+1,APPR_MS=250,WIN=36,FREEZE_MS=3000,NM=15;
-let prevL=null,appr=null,shots=[null,null],shotT=[0,0],shotI=0;
-let dbgT=0,clear=true,dropped=0,lastPF=0,litSince=0,peak=[],nmRing=[],nmIdx=0,nmEv=null,nmLast=0;
-let camSkip=0,t0f=0,rowLit=new Float64Array(ROWS),srcV=null,rp=null,fIdx=0,LOG=[],roi=null,lastC=null,lastStretch=0,lastWin=0,camSet={},dvN=0;
-const LOG_COLS='frameIndex,timestampMs,dtMs,lateFrame,detectorState,armed,gateScore,stretchScore,windowScore,threshold,minLuma,maxLuma,litRowBefore,litRowPast,exposure,event,crossingMs,procMs,cameraFramesSkipped';
-function frame(t){
- if(lastT){const d=t-lastT;if(d>2&&d<200)frameMs=frameMs*.9+d*.1}
- t0f=performance.now();const prev=lastT,dt=prev?t-prev:0;lastT=t;fIdx++;
- const V=srcV||vid,vw=V.videoWidth,vh=V.videoHeight,sens=+$('sens').value;
- const exp=rp?(rp.fd||frameMs):frameMs; /* measured, not the asked rate: iPhone reports 60 but delivers 30 */
- const row={i:fIdx,t,dt,late:dt>2*exp?1:0,st:rp?'replay':fstate,armed:0,gate:'',str:'',win:'',thr:sens,minL:'',maxL:'',neg:'',pos:'',ev:'',tc:''};
- const out=ev=>{row.ev=ev;logRow(row)};
- if(!vw){out('return:no-video-size');return}
- if(!rp&&!code&&window.jsQR&&++scanN%4===0){
-  const s=Math.min(1,560/Math.max(vw,vh));qc.width=vw*s|0;qc.height=vh*s|0;qx.drawImage(vid,0,0,qc.width,qc.height);
-  const r=jsQR(qx.getImageData(0,0,qc.width,qc.height).data,qc.width,qc.height);
-  const m=r&&r.data.match(/#([a-z0-9]{5})$/i);if(m)join(m[1]);
- }
- if(!rp&&!linked&&fstate!=='test'){out('return:not-linked');return}
- const pw=PW,ph=Math.max(2,Math.round(PW*vh/vw));
- if(pc.width!==pw||pc.height!==ph){pc.width=pw;pc.height=ph;bg=null}
- /* speed: only the band's area of the camera frame is copied and read back. The whole frame is copied only when something
-    needs it (replay, near-miss sheets, and every 4th frame for the detector view). On an iPhone the full copy left the
-    detector at 30 fps while the camera gave 60. */
- const full=!!rp||$('nmOn').checked||$('dbgOn').checked&&fIdx%4===0;
- if(full)px.drawImage(V,0,0,pw,ph);
- const timing=!!rp||fstate==='run'||fstate==='test';
- if(timing&&!rp)keepShot(t);
- if(!rp&&(timing||t<mediaUntil))keepMedia(t);
- const L=sampleBand(pw,ph,full?null:V);
- {let a=255,b=0;for(let q=(R-W)*N;q<(R+W+1)*N;q++){if(L[q]<a)a=L[q];if(L[q]>b)b=L[q]}row.minL=a|0;row.maxL=b|0}
- if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;out('return:baseline-init');return}
- const C=changed(L,bg,prevL);prevL=L;lastC=C;
- const rowOn=new Uint8Array(ROWS);let any=false;
- for(let r=0;r<ROWS;r++)if(rowOn[r]=cover(C,r,r)>=sens)any=true;
- motion=cover(C,R-W,R+W);const gate=motion>=sens;any=any||gate;
- row.gate=motion.toFixed(1);row.str=lastStretch.toFixed(1);row.win=lastWin.toFixed(1);
- if(motion<sens/2)clear=true;
- if(!rp)$('ln').setAttribute('stroke',gate?'#22d37a':'#ff4d3d');
- /* background: frozen while anything in the band is lit (a crossing is in progress); if something stays lit for over 3 s,
-    rows that are not lit start updating again so a parked bag or a new shadow is eventually absorbed */
- if(!any)litSince=0;else if(!litSince)litSince=t;
- /* a row lit for over 3 s without a break is not a runner: something moved and stayed (or was there when the baseline
-    was taken and then left). It is absorbed into the background too, otherwise it stays lit forever and the approach
-    tracker below takes it for a runner coming from that side. */
- for(let r=0;r<ROWS;r++)rowLit[r]=rowOn[r]||gate&&Math.abs(r-R)<=W?(rowLit[r]||t):0; /* gate rows count as lit while the gate is: a ghost on the line (something there when the baseline was taken) is absorbed too */
- if(!any||t-litSince>FREEZE_MS)for(let r=0;r<ROWS;r++)if(!rowOn[r]&&!(gate&&Math.abs(r-R)<=W)||rowLit[r]&&t-rowLit[r]>FREEZE_MS){const o=r*N;for(let i=0;i<N;i++)bg[o+i]=bg[o+i]*.9+L[o+i]*.1}
- if(!rp){peak.push([t,motion]);while(peak.length&&t-peak[0][0]>1000)peak.shift();nearMiss(t,sens,C);if(full)detView(C)}
- else rp.C.push({C,t});
- /* nearest lit rows before (-) and past (+) the line, gate rows excluded; only a solid blob (3+ lit rows in a row) counts,
-    so a stray noisy row on each side cannot fake a runner jumping the gate */
- let neg=null,pos=null;
- const lit=r=>r<0||r>=ROWS||rowOn[r]===1; /* beyond the band edge counts as lit: a blob leaving the band is cut off there */
- const fresh=r=>rowOn[r]&&t-rowLit[r]<1000; /* lit for under 1 s: something moving, not parked */
- for(let r=R-W-1;r>=0;r--)if(fresh(r)&&lit(r-1)&&lit(r-2)){neg=r-R;break}
- for(let r=R+W+1;r<ROWS;r++)if(fresh(r)&&lit(r+1)&&lit(r+2)){pos=r-R;break}
- row.neg=neg===null?'':neg;row.pos=pos===null?'':pos;
- if(appr&&t-appr.t>APPR_MS)appr=null;
- const jump=appr&&(appr.s<0?pos!==null:neg!==null);
- row.armed=timing&&t>lockUntil&&clear?1:0;
- if(gate||jump){
-  const why=!timing?'blocked:not-timing('+fstate+')':t<=lockUntil?'blocked:lockout-after-go':!clear?'blocked:waiting-for-line-to-clear':'';
-  if(why){row.ev=why+(jump&&!gate?' (jump)':'')}
-  else{
-   let tc=t-(t-(prev||t))/2,useOld=false;
-   if(appr){
-    /* front edge in "u" = distance past the line along the direction of travel: before -> u<0 (appr.u), now -> the far end of the blob at the line */
-    const s=appr.s,u=o=>-s*o;let c=null;
-    const start=gate?R:R+(s<0?pos:neg),step=s<0?1:-1;let gapN=0;
-    for(let r=start;r>=0&&r<ROWS;r+=step){if(rowOn[r]||Math.abs(r-R)<=W&&gate){c=u(r-R);gapN=0}else if(++gapN>GAP)break}
-    if(c!==null&&c>appr.u){const f=Math.min(1,Math.max(0,-appr.u/(c-appr.u)));tc=appr.t+f*(t-appr.t);useOld=f<.5&&appr.t===prev}
-   }
-   appr=null;clear=false;if(nmEv)nmEv.trig=true;
-   row.tc=tc.toFixed(1);out(gate?'TRIGGER':'TRIGGER(jump)');
-   if(rp){rp.trig.push({i:fIdx,tc});return}
-   const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
-  }
- }
- /* approaching: something lit on one side only, not yet on the line */
- if(!gate&&(neg===null)!==(pos===null)){const s=neg!==null?-1:1;appr={t,s,u:-s*(s<0?neg:pos)}}
- else if(gate||neg!==null&&pos!==null)appr=null;
- out(row.ev);
-}
-function logRow(r){
- if(!rp&&!$('dbgOn').checked)return;
- const s=[r.i,r.t.toFixed(1),r.dt.toFixed(1),r.late,r.st,r.armed,r.gate,r.str,r.win,r.thr,r.minL,r.maxL,r.neg,r.pos,rp?'':(camSet.exposureTime??''),'"'+r.ev+'"',r.tc,(performance.now()-t0f).toFixed(1),rp?'':camSkip].join(',');
- if(rp){rp.rows.push(s);rp.meta.push(r)}else{LOG.push(s);if(LOG.length>20000)LOG.splice(0,5000)}
-}
-function logHeader(extra){
- const V=srcV||vid,s=stream?stream.getVideoTracks()[0].getSettings():{};
- return ['# SprintGate detector log '+new Date().toISOString(),'# '+navigator.userAgent,
-  '# video '+V.videoWidth+'x'+V.videoHeight+' -> detector copy '+pc.width+'x'+pc.height+' (getImageData rows are tightly packed, no stride padding)',
-  '# orientation '+(screen.orientation?screen.orientation.type:window.orientation)+' · line A('+A.x.toFixed(4)+','+A.y.toFixed(4)+') B('+B.x.toFixed(4)+','+B.y.toFixed(4)+') as fractions of the video frame',
-  '# roi read box (detector px) '+(roi?roi.box.join(','):'n/a')+' · gate sample #0 at ('+(roi?roi.gx[0]+','+roi.gy[0]:'')+') last at ('+(roi?roi.gx[roi.gx.length-1]+','+roi.gy[roi.gy.length-1]:'')+')',
-  '# trigger '+$('sens').value+' · fps asked '+fpsMode+' · camera settings '+JSON.stringify(s),
-  '# exposure column: exposureTime from the camera settings, in 100 microsecond units, empty if this browser does not report it',
-  ...(extra||[]),LOG_COLS].join('\n');
-}
-function csvLink(text,name,label){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.textContent=label;a.style.cssText='display:block;margin:4px 0;color:#22d37a';return a}
-const stampName=()=>new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
-const lineTag=()=>'L'+[A.x,A.y,B.x,B.y].map(v=>v.toFixed(4)).join('_');
-/* the exact detector samples: gate points coloured by changed (red) or not (green), band edges and the read-back box in yellow.
-   (ox,oy,w,h) is where the full video frame sits in context x. */
-function drawROI(x,ox,oy,w,h,C){
- if(!roi)return;const sx=w/roi.pw,sy=h/roi.ph,d=Math.max(1.5,sx*.9);
- x.save();x.strokeStyle='#ffd400';x.lineWidth=Math.max(1,sx*.5);x.setLineDash([]);
- x.strokeRect(ox+roi.box[0]*sx,oy+roi.box[1]*sy,roi.box[2]*sx,roi.box[3]*sy);
- x.fillStyle='#ffd400';for(let k=0;k<roi.ex.length;k++)x.fillRect(ox+(roi.ex[k]+.5)*sx-d/2,oy+(roi.ey[k]+.5)*sy-d/2,d,d);
- for(let k=0;k<roi.gx.length;k++){x.fillStyle=C&&C[(R-W)*N+k]?'#ff2d2d':'#22d37a';x.fillRect(ox+(roi.gx[k]+.5)*sx-d/2,oy+(roi.gy[k]+.5)*sy-d/2,d,d)}
- x.restore();
-}
-/* live "what the detector sees": its own 320 px copy with the sampled pixels on top */
-function detView(C){
- if(!$('dbgOn').checked)return;const c=$('dv');
- if(c.width!==pc.width*2||c.height!==pc.height*2){c.width=pc.width*2;c.height=pc.height*2}
- const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(pc,0,0,c.width,c.height);drawROI(x,0,0,c.width,c.height,C);
-}
-/* the last two camera frames while timing, so the photo can be the one nearest the crossing */
-function keepShot(t){
- const vw=vid.videoWidth,vh=vid.videoHeight;if(!vw)return;
- const s=Math.min(1,1280/Math.max(vw,vh)),w=Math.round(vw*s),h=Math.round(vh*s);
- shotI^=1;let c=shots[shotI];if(!c||c.width!==w||c.height!==h){c=document.createElement('canvas');c.width=w;c.height=h;shots[shotI]=c}
- c.getContext('2d').drawImage(vid,0,0,w,h);shotT[shotI]=t;
-}
-function takeShot(t){
- const i=shotT[shotI]===t?shotI:shotT[shotI^1]===t?shotI^1:-1;
- if(i<0||!shots[i])return snap();
- const c=shots[i];shots[i]=null;shotT[i]=0;return c;
-}
-/* luminance along the band; reads back only the band's bounding box. The exact indices used are kept in roi. */
-function sampleBand(pw,ph,V){
- const ax=A.x*pw,ay=A.y*ph,bx=B.x*pw,by=B.y*ph,len=Math.hypot(bx-ax,by-ay)||1,nx=-(by-ay)/len,ny=(bx-ax)/len;
- const xs=[ax+nx*R,ax-nx*R,bx+nx*R,bx-nx*R],ys=[ay+ny*R,ay-ny*R,by+ny*R,by-ny*R];
- const x0=Math.max(0,Math.floor(Math.min(...xs))-1),y0=Math.max(0,Math.floor(Math.min(...ys))-1);
- const x1=Math.min(pw-1,Math.ceil(Math.max(...xs))+1),y1=Math.min(ph-1,Math.ceil(Math.max(...ys))+1);
- const rw=Math.max(1,x1-x0+1),rh=Math.max(1,y1-y0+1);
- if(V){const sx=V.videoWidth/pw,sy=V.videoHeight/ph;px.drawImage(V,x0*sx,y0*sy,rw*sx,rh*sy,x0,y0,rw,rh)}
- const data=px.getImageData(x0,y0,rw,rh).data;
- const L=new Float32Array(ROWS*N);let k=0;
- const keep=!roi||roi.pw!==pw||roi.ph!==ph||roi.ax!==ax||roi.ay!==ay||roi.bx!==bx||roi.by!==by;
- const gx=[],gy=[],ex=[],ey=[];
- for(let o=-R;o<=R;o++)for(let i=0;i<N;i++){const f=i/(N-1),x=ax+(bx-ax)*f+nx*o,y=ay+(by-ay)*f+ny*o;
-  const X=Math.min(x1,Math.max(x0,Math.round(x))),Y=Math.min(y1,Math.max(y0,Math.round(y))),j=((Y-y0)*rw+(X-x0))*4;
-  if(keep){if(Math.abs(o)<=W){gx.push(X);gy.push(Y)}else if(Math.abs(o)===R&&i%3===0){ex.push(X);ey.push(Y)}}
-  L[k++]=.299*data[j]+.587*data[j+1]+.114*data[j+2]}
- if(keep)roi={pw,ph,ax,ay,bx,by,box:[x0,y0,rw,rh],gx,gy,ex,ey};
- return L;
-}
-/* a pixel is changed if it differs from the background (after removing an overall brightness shift), from the previous frame
-   (catches motion-blurred, see-through smears), or a lot from the background outright (a runner filling most of the band
-   would otherwise move the brightness shift and hide himself) */
-function changed(L,bg,pl){
- const d=new Float32Array(L.length);for(let i=0;i<L.length;i++)d[i]=L[i]-bg[i];
- const sm=new Float32Array(Math.ceil(d.length/7));for(let i=0,j=0;i<d.length;i+=7)sm[j++]=d[i];sm.sort();const med=sm[sm.length>>1];
- const C=new Uint8Array(L.length);
- for(let q=0;q<L.length;q++)C[q]=Math.abs(d[q]-med)>20||Math.abs(d[q])>50||(pl&&Math.abs(L[q]-pl[q])>28)?1:0;
- return C;
-}
-/* rows r0..r1 together: a point along the line is covered if any of those rows changed there (so a 1-frame blur smear counts).
-   Score, in % of the line = the larger of
-   - the longest covered stretch (short gaps allowed): a near runner covering a lot of the line;
-   - the covered points inside the best window of 30% of the line: a far or low-contrast runner whose cover is broken up.
-   Empty sky or floor elsewhere on the line never dilutes either. */
-function cover(C,r0,r1){
- let best=0,run=0,gap=0,win=0,bestW=0;const cv=new Uint8Array(N);
- for(let i=0;i<N;i++){
-  let c=false;for(let r=r0;r<=r1&&!c;r++)c=C[r*N+i]===1;cv[i]=c?1:0;
-  if(c){run+=1+gap;gap=0;if(run>best)best=run}else if(run&&gap<GAP)gap++;else{run=0;gap=0}
- }
- /* window count: only points with a covered neighbour, so scattered single-pixel noise does not add up */
- for(let i=0;i<N;i++){const p=cv[i]&&(i>0&&cv[i-1]||i<N-1&&cv[i+1])?1:0;cv[i]|=p<<1;
-  win+=p;if(i>=WIN)win-=cv[i-WIN]>>1;if(win>bestW)bestW=win}
- lastStretch=best/N*100;lastWin=bestW/N*100;
- return Math.max(best,bestW)/N*100;
-}
-/* near misses: the gate score went over half the trigger level but never reached it. With the option on, the last 2x15+1
-   frames (320 px copies) are kept, and a contact sheet of the 15 frames either side of the peak is added to the results. */
-function nearMiss(t,sens,C){
- if(!$('nmOn').checked){nmEv=null;return}
- let c=nmRing[nmIdx];if(!c||c.width!==pc.width||c.height!==pc.height){c=document.createElement('canvas');c.width=pc.width;c.height=pc.height;nmRing[nmIdx]=c}
- c.getContext('2d').drawImage(pc,0,0);c.t=t;c.sc=motion;c.C=C;nmIdx=(nmIdx+1)%(2*NM+1);
- if(!nmEv&&motion>=sens/2)nmEv={peak:0,left:NM,trig:false};
- if(!nmEv)return;
- if(motion>=sens)nmEv.trig=true;
- if(motion>nmEv.peak){nmEv.peak=motion;nmEv.left=NM}else if(--nmEv.left<=0){
-  const e=nmEv;nmEv=null;
-  if(!e.trig&&t-nmLast>2000){nmLast=t;const fr=[];for(let i=0;i<2*NM+1;i++){const c=nmRing[(nmIdx+i)%(2*NM+1)];if(c&&c.t)fr.push({c,t:c.t,sc:c.sc,C:c.C,lab:''})}
-   const li=document.createElement('li');li.append('Near miss ');const s=document.createElement('small');s.textContent='peak '+e.peak.toFixed(1)+' of '+sens;li.append(s);$('fRes').prepend(li);
-   sheet(li,fr,'Near miss · peak '+e.peak.toFixed(1)+' · trigger '+sens+' · '+Math.round(1000/frameMs)+' fps · '+new Date().toLocaleString(),'sprintgate-nearmiss-'+stampName()+'.jpg')}
- }
-}
-/* contact sheet of detector-size frames, each with the exact sampled pixels drawn and its score; the highest score is outlined */
-function sheet(li,fr,title,name){
- if(!fr.length)return;
- const w=fr[0].c.width,h=fr[0].c.height,cols=Math.min(6,fr.length),rows=Math.ceil(fr.length/cols),sh=document.createElement('canvas');sh.width=w*cols;sh.height=h*rows+28;
- const x=sh.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,sh.width,sh.height);
- x.fillStyle='#fff';x.font='600 16px system-ui,sans-serif';x.textBaseline='top';x.fillText(title,8,6);
- const tp=fr.reduce((a,f)=>f.sc>a.sc?f:a).t;
- fr.forEach((f,i)=>{const ox=(i%cols)*w,oy=28+(i/cols|0)*h;x.drawImage(f.c,ox,oy,w,h);drawROI(x,ox,oy,w,h,f.C);
-  if(f.t===tp){x.strokeStyle='#ffb020';x.lineWidth=3;x.strokeRect(ox+1.5,oy+1.5,w-3,h-3)}
-  x.fillStyle='rgba(0,0,0,.65)';x.fillRect(ox,oy,w,18);x.fillStyle='#fff';x.font='12px ui-monospace,Menlo,monospace';
-  x.fillText((f.lab||'')+((f.t-tp)>=0?'+':'')+Math.round(f.t-tp)+' ms  score '+f.sc.toFixed(1)+(f.ev?'  '+f.ev:''),ox+4,oy+3)});
- sh.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b);
-  const btn=document.createElement('button');btn.type='button';btn.className='thumb';btn.setAttribute('aria-label','Open frames');
-  const img=document.createElement('img');img.src=url;img.alt='';btn.append(img);btn.onclick=()=>openPhoto(url,b,name);li.append(btn)},'image/jpeg',.88);
-}
-function dbgText(){
- const sens=+$('sens').value,pk=peak.reduce((a,p)=>Math.max(a,p[1]),0);
- const ex=camSet.exposureTime!=null?(camSet.exposureTime/10).toFixed(1)+' ms exposure ('+(camSet.exposureMode||'?')+')':'exposure not reported by this browser';
- $('dbg').textContent='score '+motion.toFixed(1)+' (stretch '+lastStretch.toFixed(1)+', window '+lastWin.toFixed(1)+')  peak(1 s) '+pk.toFixed(1)+'\ntrigger '+sens+'  reset below '+(sens/2).toFixed(1)+(clear?'':'  (waiting for line to clear)')+
-  '\n'+Math.round(1000/frameMs)+' fps real ('+tsSrc+' timestamps)  '+dropped+' frames dropped\n'+ex+'\nlogged frames '+LOG.length;
-}
-['dbgOn','nmOn','recOn'].forEach(k=>{const e=$(k),v=store(k);if(v!=null)e.checked=v==='1';e.addEventListener('change',()=>{store(k,e.checked?'1':'0');dbgUI()})});
-function dbgUI(){const on=$('dbgOn').checked;['dbg','dv','logRow'].forEach(i=>$(i).classList.toggle('hide',!on));if(on)LOG=[]}
-dbgUI();$('dbg').style.whiteSpace='pre-line';
-setInterval(()=>{try{if(stream)camSet=stream.getVideoTracks()[0].getSettings()||{}}catch(e){}},1000);
-$('logDl').onclick=()=>{const a=csvLink(logHeader()+'\n'+LOG.join('\n'),'sprintgate-log-'+stampName()+'.csv','');document.body.append(a);a.click();a.remove()};
-
-/* clips: with "Record each run" on, the camera is recorded from GO (or the test button) until 1.5 s after the stop,
-   together with that run's frame log. The file name carries the line position so a replay uses the same line. */
-let rec=null;
-function recStart(){
- if(!$('recOn').checked||!stream||!window.MediaRecorder||rec)return;
- const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=h264','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
- try{const mr=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});rec={mr,parts:[],log0:LOG.length,mt:mr.mimeType||mt};setTimeout(()=>{if(rec&&rec.mr===mr)recStop(0)},30000);
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)rec.parts.push(e.data)};mr.onstop=recDone;mr.start(500)}catch(e){rec=null}
-}
-function recStop(ms){if(rec&&rec.mr.state==='recording')setTimeout(()=>{try{rec&&rec.mr.state==='recording'&&rec.mr.stop()}catch(e){}},ms||0)}
-function recDone(){
- const r=rec;rec=null;if(!r||!r.parts.length)return;
- const ext=/mp4/.test(r.mt)?'mp4':'webm',b=new Blob(r.parts,{type:r.parts[0].type||r.mt}),base='sprintgate-clip-'+stampName()+'-'+lineTag();
- const li=document.createElement('li');li.append('Clip ');const s=document.createElement('small');s.textContent=(b.size/1e6).toFixed(1)+' MB';li.append(s);
- const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=base+'.'+ext;a.textContent='Save clip';a.style.cssText='display:block;margin:4px 0;color:#22d37a';li.append(a);
- if($('dbgOn').checked)li.append(csvLink(logHeader(['# frames logged live during this clip'])+'\n'+LOG.slice(Math.max(0,r.log0-5)).join('\n'),base+'-live.csv','Save live frame log (CSV)'));
- $('fRes').prepend(li);
-}
-
-/* offline replay: a saved clip is played at quarter speed and every decoded frame goes through frame() above, unchanged.
-   Output: a CSV row per frame, a summary, and a sheet of the 15 frames around the trigger (or the highest score). */
-$('rpFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)await replay(f)};
-const once=(el,ev)=>new Promise(r=>el.addEventListener(ev,r,{once:true}));
-async function replay(f){
- if(rp||fstate==='run'){setT('rpState','Finish the run first.','warn');return}
- const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(f);
- setT('rpState','Loading '+f.name+'…','warn');
- try{await Promise.race([once(v,'loadeddata'),new Promise((_,j)=>{v.onerror=()=>j(new Error('This browser cannot decode the clip'))})])}catch(er){setT('rpState',er.message,'bad');return}
- const keep={A,B,bg,prevL,appr,clear,lastT,fIdx,lockUntil,litSince,frameMs};
- const n='(\\d*\\.?\\d+)',m=f.name.match(new RegExp('L'+n+'_'+n+'_'+n+'_'+n));if(m){A={x:+m[1],y:+m[2]};B={x:+m[3],y:+m[4]}}
- rp={v,rows:[],meta:[],C:[],trig:[],fd:0};srcV=v;bg=null;rowLit.fill(0);prevL=null;appr=null;clear=true;lastT=0;fIdx=0;lockUntil=-Infinity;litSince=0;
- setT('rpState','Replaying '+f.name+' at quarter speed…','warn');
- await new Promise(res=>{
-  let done=false;const fin=()=>{if(!done){done=true;res()}};v.onended=fin;
-  if(v.requestVideoFrameCallback){const cb=(now,mt)=>{if(done)return;try{frame(mt.mediaTime*1000)}catch(er){rp.rows.push('# error '+er.message)}if(rp.meta.length>8&&!rp.fd){const d=rp.meta.slice(1).map(r=>r.dt).filter(x=>x>0).sort((a,b)=>a-b);rp.fd=d[d.length>>1]||0}v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb);v.playbackRate=.25;v.play().catch(fin)}
-  else{ /* no per-frame callback: step through by seeking 1/60 s at a time */
-   (async()=>{for(let t=0;t<v.duration;t+=1/60){v.currentTime=t;await once(v,'seeked');frame(t*1000)}fin()})()}
- });
- v.pause();
- /* summary */
- const M=rp.meta,dts=M.map(r=>r.dt).filter(x=>x>0).sort((a,b)=>a-b),med=dts[dts.length>>1]||0;
- const evs={};M.forEach(r=>{if(r.ev){const k=r.ev.replace(/ \(jump\)/,'');evs[k]=(evs[k]||0)+1}});
- const best=M.reduce((a,r)=>r.gate!==''&&+r.gate>(a?+a.gate:-1)?r:a,null);
- const key=rp.trig.length?M.find(r=>r.i===rp.trig[0].i):best;
- const sum=[(M.length)+' frames, '+(v.duration||0).toFixed(2)+' s · real frame interval median '+med.toFixed(1)+' ms ('+(med?Math.round(1000/med):0)+' fps), max '+(dts[dts.length-1]||0).toFixed(1)+' ms, '+M.filter(r=>r.late).length+' late frames (> 2× median)',
-  'highest gate score '+(best?best.gate+' at frame '+best.i+' ('+best.t.toFixed(0)+' ms)':'n/a')+' · trigger level '+$('sens').value,
-  rp.trig.length?'TRIGGERED at frame '+rp.trig.map(x=>x.i+' (crossing '+x.tc.toFixed(1)+' ms)').join(', '):'NO TRIGGER in this clip',
-  'events: '+(Object.entries(evs).map(([k,n])=>k+' ×'+n).join(', ')||'none')];
- const li=document.createElement('li');li.append('Replay of '+f.name);sum.forEach(s=>{const d=document.createElement('small');d.style.display='block';d.textContent=s;li.append(d)});
- li.append(csvLink(logHeader(['# replay of '+f.name,...sum.map(s=>'# '+s)])+'\n'+rp.rows.join('\n'),'sprintgate-replay-'+stampName()+'.csv','Save replay frame log (CSV)'));
- $('fRes').prepend(li);
- /* second pass: seek back to the 15 frames around the key frame and draw them with the exact samples */
- if(key){
-  const k=M.indexOf(key),sel=M.slice(Math.max(0,k-7),k+8),fr=[];
-  for(const r of sel){const c=document.createElement('canvas');c.width=pc.width;c.height=pc.height;v.currentTime=r.t/1000+.0005;await once(v,'seeked');
-   c.getContext('2d').drawImage(v,0,0,c.width,c.height);const cc=rp.C.find(z=>z.t===r.t);fr.push({c,t:r.t,sc:+r.gate||0,C:cc&&cc.C,lab:'#'+r.i+' ',ev:r.ev})}
-  sheet(li,fr,'Replay '+f.name+' · frames around '+(rp.trig.length?'the trigger':'the highest score')+' · trigger '+$('sens').value,'sprintgate-replay-'+stampName()+'.jpg');
- }
- window.lastReplay={rows:rp.rows,summary:sum,trig:rp.trig};
- ({A,B,bg,prevL,appr,clear,lastT,fIdx,lockUntil,litSince,frameMs}=keep);srcV=vid;rp=null;bg=null;URL.revokeObjectURL(v.src);
- setT('rpState','Replay done: see the results list below.','ok');drawLine();
-}
-
-/* clocks on screen + timeouts */
-(function tick(){
- const now=performance.now();
- if(role==='start'&&firing&&tStart)$('sTime').textContent=Math.max(0,(now-tStart)/1000).toFixed(2);
- if(role==='start'&&firing&&tStart&&now-fireT>90000){firing=false;$('cancel').classList.add('hide');setT('sState','No finish received.','warn');updFire()}
- if(role==='finish'&&(fstate==='run'||fstate==='test'))$('fTime').textContent=Math.max(0,(now-tEmit)/1000).toFixed(2);
- if(role==='finish'&&fstate==='run'&&now-tEmit>90000){arm();setT('fState','Timed out. Armed again.','warn')}
- if(role==='finish'&&fstate==='test'&&now-tEmit>15000)arm();
- if(role==='finish'){$('mI').style.width=Math.min(100,motion*2)+'%';if($('dbgOn').checked&&now-(dbgT||0)>200){dbgT=now;dbgText()}if(stream&&now-fpsInfoT>1000){fpsInfoT=now;fpsInfo()}}
- requestAnimationFrame(tick);
-})();
-
-/* opened from the QR code with the phone's own camera app */
-const h=(location.hash||'').slice(1);
-if(/^[a-z0-9]{5}$/i.test(h))startFinish(h);
-}
+/* Old pairing links pointed at this page (…/#abcde). Send them to the timer. */
+(function(){var h=(location.hash||'').slice(1);if(/^[a-z0-9]{5}$/i.test(h))location.replace('start-timer.html#'+h)})();
 </script>
+<style>
+:root{
+ --bg:#0a0d12;--s1:#10151c;--s2:#161d26;--ink:#eef2f6;--mut:#8a96a5;--dim:#5b6676;--rule:#222b36;
+ --acc:#22d37a;--acc2:#7cf0b4;--lane:rgba(238,242,246,.07);color-scheme:dark
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.kicker{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:0 0 14px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(10,13,18,.82);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--rule)}
+header .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em;text-decoration:none}
+.mark{width:28px;height:28px;display:block}
+nav{margin-left:auto;display:flex;align-items:center;gap:2px}
+nav a{color:var(--mut);text-decoration:none;font-size:15px;padding:0 12px;height:44px;display:flex;align-items:center;border-radius:10px}
+nav a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--acc);color:#04140b;border:1px solid var(--acc);transition:background .15s,border-color .15s}
+.btn:hover{background:var(--acc2);border-color:var(--acc2)}
+nav a.btn{color:#04140b;margin-left:8px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--mut);background:transparent}
+.btn.sm{height:40px;padding:0 14px;font-size:15px}
+.btn svg{width:16px;height:16px}
+@media (max-width:760px){nav a.opt{display:none}}
+
+/* hero */
+.hero{position:relative;padding:88px 0 72px;border-bottom:1px solid var(--rule);overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 63px,var(--lane) 63px 64px);mask-image:linear-gradient(90deg,transparent,#000 40%,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%,#000);pointer-events:none}
+.hero .wrap{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.035em;margin:0 0 22px;font-weight:800}
+h1 em{font-style:normal;color:var(--acc)}
+.lead{font-size:clamp(17px,1.9vw,20px);color:var(--mut);max-width:46ch;margin:0 0 32px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;margin:36px 0 0;padding:0;list-style:none;color:var(--mut);font-size:14px}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+
+/* hero board: an example result readout */
+.board{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--rule);border-radius:20px;padding:22px 22px 18px;box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+.board .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);letter-spacing:.12em;text-transform:uppercase}
+.live{display:flex;align-items:center;gap:6px;color:var(--acc)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(34,211,122,.18)}
+.big{font:800 clamp(56px,8vw,88px)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:-.04em;margin:18px 0 4px;font-variant-numeric:tabular-nums}
+.big small{font-size:.32em;color:var(--mut);letter-spacing:0;margin-left:6px}
+.board .unit{color:var(--mut);font-size:14px;margin:0 0 16px}
+.rows{border-top:1px solid var(--rule)}
+.rows div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.rows span{color:var(--mut)}
+.rows b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;font-weight:600}
+@media (max-width:880px){.hero{padding:56px 0}.hero .wrap{grid-template-columns:1fr;gap:40px}}
+
+/* sections */
+section{padding:88px 0;border-bottom:1px solid var(--rule)}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+h2{font-size:clamp(28px,3.8vw,44px);line-height:1.05;letter-spacing:-.025em;margin:0;max-width:18ch}
+.head p{color:var(--mut);margin:0;max-width:42ch}
+@media (max-width:640px){section{padding:64px 0}}
+
+/* lanes: one row per timer */
+.lanes{border-top:1px solid var(--rule)}
+.lane{display:grid;grid-template-columns:72px minmax(0,1.1fr) minmax(0,1fr) auto;gap:28px;align-items:center;padding:32px 0;border-bottom:1px solid var(--rule)}
+.no{font:800 40px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--dim);letter-spacing:-.04em;transition:color .15s}
+.lane h3{font-size:24px;letter-spacing:-.015em;margin:0 0 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pill{font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase;padding:6px 8px;border-radius:6px;background:var(--s2);color:var(--mut);border:1px solid var(--rule)}
+.lane p{color:var(--mut);margin:0 0 12px;max-width:48ch}
+.lane ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.lane li{display:flex;gap:8px;align-items:center}
+.lane li::before{content:"";width:10px;height:2px;background:var(--acc)}
+.track{width:100%;height:auto;display:block}
+.lane:hover .no{color:var(--acc)}
+@media (max-width:980px){.lane{grid-template-columns:56px 1fr;gap:16px 20px}.lane .track,.lane .go{grid-column:2}.lane .go{justify-self:start}.no{font-size:30px}}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;list-style:none;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+.steps li{padding:26px 24px 28px;background:var(--s1);border-right:1px solid var(--rule)}
+.steps li:last-child{border-right:0}
+.steps .n{font:700 13px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--acc);letter-spacing:.1em}
+.steps b{display:block;font-size:18px;margin:14px 0 6px}
+.steps span{color:var(--mut);font-size:15px}
+@media (max-width:900px){.steps{grid-template-columns:1fr 1fr}.steps li:nth-child(2){border-right:0}.steps li:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+@media (max-width:520px){.steps{grid-template-columns:1fr}.steps li{border-right:0;border-bottom:1px solid var(--rule)}.steps li:last-child{border-bottom:0}}
+
+/* how timing works */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{background:var(--s1);border:1px solid var(--rule);border-radius:18px;padding:26px}
+.panel h3{font-size:19px;margin:0 0 8px}
+.panel p{color:var(--mut);margin:0}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+
+/* faq */
+.faq{border-top:1px solid var(--rule)}
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;font-weight:700;font-size:18px;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:400 26px/1 ui-monospace,monospace;color:var(--mut);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--mut);margin:-6px 0 22px;max-width:70ch}
+
+footer{padding:40px 0 56px;color:var(--dim);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer nav{margin-left:0}
+footer nav a{font-size:14px;height:36px;padding:0 10px}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-gun" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#161d26" stroke="currentColor" stroke-width="1.6"/><path d="M9 10v4h2l3 2.5v-9L11 10z" fill="currentColor"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3" fill="#161d26" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
+ </defs>
+</svg>
+
+<header><div class="wrap">
+ <a class="brand" href="./" aria-label="SprintGate home">
+  <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>
+  SprintGate
+ </a>
+ <nav aria-label="Main">
+  <a href="#timers" class="opt">Timers</a>
+  <a href="#setup" class="opt">Setup</a>
+  <a href="#faq" class="opt">FAQ</a>
+  <a class="btn sm" href="#timers">Open a timer</a>
+ </nav>
+</div></header>
+
+<main>
+ <div class="hero"><div class="wrap">
+  <div>
+   <p class="kicker">Camera sprint timing</p>
+   <h1>Timing gates in your <em>pocket.</em></h1>
+   <p class="lead">Turn two or three phones into a sprint timing system. A phone fires the start, phone cameras watch the lines, and the times land on every screen.</p>
+   <div class="cta">
+    <a class="btn" href="#timers">Choose a timer <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <a class="btn ghost" href="#setup">How setup works</a>
+   </div>
+   <ul class="facts">
+    <li>Runs in the browser</li><li>No app, no account</li><li>Photo of every crossing</li>
+   </ul>
+  </div>
+  <div class="board" role="img" aria-label="Example result: 30 metre gated sprint, total 4.21 seconds, split 1 2.37 seconds, split 2 1.84 seconds">
+   <div class="top"><span>Gated sprint · 30 m</span><span class="live"><i></i>Example</span></div>
+   <div class="big">4.21<small>s</small></div>
+   <p class="unit">Total, start to gate 3</p>
+   <div class="rows">
+    <div><span>Split 1 · 0–10 m</span><b>2.37 s</b></div>
+    <div><span>Split 2 · 10–30 m</span><b>1.84 s</b></div>
+    <div><span>Speed · split 2</span><b>39.1 km/h</b></div>
+   </div>
+  </div>
+ </div></div>
+
+ <section id="timers" aria-labelledby="tH"><div class="wrap">
+  <div class="head">
+   <div><p class="kicker">Timers</p><h2 id="tH">Three ways to time a run</h2></div>
+   <p>Each timer opens on its own page. Open the same timer on every phone you’re using, then pick a role on each.</p>
+  </div>
+  <div class="lanes">
+
+   <article class="lane">
+    <div class="no" aria-hidden="true">01</div>
+    <div>
+     <h3>Start timer <span class="pill">2 phones</span></h3>
+     <p>The start phone calls the commands and fires the gun. The finish phone’s camera stops the clock.</p>
+     <ul><li>On your marks · Set · GO</li><li>Random holds</li><li>Finish photo</li></ul>
+    </div>
+    <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone at the start line, camera phone at the finish">
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#22d37a" stroke-width="2"/>
+     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#22d37a"/>
+     <text x="24" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">START</text><text x="296" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">FINISH</text>
+    </svg>
+    <a class="btn go" href="start-timer.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </article>
+
+   <article class="lane">
+    <div class="no" aria-hidden="true">02</div>
+    <div>
+     <h3>Speed gates <span class="pill">2 phones</span></h3>
+     <p>Flying start. Crossing the first camera starts the clock, crossing the second stops it, and you get the speed.</p>
+     <ul><li>Runner starts the clock</li><li>m/s · km/h · mph</li><li>Photo at both gates</li></ul>
+    </div>
+    <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Run-up, then camera gate 1 and camera gate 2">
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M8 36H90" stroke="#5b6676" stroke-width="2" stroke-dasharray="2 5"/><path d="M84 32l6 4-6 4" fill="none" stroke="#5b6676" stroke-width="2"/>
+     <path d="M110 36H286" stroke="#22d37a" stroke-width="2"/>
+     <line x1="110" y1="22" x2="110" y2="50" stroke="#22d37a" stroke-width="2"/><line x1="286" y1="22" x2="286" y2="50" stroke="#22d37a" stroke-width="2"/>
+     <use href="#i-cam" x="98" y="0" width="24" height="24" color="#22d37a"/><use href="#i-cam" x="274" y="0" width="24" height="24" color="#22d37a"/>
+     <text x="40" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">RUN-UP</text><text x="110" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 1</text><text x="286" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 2</text>
+    </svg>
+    <a class="btn go" href="speed-gates.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </article>
+
+   <article class="lane">
+    <div class="no" aria-hidden="true">03</div>
+    <div>
+     <h3>Start gated sprint <span class="pill">3 phones</span></h3>
+     <p>Gun start with a split. Gate 2 stops the first split and starts the second, gate 3 stops the clock.</p>
+     <ul><li>Split 1 · split 2 · total</li><li>Speed per split</li><li>Results on every phone</li></ul>
+    </div>
+    <svg class="track" viewBox="0 0 320 72" role="img" aria-label="Start phone, camera gate 2 in the middle, camera gate 3 at the finish">
+     <rect x="0" y="30" width="320" height="12" rx="6" fill="#161d26"/><path d="M24 36H296" stroke="#2b3542" stroke-dasharray="4 6"/>
+     <line x1="24" y1="22" x2="24" y2="50" stroke="#8a96a5" stroke-width="2"/><line x1="140" y1="22" x2="140" y2="50" stroke="#22d37a" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#22d37a" stroke-width="2"/>
+     <use href="#i-gun" x="12" y="0" width="24" height="24" color="#eef2f6"/><use href="#i-cam" x="128" y="0" width="24" height="24" color="#22d37a"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#22d37a"/>
+     <text x="24" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">START</text><text x="140" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 2</text><text x="296" y="68" fill="#5b6676" font-size="10" text-anchor="middle" font-family="ui-monospace,monospace">GATE 3</text>
+    </svg>
+    <a class="btn go" href="gated-sprint.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
+   </article>
+
+  </div>
+ </div></section>
+
+ <section id="setup" aria-labelledby="sH"><div class="wrap">
+  <div class="head">
+   <div><p class="kicker">Setup</p><h2 id="sH">From pocket to track in a minute</h2></div>
+   <p>The same four steps for every timer. Each phone needs mobile data or Wi-Fi.</p>
+  </div>
+  <ol class="steps">
+   <li><span class="n">01</span><b>Open the timer</b><span>Open the same timer page on each phone and tap the role it plays: start phone or a gate.</span></li>
+   <li><span class="n">02</span><b>Pair by QR code</b><span>Point each camera phone at the QR code on the first phone. The clocks sync on their own.</span></li>
+   <li><span class="n">03</span><b>Place the lines</b><span>Stand each camera phone side-on to the track and slide its line onto the mark. It turns green when something crosses.</span></li>
+   <li><span class="n">04</span><b>Run</b><span>Fire the start or just run through. Times, speeds and crossing photos show up on the phones.</span></li>
+  </ol>
+ </div></section>
+
+ <section aria-labelledby="hH"><div class="wrap">
+  <div class="head"><div><p class="kicker">Under the hood</p><h2 id="hH">How the timing works</h2></div></div>
+  <div class="two">
+   <div class="panel"><h3>Camera lines, not a stopwatch thumb</h3><p>Each camera phone watches a thin band around its line. When a runner’s front edge crosses, the crossing time is worked out between the camera frames on either side of the line, and that frame is saved as a photo.</p></div>
+   <div class="panel"><h3>One clock across every phone</h3><p>When the phones pair, they measure the offset between their clocks over the link. Every crossing time is moved onto the same clock before splits are worked out, so network delay stays out of the time.</p></div>
+  </div>
+ </div></section>
+
+ <section id="faq" aria-labelledby="fH"><div class="wrap">
+  <div class="head"><div><p class="kicker">FAQ</p><h2 id="fH">Questions</h2></div></div>
+  <div class="faq">
+   <details><summary>Which phones and browsers work?</summary><p>Recent iPhones and Android phones with Safari or Chrome. Camera phones work best at 60 fps, which you can pick on the gate screen.</p></details>
+   <details><summary>Do the phones need internet?</summary><p>Yes. The phones talk to each other through an internet relay, so each one needs mobile data or Wi-Fi. They don’t need to be on the same network.</p></details>
+   <details><summary>Where should I put the camera phones?</summary><p>Side-on to the track, level with the line, a few metres back so the runner fills a good part of the picture. Lean the phone on something steady so the line doesn’t move.</p></details>
+   <details><summary>Can I check a close finish?</summary><p>Every timed crossing saves the camera frame at the line. The start phone also gets a frame-by-frame playback of the crossing, at real speed or quarter speed.</p></details>
+  </div>
+ </div></section>
+</main>
+
+<footer><div class="wrap">
+ <span>SprintGate · draft</span>
+ <nav aria-label="Timers"><a href="start-timer.html">Start timer</a><a href="speed-gates.html">Speed gates</a><a href="gated-sprint.html">Start gated sprint</a></nav>
+</div></footer>
 </body></html>

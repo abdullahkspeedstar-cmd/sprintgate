@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>AI analysis · SprintGate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<style>
+:root{--bg:#0b0f14;--card:#151b23;--card2:#1b2330;--ink:#f2f5f8;--mut:#8b97a6;--dim:#5b6676;--acc:#22d37a;--red:#ff4d3d;--amb:#ffb020;--blu:#4da3ff;--line:#2a333f;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 2px;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--mut);font-weight:700;letter-spacing:.02em}
+.sub{color:var(--mut);margin:0 0 14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+button,.btnl{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;min-height:46px;background:var(--acc);color:#04140b;touch-action:manipulation;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.alt,.btnl.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.sm{min-height:40px;padding:6px 12px;font-size:14px}
+button.rec{background:var(--red);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.btnl:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);flex:1 1 150px}
+.mut{color:var(--mut);font-size:14px;margin:6px 0}
+.hide{display:none!important}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 180px}
+.seg{display:flex;gap:6px;margin:6px 0 10px}.seg button{flex:1;min-height:52px;padding:8px 6px;font-size:15px;background:var(--card2);color:var(--ink);border:1px solid #2c3746;border-radius:12px;flex-direction:column;gap:0;line-height:1.2}
+.seg button small{font-weight:500;color:var(--mut);font-size:12px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#06130c;border-color:var(--acc)}
+.seg button[aria-pressed="true"] small{color:#0b3b22}
+.topbar{display:flex;justify-content:space-between;align-items:center;min-height:52px;margin:-6px 0 18px;border-bottom:1px solid var(--line)}
+.topbar a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;min-height:44px}
+.topbar a.all{color:var(--mut);font-weight:600;font-size:14px}.topbar a.all:hover{color:var(--ink)}
+.kick{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:6px 0 10px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.stage{position:relative;margin:0 auto;background:#000;border-radius:12px;overflow:hidden;max-width:100%}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage video{object-fit:fill}
+.prog{height:8px;background:var(--card2);border-radius:8px;overflow:hidden;margin:10px 0 4px}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.scrub{width:100%;padding:0;min-height:36px;accent-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi{background:var(--card2);border-radius:12px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--mut);font-weight:600}
+.kpi .v{font:800 22px/1.15 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .v small{font-size:13px;color:var(--mut);font-weight:600;margin-left:3px}
+.kpi .s{font-size:12px;color:var(--mut);margin-top:2px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:right;color:var(--mut);font-weight:600;font-size:12px;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #1f2732;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{background:rgba(34,211,122,.08)}
+tbody tr{cursor:pointer}
+.L{color:var(--blu)}.R{color:var(--amb)}
+.chart{width:100%;height:170px;display:block;background:var(--bg);border-radius:10px;cursor:crosshair;touch-action:pan-y}
+.legend{display:flex;gap:12px;font-size:13px;color:var(--mut);margin:4px 0}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.now{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;font-size:13px;margin-top:8px}
+.now div{background:var(--card2);border-radius:8px;padding:6px 8px}.now b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.warn{background:rgba(255,176,32,.1);border:1px solid #5a4313;color:#ffd58a;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.err{background:rgba(255,77,61,.1);border:1px solid #5a2a26;color:#ffb1a8;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
+.tips li{margin:4px 0}
+</style></head><body><main>
+<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#22d37a"/><path d="M9 6v16M19 6v16" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/><path d="M11.5 14h5" stroke="#04140b" stroke-width="2.4" stroke-linecap="round"/></svg>SprintGate</a><a class="all" href="./#timers">All timers</a></nav>
+<p class="kick">AI analysis</p>
+<h1>Sprint technique, from one video</h1>
+<p class="sub">Film the athlete from the side. Pose detection finds the joints in every frame, then works out step rate, step length, contact and flight times, the gait cycle, joint angles, thigh angular velocity and limb lengths. Everything runs on this phone; the video never leaves it.</p>
+
+<div class="card">
+ <h2>1. What are you analysing?</h2>
+ <div class="seg" id="modeSeg" role="group" aria-label="Analysis type">
+  <button type="button" data-m="start">Start analysis<small>blocks / first 10 m</small></button>
+  <button type="button" data-m="maxv">Max velocity<small>flying, upright running</small></button>
+ </div>
+ <div class="row">
+  <label class="f">Athlete height (cm)<input id="height" type="number" inputmode="decimal" min="100" max="230" step="0.5" value="178"></label>
+  <label class="f">Video speed<select id="slow">
+   <option value="1">Normal speed</option>
+   <option value="4">Slow-mo, played 4× slower (120 fps)</option>
+   <option value="8">Slow-mo, played 8× slower (240 fps)</option>
+  </select></label>
+  <label class="f">Accuracy<select id="model">
+   <option value="full">Standard (faster)</option>
+   <option value="heavy">High (slower)</option>
+  </select></label>
+ </div>
+ <p class="mut">Height sets the scale, so lengths come out in centimetres and metres. If an iPhone slow-mo clip plays slowly in the Photos app, pick the matching slow-mo option.</p>
+</div>
+
+<div class="card">
+ <h2>2. Video</h2>
+ <div class="seg" id="srcSeg" role="group" aria-label="Video source">
+  <button type="button" data-s="up">Upload video<small>from camera roll</small></button>
+  <button type="button" data-s="live">Live recording<small>use this phone's camera</small></button>
+ </div>
+ <div id="srcUp">
+  <label class="btnl" style="width:100%">Choose a video<input id="file" type="file" accept="video/*" class="hide"></label>
+ </div>
+ <div id="srcLive" class="hide">
+  <div class="row"><button type="button" id="camOn" class="alt grow">Start camera</button><button type="button" id="recBtn" class="rec grow" disabled>Record</button></div>
+  <p class="mut" id="camInfo">Prop the phone up side-on to the lane, then press Record and Stop when the athlete has passed.</p>
+ </div>
+ <details class="tips"><summary>How to film for good numbers</summary>
+  <ul class="mut" style="padding-left:20px">
+   <li><b>Side-on and still.</b> Phone on a tripod or propped up, square to the lane, 8–15 m away. Don't pan: speeds and contacts assume the camera doesn't move.</li>
+   <li><b>Whole body in frame</b> for 2–4 steps, feet included. Landscape is best for max velocity, so more steps fit.</li>
+   <li><b>More frames is better.</b> 120 or 240 fps slow-mo gives far better contact and flight times than 30 fps.</li>
+   <li><b>Good light,</b> plain background, one athlete in the shot.</li>
+   <li>Start analysis: put the camera level with the blocks and film the first 4–6 steps.</li>
+  </ul>
+ </details>
+</div>
+
+<div class="card hide" id="workCard">
+ <div class="stage" id="stage"><video id="vid" playsinline muted preload="auto"></video><canvas id="ov"></canvas></div>
+ <div id="anaBar">
+  <div class="prog"><i id="progI"></i></div>
+  <p class="mut" id="status">Loading…</p>
+ </div>
+ <div class="row" id="anaBtns"><button type="button" id="goBtn" class="grow" disabled>Analyse</button><button type="button" id="stopBtn" class="alt hide">Stop</button></div>
+ <div id="player" class="hide">
+  <input type="range" class="scrub" id="scrub" min="0" max="0" value="0" step="1" aria-label="Frame">
+  <div class="row"><button type="button" class="alt sm" id="fPrev" aria-label="Previous frame">◀ Frame</button><button type="button" class="alt sm" id="playBtn">Play</button><button type="button" class="alt sm" id="fNext" aria-label="Next frame">Frame ▶</button><span class="mut mono" id="tNow"></span></div>
+  <div class="now" id="nowBox"></div>
+ </div>
+ <div id="msgs"></div>
+</div>
+
+<section id="res" class="hide">
+ <div class="card">
+  <h2 id="resTitle">Summary</h2>
+  <div class="kpis" id="kpis"></div>
+  <p class="mut" id="resNote"></p>
+ </div>
+ <div class="card">
+  <h2>Steps</h2>
+  <p class="mut">Tap a step to jump to its touchdown. L and R are the foot that lands.</p>
+  <div class="tw"><table id="stepTbl"></table></div>
+ </div>
+ <div class="card">
+  <h2>Gait cycle</h2>
+  <div class="tw"><table id="gaitTbl"></table></div>
+  <h3>Ground contacts</h3>
+  <canvas class="chart" id="cGait" style="height:70px"></canvas>
+  <div class="legend"><span><i style="background:var(--blu)"></i>Left foot</span><span><i style="background:var(--amb)"></i>Right foot</span></div>
+ </div>
+ <div class="card">
+  <h2>Joint angles</h2>
+  <div class="tw"><table id="angTbl"></table></div>
+  <h3>Knee angle (180° = straight)</h3><canvas class="chart" id="cKnee"></canvas>
+  <h3>Thigh angle (0° = vertical, + = knee in front)</h3><canvas class="chart" id="cThigh"></canvas>
+  <h3>Trunk lean (+ = forward)</h3><canvas class="chart" id="cTrunk" style="height:120px"></canvas>
+  <div class="legend"><span><i style="background:var(--blu)"></i>Left</span><span><i style="background:var(--amb)"></i>Right</span><span><i style="background:var(--acc)"></i>Trunk</span></div>
+ </div>
+ <div class="card">
+  <h2>Thigh angular velocity</h2>
+  <div class="kpis" id="avKpis"></div>
+  <h3>deg/s (+ = swinging forward, − = driving back)</h3><canvas class="chart" id="cAv"></canvas>
+ </div>
+ <div class="card">
+  <h2>Speed</h2>
+  <p class="mut">Hip speed from the video (needs a still camera), with each step's speed (step length ÷ step time) as dots.</p>
+  <canvas class="chart" id="cSpd"></canvas>
+ </div>
+ <div class="card">
+  <h2>Limb lengths</h2>
+  <div class="tw"><table id="limbTbl"></table></div>
+  <p class="mut">Measured from the frames where each segment looks longest, scaled by the height you entered. Treat them as estimates (±3–5 cm).</p>
+ </div>
+ <div class="card">
+  <div class="row"><button type="button" class="alt" id="csvBtn">Download data (CSV)</button><button type="button" class="alt" id="dlVid" disabled>Save recording</button><button type="button" class="alt" id="again">Analyse another video</button></div>
+ </div>
+</section>
+</main>
+
+<script type="module">
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
+const MODELS={full:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task',
+ heavy:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task'};
+const $=id=>document.getElementById(id);
+const LS='sga.';
+const st={mode:localStorage.getItem(LS+'mode')||'maxv',src:'up',frames:[],A:null,cur:0,blob:null,running:false};
+const vid=$('vid'),ov=$('ov'),ctx=ov.getContext('2d');
+
+// ---------- settings ----------
+function seg(id,key,val,fn){const el=$(id);el.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset[key]===val);b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset[key])}})}
+seg('modeSeg','m',st.mode,m=>{st.mode=m;localStorage.setItem(LS+'mode',m);if(st.A)render()});
+seg('srcSeg','s','up',s=>{st.src=s;$('srcUp').classList.toggle('hide',s!=='up');$('srcLive').classList.toggle('hide',s!=='live');if(s!=='live')camOff()});
+for(const k of ['height','slow','model']){const v=localStorage.getItem(LS+k);if(v!==null)$(k).value=v;$(k).addEventListener('change',()=>{localStorage.setItem(LS+k,$(k).value);if(st.frames.length&&k==='height'){analyse();render()}})}
+
+// ---------- pose model ----------
+let lmP=null,lmKey='';
+async function getModel(running){
+ const key=$('model').value+(running?'v':'');
+ if(lmP&&lmKey===key)return lmP;
+ lmKey=key;
+ lmP=(async()=>{
+  setStatus('Loading the pose model (first time takes a few seconds)…');
+  const {PoseLandmarker,FilesetResolver}=await import(MP+'/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks(MP+'/wasm');
+  const opts=d=>({baseOptions:{modelAssetPath:MODELS[$('model').value],delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+  if(!/[?&]cpu/.test(location.search))try{return await PoseLandmarker.createFromOptions(fs,opts('GPU'))}catch(e){console.warn('GPU failed',e)}
+  return await PoseLandmarker.createFromOptions(fs,opts('CPU'));
+ })();
+ lmP.catch(()=>{lmP=null});
+ return lmP;
+}
+let tsLast=0;const nextTs=t=>(tsLast=Math.max(tsLast+1,Math.round(t)));
+
+// ---------- loading a video ----------
+function setStatus(s){$('status').textContent=s}
+function msg(html,cls='warn'){const d=document.createElement('div');d.className=cls;d.innerHTML=html;$('msgs').appendChild(d)}
+function fitStage(){
+ const w=vid.videoWidth||16,h=vid.videoHeight||9,ar=w/h,s=$('stage');
+ const maxH=Math.min(innerHeight*.62,640);
+ s.style.aspectRatio=w+'/'+h;s.style.width=Math.min(s.parentElement.clientWidth,maxH*ar)+'px';
+ ov.width=w;ov.height=h;
+}
+addEventListener('resize',()=>{if(!$('workCard').classList.contains('hide'))fitStage()});
+async function loadVideo(src){
+ $('workCard').classList.remove('hide');$('res').classList.add('hide');$('player').classList.add('hide');$('msgs').innerHTML='';
+ $('anaBar').classList.remove('hide');$('anaBtns').classList.remove('hide');$('goBtn').disabled=true;$('progI').style.width='0';
+ st.frames=[];st.A=null;
+ vid.srcObject=null;vid.src=src;vid.muted=true;
+ setStatus('Opening the video…');
+ await new Promise((ok,no)=>{vid.onloadedmetadata=ok;vid.onerror=()=>no(new Error('This browser cannot open that video.'))});
+ if(!isFinite(vid.duration)){ // MediaRecorder files often have no duration until you seek to the end
+  await new Promise(ok=>{vid.ontimeupdate=()=>{vid.ontimeupdate=null;ok()};vid.currentTime=1e9});vid.currentTime=0;
+ }
+ fitStage();
+ await seekTo(0);drawFrame(null);
+ setStatus(`Video ${vid.videoWidth}×${vid.videoHeight}, ${vid.duration.toFixed(1)} s. Press Analyse.`);
+ $('goBtn').disabled=false;
+ getModel().catch(()=>{});
+ $('workCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function seekTo(t){return new Promise(ok=>{if(Math.abs(vid.currentTime-t)<1e-4&&vid.readyState>=2)return ok();const f=()=>{vid.removeEventListener('seeked',f);ok()};vid.addEventListener('seeked',f);vid.currentTime=t})}
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;st.blob=null;$('dlVid').disabled=true;loadVideo(URL.createObjectURL(f)).catch(err=>{setStatus('');msg(err.message,'err')});e.target.value=''};
+
+// ---------- live camera ----------
+let cam=null,rec=null,chunks=[],liveRaf=0;
+async function camOff(){cancelAnimationFrame(liveRaf);if(rec&&rec.state!=='inactive')rec.stop();if(cam)cam.getTracks().forEach(t=>t.stop());cam=null;$('recBtn').disabled=true;$('camOn').textContent='Start camera'}
+$('camOn').onclick=async()=>{
+ if(cam){camOff();return}
+ try{
+  cam=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:120}}});
+ }catch(e){msg('Camera not available: '+e.message,'err');$('workCard').classList.remove('hide');return}
+ const s=cam.getVideoTracks()[0].getSettings();
+ $('camInfo').textContent=`Camera on: ${s.width}×${s.height} at ${Math.round(s.frameRate||30)} fps. Press Record, then Stop when the athlete has passed.`;
+ $('workCard').classList.remove('hide');$('res').classList.add('hide');$('player').classList.add('hide');$('anaBtns').classList.add('hide');$('msgs').innerHTML='';
+ vid.src='';vid.srcObject=cam;await vid.play().catch(()=>{});
+ await new Promise(ok=>vid.videoWidth?ok():vid.onloadedmetadata=ok);fitStage();
+ $('camOn').textContent='Stop camera';$('recBtn').disabled=false;
+ setStatus('Live preview. The skeleton shows when the model is ready.');
+ let lm=null;getModel().then(m=>lm=m).catch(e=>setStatus('Pose model failed to load: '+e.message));
+ const loop=()=>{liveRaf=requestAnimationFrame(loop);if(!cam)return;
+  let f=null;if(lm&&vid.readyState>=2){try{const r=lm.detectForVideo(vid,nextTs(performance.now()));f=toFrame(r,0)}catch(e){}}
+  drawFrame(f,{live:true});
+ };loop();
+};
+$('recBtn').onclick=()=>{
+ if(rec&&rec.state==='recording'){rec.stop();return}
+ chunks=[];
+ const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+ const mt=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+ try{rec=new MediaRecorder(cam,mt?{mimeType:mt,videoBitsPerSecond:12e6}:{})}catch(e){msg('Recording is not supported in this browser: '+e.message,'err');return}
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{
+  const blob=new Blob(chunks,{type:rec.mimeType||mt||'video/webm'});st.blob=blob;$('dlVid').disabled=false;
+  $('recBtn').textContent='Record';camOff();
+  loadVideo(URL.createObjectURL(blob)).then(()=>analyseVideo()).catch(err=>msg(err.message,'err'));
+ };
+ rec.start(250);$('recBtn').textContent='Stop';setStatus('Recording…');
+};
+$('dlVid').onclick=()=>{if(!st.blob)return;const a=document.createElement('a');a.href=URL.createObjectURL(st.blob);a.download='sprintgate-analysis-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+(st.blob.type.includes('mp4')?'.mp4':'.webm');a.click()};
+
+// ---------- pose extraction ----------
+// 33 MediaPipe landmarks; we keep x,y in video pixels and visibility
+function toFrame(r,mt){
+ const p=r&&r.landmarks&&r.landmarks[0];if(!p)return{mt,ok:false};
+ const W=vid.videoWidth,H=vid.videoHeight,a=new Float32Array(99);
+ for(let i=0;i<33;i++){a[i*3]=p[i].x*W;a[i*3+1]=p[i].y*H;a[i*3+2]=p[i].visibility??1}
+ return{mt,ok:true,p:a};
+}
+// The model sees a 256 px version of what it gets, so a small athlete in a wide shot is lost.
+// We follow the athlete with a square crop around the last pose, and search crops when lost.
+const cropCv=document.createElement('canvas');cropCv.width=cropCv.height=512;const cropCx=cropCv.getContext('2d',{willReadFrequently:false});
+let lastBox=null;
+function detectAt(lm,ts,box){
+ const W=vid.videoWidth,H=vid.videoHeight;
+ let r;
+ if(!box){r=lm.detectForVideo(vid,ts);return {r,box:[0,0,W,H]}}
+ const [x,y,s]=box;cropCx.fillStyle='#000';cropCx.fillRect(0,0,512,512);
+ cropCx.drawImage(vid,x,y,s,s,0,0,512,512);
+ r=lm.detectForVideo(cropCv,ts);return {r,box:[x,y,s,s]};
+}
+function poseFrom(r,box,mt){
+ const p=r&&r.landmarks&&r.landmarks[0];if(!p)return{mt,ok:false};
+ const [bx,by,bw,bh]=box,a=new Float32Array(99);
+ for(let i=0;i<33;i++){a[i*3]=bx+p[i].x*bw;a[i*3+1]=by+p[i].y*bh;a[i*3+2]=p[i].visibility??1}
+ return{mt,ok:true,p:a};
+}
+function boxAround(f){
+ const W=vid.videoWidth,H=vid.videoHeight;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(let i=0;i<33;i++){if(f.p[i*3+2]<.3&&i>10)continue;x0=Math.min(x0,f.p[i*3]);x1=Math.max(x1,f.p[i*3]);y0=Math.min(y0,f.p[i*3+1]);y1=Math.max(y1,f.p[i*3+1])}
+ const cx=(x0+x1)/2,cy=(y0+y1)/2;let s=Math.max(x1-x0,y1-y0)*1.7;s=Math.max(s,Math.min(W,H)*.2);s=Math.min(s,Math.min(W,H));
+ return [Math.min(Math.max(0,cx-s/2),W-s),Math.min(Math.max(0,cy-s/2),H-s),s];
+}
+function detectFrame(lm,ts,mt){
+ const W=vid.videoWidth,H=vid.videoHeight;
+ if(lastBox){const d=detectAt(lm,ts,lastBox);const f=poseFrom(d.r,d.box,mt);if(f.ok){lastBox=boxAround(f);return f}}
+ // lost: whole frame, then square crops across the long side
+ let d=detectAt(lm,nextTs(ts+.5),null),f=poseFrom(d.r,d.box,mt);
+ if(!f.ok&&Math.max(W,H)/Math.min(W,H)>1.15){const s=Math.min(W,H),L=Math.max(W,H),k=Math.ceil((L-s)/(s/2))+1;
+  for(let j=0;j<k&&!f.ok;j++){const o=Math.min(L-s,j*s/2);d=detectAt(lm,nextTs(ts+1+j),W>H?[o,0,s]:[0,o,s]);f=poseFrom(d.r,d.box,mt)}}
+ lastBox=f.ok?boxAround(f):null;return f;
+}
+$('goBtn').onclick=()=>analyseVideo();
+$('stopBtn').onclick=()=>{st.running=false};
+async function analyseVideo(){
+ if(st.running)return;
+ $('goBtn').disabled=true;$('msgs').innerHTML='';$('player').classList.add('hide');$('res').classList.add('hide');
+ let lm;try{lm=await getModel()}catch(e){msg('The pose model could not load: '+e.message+'. Check the internet connection and try again.','err');$('goBtn').disabled=false;return}
+ st.running=true;$('stopBtn').classList.remove('hide');
+ const frames=[];const dur=vid.duration;lastBox=null;
+ setStatus('Finding the athlete in every frame…');
+ await seekTo(0);
+ if('requestVideoFrameCallback' in HTMLVideoElement.prototype){
+  // play slowly and catch every frame the browser shows; slow down further if frames get skipped
+  let rate=.5,lastPF=-1,skips=0,seen=0;vid.playbackRate=rate;
+  await new Promise(done=>{
+   const cb=(now,md)=>{
+    if(!st.running){vid.pause();return done()}
+    if(lastPF>=0&&md.presentedFrames-lastPF>1){skips++;}
+    lastPF=md.presentedFrames;seen++;
+    const mt=md.mediaTime;
+    if(!frames.length||mt>frames[frames.length-1].mt+1e-4){
+     let f={mt,ok:false};try{f=detectFrame(lm,nextTs(mt*1000+tsBase),mt)}catch(e){console.warn(e)}
+     frames.push(f);drawFrame(f);
+    }
+    if(seen%12===0){if(skips>2&&rate>.07){rate=Math.max(.0625,rate*.6);vid.playbackRate=rate}skips=0}
+    $('progI').style.width=(100*mt/dur).toFixed(1)+'%';
+    if(vid.ended||mt>=dur-1e-3){return done()}
+    vid.requestVideoFrameCallback(cb);
+   };
+   vid.onended=()=>setTimeout(done,50);
+   vid.requestVideoFrameCallback(cb);
+   vid.play().catch(e=>{msg('Could not play the video: '+e.message,'err');done()});
+  });
+  vid.pause();vid.onended=null;vid.playbackRate=1;
+ }else{
+  const step=1/60;
+  for(let t=0;t<dur&&st.running;t+=step){await seekTo(t);let f={mt:t,ok:false};try{f=detectFrame(lm,nextTs(t*1000+tsBase),t)}catch(e){}frames.push(f);drawFrame(f);$('progI').style.width=(100*t/dur).toFixed(1)+'%'}
+ }
+ tsBase=tsLast+1000;
+ st.running=false;$('stopBtn').classList.add('hide');$('goBtn').disabled=false;$('progI').style.width='100%';
+ st.frames=frames;
+ const ok=frames.filter(f=>f.ok).length;
+ if(ok<8){setStatus('');msg(`The athlete was found in only ${ok} of ${frames.length} frames. Film side-on with the whole body in view and good light, then try again.`,'err');return}
+ analyse();
+ $('anaBar').classList.add('hide');$('anaBtns').classList.add('hide');
+ setupPlayer();render();
+}
+let tsBase=0;
+
+// ---------- maths helpers ----------
+const LM={nose:0,ls:11,rs:12,le:13,re:14,lw:15,rw:16,lh:23,rh:24,lk:25,rk:26,la:27,ra:28,lhe:29,rhe:30,lf:31,rf:32};
+const med=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!b.length)return NaN;const m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const mean=a=>{const b=a.filter(Number.isFinite);return b.length?b.reduce((s,x)=>s+x,0)/b.length:NaN};
+const pct=(a,q)=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!b.length)return NaN;return b[Math.min(b.length-1,Math.max(0,Math.round(q*(b.length-1))))]};
+const deg=r=>r*180/Math.PI;
+function ang3(ax,ay,bx,by,cx,cy){const v1x=ax-bx,v1y=ay-by,v2x=cx-bx,v2y=cy-by;const c=(v1x*v2x+v1y*v2y)/Math.hypot(v1x,v1y)/Math.hypot(v2x,v2y);return deg(Math.acos(Math.max(-1,Math.min(1,c))))}
+function smooth(a,h){if(h<1)return a.slice();const o=new Array(a.length);for(let i=0;i<a.length;i++){let s=0,n=0;for(let j=i-h;j<=i+h;j++)if(j>=0&&j<a.length&&Number.isFinite(a[j])){s+=a[j];n++}o[i]=n?s/n:NaN}return o}
+function deriv(a,t,h){const o=new Array(a.length).fill(NaN);for(let i=0;i<a.length;i++){const i0=Math.max(0,i-h),i1=Math.min(a.length-1,i+h);if(i1>i0&&Number.isFinite(a[i0])&&Number.isFinite(a[i1]))o[i]=(a[i1]-a[i0])/(t[i1]-t[i0])}return o}
+
+// ---------- analysis ----------
+function analyse(){
+ const slow=+$('slow').value||1,Hm=(+$('height').value||175)/100;
+ const F=st.frames,n=F.length;
+ const t=F.map(f=>f.mt/slow);
+ // coordinates as arrays per landmark, NaN where no pose
+ const X=[],Y=[];
+ for(let k=0;k<33;k++){X[k]=F.map(f=>f.ok?f.p[k*3]:NaN);Y[k]=F.map(f=>f.ok?f.p[k*3+1]:NaN)}
+ // fill short gaps (≤4 frames) by straight lines
+ for(let k=0;k<33;k++)for(const A of [X[k],Y[k]]){let i=0;while(i<n){if(!Number.isFinite(A[i])){let j=i;while(j<n&&!Number.isFinite(A[j]))j++;if(i>0&&j<n&&j-i<=4){for(let q=i;q<j;q++){const u=(t[q]-t[i-1])/(t[j]-t[i-1]);A[q]=A[i-1]+(A[j]-A[i-1])*u}}i=j}else i++}}
+ // left/right leg swaps: side-on, the model sometimes flips the legs; keep each leg continuous
+ const legL=[LM.lk,LM.la,LM.lhe,LM.lf],legR=[LM.rk,LM.ra,LM.rhe,LM.rf];
+ let swaps=0;
+ for(let i=1;i<n;i++){
+  if(!Number.isFinite(X[LM.lk][i])||!Number.isFinite(X[LM.lk][i-1]))continue;
+  let same=0,cross=0;
+  for(let q=0;q<4;q++){const l=legL[q],r=legR[q];
+   same+=Math.hypot(X[l][i]-X[l][i-1],Y[l][i]-Y[l][i-1])+Math.hypot(X[r][i]-X[r][i-1],Y[r][i]-Y[r][i-1]);
+   cross+=Math.hypot(X[r][i]-X[l][i-1],Y[r][i]-Y[l][i-1])+Math.hypot(X[l][i]-X[r][i-1],Y[l][i]-Y[r][i-1]);}
+  if(cross<same*.6){swaps++;for(let q=0;q<4;q++){const l=legL[q],r=legR[q];[X[l][i],X[r][i]]=[X[r][i],X[l][i]];[Y[l][i],Y[r][i]]=[Y[r][i],Y[l][i]]}}
+ }
+ const dts=[];for(let i=1;i<n;i++)dts.push(t[i]-t[i-1]);
+ const dt=med(dts)||1/30,fps=1/dt;
+ const h=Math.max(1,Math.round(.012*fps)); // smoothing half-window (~12 ms each side, at least 1 frame)
+ for(let k=0;k<33;k++){X[k]=smooth(X[k],h);Y[k]=smooth(Y[k],h)}
+ const P=(k,i)=>[X[k][i],Y[k][i]];
+ const mid=(a,b,i)=>[(X[a][i]+X[b][i])/2,(Y[a][i]+Y[b][i])/2];
+ const hipX=X[LM.lh].map((v,i)=>(v+X[LM.rh][i])/2),hipY=Y[LM.lh].map((v,i)=>(v+Y[LM.rh][i])/2);
+ // running direction
+ const valid=hipX.map((v,i)=>Number.isFinite(v)?i:-1).filter(i=>i>=0);
+ const dir=(hipX[valid[valid.length-1]]-hipX[valid[0]])>=0?1:-1;
+ // scale: shank + thigh + trunk ≈ 0.779 × standing height (Winter's segment table)
+ const seg=(a,b)=>X[a].map((v,i)=>Math.hypot(v-X[b][i],Y[a][i]-Y[b][i]));
+ const segs={
+  thighL:seg(LM.lh,LM.lk),thighR:seg(LM.rh,LM.rk),shankL:seg(LM.lk,LM.la),shankR:seg(LM.rk,LM.ra),
+  footL:seg(LM.lhe,LM.lf),footR:seg(LM.rhe,LM.rf),uarmL:seg(LM.ls,LM.le),uarmR:seg(LM.rs,LM.re),farmL:seg(LM.le,LM.lw),farmR:seg(LM.re,LM.rw),
+  trunk:hipX.map((v,i)=>{const s=mid(LM.ls,LM.rs,i);return Math.hypot(s[0]-v,s[1]-hipY[i])}),
+ };
+ const L90={};for(const k in segs)L90[k]=pct(segs[k],.9);
+ const chainPx=(L90.thighL+L90.thighR)/2+(L90.shankL+L90.shankR)/2+L90.trunk;
+ const pxPerM=chainPx/(.779*Hm);
+ // angles (image plane). Positive = forward in the running direction
+ const fwd=(ax,ay,bx,by)=>deg(Math.atan2(dir*(bx-ax),by-ay)); // b relative to a, from straight down
+ const S={L:{},R:{}};
+ for(const [s,hp,kn,an,he,ft,sh,el,wr] of [['L',LM.lh,LM.lk,LM.la,LM.lhe,LM.lf,LM.ls,LM.le,LM.lw],['R',LM.rh,LM.rk,LM.ra,LM.rhe,LM.rf,LM.rs,LM.re,LM.rw]]){
+  const o=S[s];
+  o.knee=t.map((_,i)=>ang3(X[hp][i],Y[hp][i],X[kn][i],Y[kn][i],X[an][i],Y[an][i]));
+  o.hip=t.map((_,i)=>ang3(X[sh][i],Y[sh][i],X[hp][i],Y[hp][i],X[kn][i],Y[kn][i]));
+  o.ankle=t.map((_,i)=>ang3(X[kn][i],Y[kn][i],X[an][i],Y[an][i],X[ft][i],Y[ft][i]));
+  o.elbow=t.map((_,i)=>ang3(X[sh][i],Y[sh][i],X[el][i],Y[el][i],X[wr][i],Y[wr][i]));
+  o.thigh=t.map((_,i)=>fwd(X[hp][i],Y[hp][i],X[kn][i],Y[kn][i]));
+  o.shin=t.map((_,i)=>fwd(X[kn][i],Y[kn][i],X[an][i],Y[an][i]));
+  o.thighAV=deriv(o.thigh,t,h);
+  o.fx=t.map((_,i)=>(X[he][i]+X[ft][i])/2);o.fy=t.map((_,i)=>Math.max(Y[he][i],Y[ft][i]));
+  o.fvx=deriv(o.fx,t,h).map(Math.abs);
+ }
+ const trunk=t.map((_,i)=>{const s=mid(LM.ls,LM.rs,i);return deg(Math.atan2(dir*(s[0]-hipX[i]),hipY[i]-s[1]))});
+ const hipV=smooth(deriv(hipX,t,Math.max(1,Math.round(.05*fps))).map(v=>dir*v/pxPerM),Math.max(1,Math.round(.04*fps)));
+ // ground contacts: foot near the lowest point around it and nearly still horizontally
+ const Hpx=Hm*pxPerM,W=Math.max(2,Math.round(.4*fps));
+ const low=t.map((_,i)=>Math.max(S.L.fy[i],S.R.fy[i]));
+ const ground=t.map((_,i)=>{let m=-Infinity;for(let j=Math.max(0,i-W);j<=Math.min(n-1,i+W);j++)if(Number.isFinite(low[j]))m=Math.max(m,low[j]);return m});
+ const contacts=[];
+ for(const s of ['L','R']){
+  const o=S[s];
+  const c=t.map((_,i)=>Number.isFinite(o.fy[i])&&o.fy[i]>ground[i]-.035*Hpx&&o.fvx[i]<Math.max(.3*Math.abs(hipV[i])*pxPerM,1.0*pxPerM));
+  for(let i=1;i<n-1;i++)if(!c[i]&&c[i-1]&&c[i+1])c[i]=true; // close 1-frame gaps
+  o.contact=c;
+  const minN=Math.max(1,Math.round(.03*fps));
+  let i=0;while(i<n){if(c[i]){let j=i;while(j<n&&c[j])j++;
+   if(j-i>=minN&&i>0&&j<n&&Number.isFinite(o.fy[i-1])&&Number.isFinite(o.fy[j])){
+    const xs=o.fx.slice(i,j);
+    contacts.push({s,i0:i,i1:j-1,td:t[i],to:t[j-1]+dt,ct:t[j-1]+dt-t[i],x:med(xs)});
+   }i=j}else i++}
+ }
+ contacts.sort((a,b)=>a.td-b.td);
+ // steps: consecutive contacts of opposite feet
+ const steps=[];
+ for(let k=1;k<contacts.length;k++){
+  const a=contacts[k-1],b=contacts[k];if(a.s===b.s)continue;
+  const time=b.td-a.td;if(time<=0||time>1)continue;
+  const len=Math.abs(b.x-a.x)/pxPerM;
+  const sw=b.s==='L'?'R':'L';
+  const iTD=b.i0,iTO=a.i1;
+  const sepTD=S[b.s].thigh[iTD]-S[sw].thigh[iTD];
+  // swing thigh (the landing leg) angular velocity peaks during this step
+  let pf=-Infinity,pb=Infinity;for(let i=a.i0;i<=b.i0;i++){const v=S[b.s].thighAV[i];if(Number.isFinite(v)){pf=Math.max(pf,v);pb=Math.min(pb,v)}}
+  let pba=Infinity;for(let i=a.i0;i<=a.i1+1&&i<n;i++){const v=S[a.s].thighAV[i];if(Number.isFinite(v))pba=Math.min(pba,v)}
+  steps.push({n:steps.length+1,foot:b.s,from:a,to:b,time,rate:1/time,len,spd:len/time,ct:b.ct,ft:b.td-a.to,
+   tdDist:dir*(S[b.s].fx[iTD]-hipX[iTD])/pxPerM,shinTD:S[b.s].shin[iTD],kneeTD:S[b.s].knee[iTD],sepTD,trunkTD:trunk[iTD],
+   kneeTO:S[a.s].knee[Math.min(n-1,iTO)],trunkTO:trunk[Math.min(n-1,iTO)],thighFrontTO:S[b.s].thigh[Math.min(n-1,iTO)],
+   avF:pf,avB:pb,avStance:pba});
+ }
+ // strides / gait cycles: touchdown to next touchdown of the same foot
+ const strides=[];
+ for(const s of ['L','R']){const cs=contacts.filter(c=>c.s===s);for(let k=1;k<cs.length;k++){const a=cs[k-1],b=cs[k];const time=b.td-a.td;if(time>1.4)continue;
+  const swingMinKnee=Math.min(...S[s].knee.slice(a.i1,b.i0).filter(Number.isFinite));
+  const maxThigh=Math.max(...S[s].thigh.slice(a.i1,b.i0).filter(Number.isFinite));
+  strides.push({s,time,len:Math.abs(b.x-a.x)/pxPerM,ct:a.ct,swing:b.td-a.to,cpct:100*a.ct/time,minKnee:swingMinKnee,maxThigh})}}
+ st.A={t,n,dt,fps,dir,pxPerM,Hm,S,trunk,hipV,contacts,steps,strides,L90,swaps,X,Y,slow};
+ if(st.cur>=n)st.cur=0;
+}
+
+// ---------- drawing ----------
+const BONES=[[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32]];
+const side=k=>k===0?'c':(k%2?'L':'R');
+function drawFrame(f,opt={}){
+ const W=ov.width,H=ov.height;ctx.clearRect(0,0,W,H);
+ if(!f||!f.ok)return;
+ const A=st.A,i=opt.i;
+ let px=k=>[f.p[k*3],f.p[k*3+1]];
+ if(A&&i!=null)px=k=>[A.X[k][i],A.Y[k][i]];
+ const lw=Math.max(2,W/220);
+ ctx.lineCap='round';
+ for(const [a,b] of BONES){const s=side(a)===side(b)?side(a):'c';ctx.strokeStyle=s==='L'?'#4da3ff':s==='R'?'#ffb020':'#e8eef5';ctx.lineWidth=lw*(s==='c'?1:1.3);const p=px(a),q=px(b);if(!Number.isFinite(p[0])||!Number.isFinite(q[0]))continue;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);ctx.stroke()}
+ for(const k of [0,11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32]){const p=px(k);if(!Number.isFinite(p[0]))continue;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p[0],p[1],lw*1.4,0,7);ctx.fill()}
+ if(A&&i!=null){
+  // contact markers and knee angles
+  ctx.font=`700 ${Math.round(W/34)}px ui-monospace,Menlo,monospace`;ctx.textBaseline='middle';
+  for(const s of ['L','R']){const o=A.S[s];const col=s==='L'?'#4da3ff':'#ffb020';
+   if(o.contact[i]){const x=o.fx[i],y=o.fy[i];ctx.fillStyle=col;ctx.globalAlpha=.85;ctx.fillRect(x-W/30,y+lw*2,W/15,lw*2.5);ctx.globalAlpha=1}
+   const k=px(s==='L'?25:26);if(Number.isFinite(o.knee[i])){const txt=Math.round(o.knee[i])+'°';ctx.fillStyle='rgba(0,0,0,.6)';const tw=ctx.measureText(txt).width;ctx.fillRect(k[0]+lw*3,k[1]-W/50,tw+lw*3,W/25);ctx.fillStyle=col;ctx.fillText(txt,k[0]+lw*4.5,k[1])}}
+ }
+}
+
+// ---------- player ----------
+function setupPlayer(){
+ const A=st.A;$('player').classList.remove('hide');
+ $('scrub').max=A.n-1;$('scrub').value=st.cur;
+ $('scrub').oninput=()=>show(+$('scrub').value);
+ $('fPrev').onclick=()=>show(Math.max(0,st.cur-1));$('fNext').onclick=()=>show(Math.min(A.n-1,st.cur+1));
+ $('playBtn').onclick=togglePlay;show(st.cur);
+}
+let playing=false,showTok=0;
+async function show(i,noSeek){
+ const A=st.A;st.cur=i;$('scrub').value=i;
+ const tok=++showTok;
+ if(!noSeek)await seekTo(st.frames[i].mt);
+ if(tok!==showTok)return;
+ drawFrame(st.frames[i],{i});
+ $('tNow').textContent=`${(A.t[i]-A.t[0]).toFixed(3)} s · frame ${i+1}/${A.n}`;
+ const S=A.S,f=v=>Number.isFinite(v)?Math.round(v)+'°':'–';
+ const box=$('nowBox');
+ box.innerHTML='';
+ const items=[['Knee','knee'],['Hip','hip'],['Thigh','thigh'],['Shin','shin'],['Ankle','ankle'],['Elbow','elbow']];
+ for(const [nm,k] of items){const d=document.createElement('div');d.innerHTML=`${nm} <b class="L">${f(S.L[k][i])}</b> <b class="R">${f(S.R[k][i])}</b>`;box.appendChild(d)}
+ const d=document.createElement('div');d.innerHTML=`Trunk <b style="color:var(--acc)">${f(A.trunk[i])}</b>`;box.appendChild(d);
+ const d2=document.createElement('div');d2.innerHTML=`Thigh ω <b class="L">${Number.isFinite(S.L.thighAV[i])?Math.round(S.L.thighAV[i]):'–'}</b> <b class="R">${Number.isFinite(S.R.thighAV[i])?Math.round(S.R.thighAV[i]):'–'}</b>`;box.appendChild(d2);
+ drawCharts();
+ document.querySelectorAll('#stepTbl tbody tr').forEach(tr=>{const s=A.steps[+tr.dataset.k];tr.classList.toggle('sel',s&&i>=s.from.i0&&i<s.to.i0)});
+}
+function togglePlay(){
+ if(playing){playing=false;vid.pause();$('playBtn').textContent='Play';return}
+ playing=true;$('playBtn').textContent='Pause';
+ vid.playbackRate=.25;if(st.cur>=st.A.n-1)st.cur=0;
+ seekTo(st.frames[st.cur].mt).then(()=>{vid.play();
+  const cb=(now,md)=>{if(!playing)return;let i=st.cur;while(i<st.A.n-1&&st.frames[i+1].mt<=md.mediaTime+1e-4)i++;show(i,true);
+   if(vid.ended||i>=st.A.n-1){playing=false;$('playBtn').textContent='Play';return}
+   if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(cb)};
+  if(vid.requestVideoFrameCallback)vid.requestVideoFrameCallback(cb);else{vid.pause();playing=false}
+ });
+}
+
+// ---------- charts ----------
+function chart(cv,series,opt={}){
+ const A=st.A,dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;
+ cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+ const t0=A.t[0],t1=A.t[A.n-1],pl=38,pr=8,pt=8,pb=18;
+ let lo=Infinity,hi=-Infinity;for(const s of series)for(const v of s.d)if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+ if(opt.lo!=null)lo=Math.min(lo,opt.lo);if(opt.hi!=null)hi=Math.max(hi,opt.hi);
+ if(!isFinite(lo)){lo=0;hi=1}if(hi-lo<1e-6)hi=lo+1;const padv=(hi-lo)*.08;lo-=padv;hi+=padv;
+ const xs=tt=>pl+(tt-t0)/(t1-t0||1)*(w-pl-pr),ys=v=>pt+(hi-v)/(hi-lo)*(h-pt-pb);
+ cv._x=xs;cv._pl=pl;cv._pr=pr;
+ // contact shading
+ if(!opt.noShade)for(const ct of A.contacts){c.fillStyle=ct.s==='L'?'rgba(77,163,255,.09)':'rgba(255,176,32,.09)';c.fillRect(xs(ct.td),pt,xs(ct.to)-xs(ct.td),h-pt-pb)}
+ c.strokeStyle='#222b36';c.fillStyle='#6b7787';c.font='11px ui-monospace,Menlo,monospace';c.lineWidth=1;c.textBaseline='middle';
+ const step=nice((hi-lo)/4);for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const y=ys(v);c.beginPath();c.moveTo(pl,y);c.lineTo(w-pr,y);c.stroke();c.fillText(fmtTick(v),2,y)}
+ if(lo<0&&hi>0){c.strokeStyle='#3a4553';c.beginPath();c.moveTo(pl,ys(0));c.lineTo(w-pr,ys(0));c.stroke()}
+ c.textBaseline='alphabetic';const ts=nice((t1-t0)/5);for(let v=0;v<=t1-t0+1e-9;v+=ts)c.fillText(v.toFixed(ts<.1?2:1)+'s',xs(t0+v)-8,h-4);
+ for(const s of series){c.strokeStyle=s.c;c.lineWidth=2;c.beginPath();let pen=false;for(let i=0;i<A.n;i++){const v=s.d[i];if(!Number.isFinite(v)){pen=false;continue}const x=xs(A.t[i]),y=ys(v);pen?c.lineTo(x,y):c.moveTo(x,y);pen=true}c.stroke()}
+ if(opt.dots)for(const d of opt.dots){c.fillStyle=d.c;c.beginPath();c.arc(xs(d.t),ys(d.v),4,0,7);c.fill()}
+ const x=xs(A.t[st.cur]);c.strokeStyle='#fff';c.globalAlpha=.6;c.beginPath();c.moveTo(x,pt);c.lineTo(x,h-pb);c.stroke();c.globalAlpha=1;
+ if(!cv._bound){cv._bound=1;cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),tx=e.clientX-r.left;const A=st.A;const tt=A.t[0]+(tx-cv._pl)/(r.width-cv._pl-cv._pr)*(A.t[A.n-1]-A.t[0]);let bi=0,bd=1e9;A.t.forEach((v,i)=>{const d=Math.abs(v-tt);if(d<bd){bd=d;bi=i}});show(bi)})}
+}
+function nice(x){const p=Math.pow(10,Math.floor(Math.log10(x||1))),m=x/p;return(m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+const fmtTick=v=>Math.abs(v)>=100?Math.round(v):Math.abs(v)>=10?v.toFixed(0):v.toFixed(1);
+function gaitChart(){
+ const cv=$('cGait'),A=st.A,dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+ const pl=38,pr=8,t0=A.t[0],t1=A.t[A.n-1],xs=tt=>pl+(tt-t0)/(t1-t0||1)*(w-pl-pr);cv._x=xs;cv._pl=pl;cv._pr=pr;
+ c.fillStyle='#6b7787';c.font='11px ui-monospace,Menlo,monospace';c.textBaseline='middle';c.fillText('L',14,h*.3);c.fillText('R',14,h*.7);
+ for(const ct of A.contacts){c.fillStyle=ct.s==='L'?'#4da3ff':'#ffb020';const y=ct.s==='L'?h*.15:h*.55;c.fillRect(xs(ct.td),y,Math.max(2,xs(ct.to)-xs(ct.td)),h*.3)}
+ const x=xs(A.t[st.cur]);c.strokeStyle='#fff';c.globalAlpha=.6;c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke();c.globalAlpha=1;
+ if(!cv._bound){cv._bound=1;cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();const tt=A.t[0]+(e.clientX-r.left-pl)/(r.width-pl-pr)*(A.t[A.n-1]-A.t[0]);let bi=0,bd=1e9;st.A.t.forEach((v,i)=>{const d=Math.abs(v-tt);if(d<bd){bd=d;bi=i}});show(bi)})}
+}
+function drawCharts(){
+ const A=st.A;if(!A||$('res').classList.contains('hide'))return;
+ chart($('cKnee'),[{d:A.S.L.knee,c:'#4da3ff'},{d:A.S.R.knee,c:'#ffb020'}]);
+ chart($('cThigh'),[{d:A.S.L.thigh,c:'#4da3ff'},{d:A.S.R.thigh,c:'#ffb020'}]);
+ chart($('cTrunk'),[{d:A.trunk,c:'#22d37a'}]);
+ chart($('cAv'),[{d:A.S.L.thighAV,c:'#4da3ff'},{d:A.S.R.thighAV,c:'#ffb020'}]);
+ chart($('cSpd'),[{d:A.hipV,c:'#22d37a'}],{lo:0,dots:A.steps.map(s=>({t:(s.from.td+s.to.td)/2,v:s.spd,c:s.foot==='L'?'#4da3ff':'#ffb020'}))});
+ gaitChart();
+}
+addEventListener('resize',()=>drawCharts());
+
+// ---------- results ----------
+const f1=(v,d=1)=>Number.isFinite(v)?v.toFixed(d):'–';
+const ms=v=>Number.isFinite(v)?Math.round(v*1000):'–';
+function kpi(l,v,u,s=''){return`<div class="kpi"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${s?`<div class="s">${s}</div>`:''}</div>`}
+const byFoot=(arr,k,s)=>mean(arr.filter(x=>x.foot===s||x.s===s).map(x=>x[k]));
+function lr(arr,k,fn){const l=byFoot(arr,k,'L'),r=byFoot(arr,k,'R');return`<span class="L">L ${fn(l)}</span> · <span class="R">R ${fn(r)}</span>`}
+function render(){
+ const A=st.A;if(!A)return;$('res').classList.remove('hide');
+ const S=A.steps,mode=st.mode,M=k=>mean(S.map(s=>s[k]));
+ const msgs=$('msgs');msgs.innerHTML='';
+ if(A.fps<50)msg(`This video has about ${Math.round(A.fps)} frames per second, so each frame is ${Math.round(1000/A.fps)} ms. Contact and flight times can be off by a frame; 120 or 240 fps slow-mo is much more precise.`);
+ if(!S.length)msg('No full steps were found. The analysis needs at least two foot contacts in view with the camera held still, filmed side-on. Joint angles and limb lengths below still work.');
+ $('resTitle').textContent=mode==='start'?'Start analysis':'Max velocity analysis';
+ const rate=M('rate'),len=M('len'),spd=Number.isFinite(rate*len)?rate*len:NaN;
+ const avF=pct(S.map(s=>s.avF),.9),avB=pct(S.map(s=>s.avB),.1);
+ let k='';
+ if(mode==='maxv'){
+  k+=kpi('Speed (rate × length)',f1(spd,2),'m/s',`${f1(spd*3.6,1)} km/h`);
+  k+=kpi('Step rate',f1(rate,2),'steps/s',lr(S,'rate',v=>f1(v,2)));
+  k+=kpi('Step length',f1(len,2),'m',lr(S,'len',v=>f1(v,2)));
+  k+=kpi('Ground contact',ms(M('ct')),'ms',lr(S,'ct',ms));
+  k+=kpi('Flight',ms(M('ft')),'ms',lr(S,'ft',ms));
+  k+=kpi('Touchdown distance',f1(M('tdDist')*100,0),'cm','foot ahead of hips at landing');
+  k+=kpi('Shin at touchdown',f1(M('shinTD'),0),'°','+ = foot ahead of knee');
+  k+=kpi('Thigh separation',f1(M('sepTD'),0),'°','between thighs at touchdown');
+  k+=kpi('Front thigh at toe-off',f1(M('thighFrontTO'),0),'°','knee lift of swing leg');
+  k+=kpi('Trunk lean',f1(mean(A.trunk),0),'°','average, + = forward');
+  k+=kpi('Peak thigh ω forward',f1(avF,0),'°/s');
+  k+=kpi('Peak thigh ω backward',f1(avB,0),'°/s');
+ }else{
+  const s1=S[0];
+  k+=kpi('Steps analysed',S.length,'');
+  k+=kpi('First step length',f1(s1&&s1.len,2),'m',s1?`${s1.foot==='L'?'left':'right'} foot, ${ms(s1.time)} ms`:'');
+  k+=kpi('Average step length',f1(len,2),'m',lr(S,'len',v=>f1(v,2)));
+  k+=kpi('Step rate',f1(rate,2),'steps/s',lr(S,'rate',v=>f1(v,2)));
+  k+=kpi('Ground contact',ms(M('ct')),'ms',lr(S,'ct',ms));
+  k+=kpi('Flight',ms(M('ft')),'ms');
+  k+=kpi('Shin at touchdown',f1(M('shinTD'),0),'°','− = foot behind knee (good)');
+  k+=kpi('Trunk lean at toe-off',S.length?`${f1(S[0].trunkTO,0)}→${f1(S[S.length-1].trunkTO,0)}`:'–','°','first → last step');
+  k+=kpi('Touchdown distance',f1(M('tdDist')*100,0),'cm','− = landing behind hips');
+  const v0=S[0],v1=S[S.length-1];
+  const acc=S.length>1?(v1.spd-v0.spd)/((v1.from.td+v1.to.td)/2-(v0.from.td+v0.to.td)/2):NaN;
+  k+=kpi('Step speed',S.length?`${f1(v0.spd,1)}→${f1(v1.spd,1)}`:'–','m/s',Number.isFinite(acc)?`≈ ${f1(acc,1)} m/s² acceleration`:'');
+  k+=kpi('Peak thigh ω forward',f1(avF,0),'°/s');
+  k+=kpi('Peak thigh ω backward',f1(avB,0),'°/s');
+ }
+ $('kpis').innerHTML=k;
+ $('resNote').textContent=`${A.n} frames at ${Math.round(A.fps)} fps (real time), ${A.contacts.length} foot contacts, ${S.length} steps. Scale ${f1(A.pxPerM,0)} px per metre from ${Math.round(A.Hm*100)} cm height.${A.swaps?` Fixed ${A.swaps} left/right leg swaps.`:''}`;
+ // steps table
+ const cols=mode==='start'
+  ?[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Time ms',s=>ms(s.time)],['Rate /s',s=>f1(s.rate,2)],['Speed m/s',s=>f1(s.spd,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['Shin TD°',s=>f1(s.shinTD,0)],['Trunk TO°',s=>f1(s.trunkTO,0)],['TD dist cm',s=>f1(s.tdDist*100,0)]]
+  :[['#',s=>s.n],['Foot',s=>`<span class="${s.foot}">${s.foot}</span>`],['Length m',s=>f1(s.len,2)],['Rate /s',s=>f1(s.rate,2)],['Speed m/s',s=>f1(s.spd,2)],['Contact ms',s=>ms(s.ct)],['Flight ms',s=>ms(s.ft)],['TD dist cm',s=>f1(s.tdDist*100,0)],['Shin TD°',s=>f1(s.shinTD,0)],['Knee TD°',s=>f1(s.kneeTD,0)],['Sep TD°',s=>f1(s.sepTD,0)],['ω fwd °/s',s=>f1(s.avF,0)],['ω back °/s',s=>f1(s.avB,0)]];
+ $('stepTbl').innerHTML=`<thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${S.map((s,k)=>`<tr data-k="${k}">${cols.map(c=>`<td>${c[1](s)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}" class="mut" style="text-align:left">No steps found</td></tr>`}</tbody>`;
+ $('stepTbl').querySelectorAll('tbody tr[data-k]').forEach(tr=>tr.onclick=()=>show(S[+tr.dataset.k].to.i0));
+ // gait table
+ const G=A.strides,gm=(s,k)=>mean(G.filter(g=>g.s===s).map(g=>g[k]));
+ const grow=(nm,k,fn)=>`<tr><td>${nm}</td><td class="L">${fn(gm('L',k))}</td><td class="R">${fn(gm('R',k))}</td><td>${fn(mean(G.map(g=>g[k])))}</td></tr>`;
+ $('gaitTbl').innerHTML=`<thead><tr><th>Per stride (touchdown → same foot's next touchdown)</th><th class="L">Left</th><th class="R">Right</th><th>Both</th></tr></thead><tbody>`+
+  grow('Strides found','time',()=>'')+''.replace('','')+
+  grow('Stride time ms','time',ms)+grow('Stride length m','len',v=>f1(v,2))+grow('Stride rate /s','time',v=>f1(1/v,2))+grow('Ground contact ms','ct',ms)+grow('Swing ms','swing',ms)+grow('Contact % of cycle','cpct',v=>f1(v,0))+grow('Swing % of cycle','cpct',v=>f1(100-v,0))+grow('Tightest knee in swing °','minKnee',v=>f1(v,0))+grow('Highest thigh in swing °','maxThigh',v=>f1(v,0))+'</tbody>';
+ $('gaitTbl').querySelector('tbody tr').innerHTML=`<td>Strides found</td><td class="L">${G.filter(g=>g.s==='L').length}</td><td class="R">${G.filter(g=>g.s==='R').length}</td><td>${G.length}</td>`;
+ // angle table at key moments
+ const aRow=(nm,fn)=>`<tr><td>${nm}</td><td class="L">${fn('L')}</td><td class="R">${fn('R')}</td></tr>`;
+ const atTD=(s,k)=>f1(mean(A.contacts.filter(c=>c.s===s).map(c=>A.S[s][k][c.i0])),0);
+ const atTO=(s,k)=>f1(mean(A.contacts.filter(c=>c.s===s).map(c=>A.S[s][k][c.i1])),0);
+ const rng=(s,k)=>{const v=A.S[s][k];return`${f1(pct(v,.03),0)}–${f1(pct(v,.97),0)}`};
+ $('angTbl').innerHTML=`<thead><tr><th>Angle (°)</th><th class="L">Left</th><th class="R">Right</th></tr></thead><tbody>`+
+  aRow('Knee at touchdown',s=>atTD(s,'knee'))+aRow('Knee at toe-off',s=>atTO(s,'knee'))+aRow('Knee range',s=>rng(s,'knee'))+
+  aRow('Hip at touchdown',s=>atTD(s,'hip'))+aRow('Hip at toe-off',s=>atTO(s,'hip'))+
+  aRow('Thigh at touchdown',s=>atTD(s,'thigh'))+aRow('Thigh range',s=>rng(s,'thigh'))+
+  aRow('Shin at touchdown',s=>atTD(s,'shin'))+aRow('Shin at toe-off',s=>atTO(s,'shin'))+
+  aRow('Ankle at touchdown',s=>atTD(s,'ankle'))+aRow('Ankle at toe-off',s=>atTO(s,'ankle'))+
+  aRow('Elbow range',s=>rng(s,'elbow'))+
+  `<tr><td>Trunk lean (avg, range)</td><td colspan="2" style="text-align:center;color:var(--acc)">${f1(mean(A.trunk),0)} (${f1(pct(A.trunk,.03),0)}–${f1(pct(A.trunk,.97),0)})</td></tr></tbody>`;
+ // angular velocity
+ const avs=s=>({f:pct(A.S[s].thighAV,.98),b:pct(A.S[s].thighAV,.02)});const aL=avs('L'),aR=avs('R');
+ $('avKpis').innerHTML=kpi('Peak forward swing',`<span class="L">${f1(aL.f,0)}</span> / <span class="R">${f1(aR.f,0)}</span>`,'°/s','left / right')+kpi('Peak backward drive',`<span class="L">${f1(aL.b,0)}</span> / <span class="R">${f1(aR.b,0)}</span>`,'°/s','left / right')+kpi('Stance-leg drive at contact',f1(mean(S.map(s=>s.avStance)),0),'°/s','fastest backward thigh speed while on the ground');
+ // limbs
+ const L=A.L90,cm=v=>f1(v/A.pxPerM*100,1),pc=v=>f1(v/A.pxPerM/A.Hm*100,1);
+ const lrow=(nm,l,r)=>`<tr><td>${nm}</td><td class="L">${cm(l)}</td><td class="R">${cm(r)}</td><td>${pc((l+r)/2)}%</td></tr>`;
+ $('limbTbl').innerHTML=`<thead><tr><th>Segment (cm)</th><th class="L">Left</th><th class="R">Right</th><th>% of height</th></tr></thead><tbody>`+
+  lrow('Thigh (hip–knee)',L.thighL,L.thighR)+lrow('Shank (knee–ankle)',L.shankL,L.shankR)+lrow('Whole leg (hip–ankle)',L.thighL+L.shankL,L.thighR+L.shankR)+lrow('Foot (heel–toe)',L.footL,L.footR)+lrow('Upper arm',L.uarmL,L.uarmR)+lrow('Forearm',L.farmL,L.farmR)+
+  `<tr><td>Trunk (hip–shoulder)</td><td colspan="2" style="text-align:center">${cm(L.trunk)}</td><td>${pc(L.trunk)}%</td></tr>`+
+  `<tr><td>Thigh : shank ratio</td><td class="L">${f1(L.thighL/L.shankL,2)}</td><td class="R">${f1(L.thighR/L.shankR,2)}</td><td></td></tr></tbody>`;
+ requestAnimationFrame(()=>{drawCharts();show(st.cur)});
+}
+
+// ---------- export ----------
+$('csvBtn').onclick=()=>{
+ const A=st.A;if(!A)return;const r=[];const q=v=>Number.isFinite(v)?+v.toFixed(4):'';
+ r.push(['SprintGate AI analysis',st.mode==='start'?'Start':'Max velocity','height cm',A.Hm*100,'fps',q(A.fps)]);
+ r.push([]);r.push(['Steps']);r.push(['step','foot','touchdown s','length m','time s','rate /s','speed m/s','contact s','flight s','touchdown dist m','shin TD','knee TD','thigh sep TD','trunk TD','knee TO','trunk TO','thigh omega fwd','thigh omega back']);
+ for(const s of A.steps)r.push([s.n,s.foot,q(s.to.td-A.t[0]),q(s.len),q(s.time),q(s.rate),q(s.spd),q(s.ct),q(s.ft),q(s.tdDist),q(s.shinTD),q(s.kneeTD),q(s.sepTD),q(s.trunkTD),q(s.kneeTO),q(s.trunkTO),q(s.avF),q(s.avB)]);
+ r.push([]);r.push(['Frames']);r.push(['t s','L contact','R contact','L knee','R knee','L hip','R hip','L thigh','R thigh','L shin','R shin','L ankle','R ankle','trunk','L thigh omega','R thigh omega','hip speed m/s']);
+ const S=A.S;for(let i=0;i<A.n;i++)r.push([q(A.t[i]-A.t[0]),S.L.contact[i]?1:0,S.R.contact[i]?1:0,q(S.L.knee[i]),q(S.R.knee[i]),q(S.L.hip[i]),q(S.R.hip[i]),q(S.L.thigh[i]),q(S.R.thigh[i]),q(S.L.shin[i]),q(S.R.shin[i]),q(S.L.ankle[i]),q(S.R.ankle[i]),q(A.trunk[i]),q(S.L.thighAV[i]),q(S.R.thighAV[i]),q(A.hipV[i])]);
+ const blob=new Blob([r.map(x=>x.join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sprintgate-analysis.csv';a.click();
+};
+$('again').onclick=()=>{$('res').classList.add('hide');$('workCard').classList.add('hide');st.frames=[];st.A=null;scrollTo({top:0,behavior:'smooth'})};
+window.__sga=st; // for testing
+</script>
+</body></html>

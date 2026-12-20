@@ -236,7 +236,7 @@ let unit=R.okSU(R.get('unit','kmh')),view=R.get('view','ath')==='rank'?'rank':'a
 const el=(tag,props,...kids)=>{const e=document.createElement(tag);if(props)for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else e[k]=props[k]}kids.forEach(k=>k!=null&&e.append(k));return e};
 const dateText=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 const T2=T=>T.toFixed(2)+' s';
-const SRC={start:'Start timer',fly:'Speed gates',gated:'Gated sprint',splits:'Split sprint'};
+const SRC={start:'Start timer',fly:'Speed gates',gated:'Gated sprint',splits:'Split sprint',race:'Race'};
 const srcText=e=>SRC[e.run.timer]+(e.part?' · '+e.part:'');
 const distLab=e=>R.distText(e.d,e.run.du);
 const spd=(d,T)=>R.speedText(d,T,unit);
@@ -252,6 +252,7 @@ const maxV=effs=>effs.filter(e=>e.kind==='fly').reduce((b,e)=>!b||e.d/e.T>b.d/b.
 function runText(r){
  const dl=d=>R.distText(d,r.du),t=T=>T>0?T2(T):'missed';
  if(r.timer==='start')return{head:t(r.T)+' · '+(r.d>0?dl(r.d)+' start':'no distance'),sub:'Start timer'+(r.d>0&&r.T>0?' · '+spd(r.d,r.T):'')};
+ if(r.timer==='race')return{head:t(r.T)+' · '+(r.d>0?dl(r.d)+' race':'no distance'),sub:'Race · place '+(r.place||'?')+' of '+(r.n||'?')+(r.d>0&&r.T>0?' · '+spd(r.d,r.T):'')};
  if(r.timer==='fly')return{head:t(r.T)+' · '+(r.d>0?'flying '+dl(r.d):'no distance'),sub:'Speed gates'+(r.d>0&&r.T>0?' · '+spd(r.d,r.T):'')};
  if(r.timer==='splits'){
   const d=Array.isArray(r.d)?r.d:[],tt=Array.isArray(r.t)?r.t:[],sum=d.reduce((a,b)=>a+(+b||0),0);let pt=0;
@@ -355,7 +356,7 @@ function renderRank(){
   if(isV?e.kind!=='fly':e.kind+':'+R.dkey(e.d)!==id)return;
   const score=isV?-e.d/e.T:e.T,b=best.get(e.run.aid);if(!b||score<b.score)best.set(e.run.aid,{e,score});
  });
- $('metricNote').textContent=isV?'Each athlete’s best speed through any flying zone (Speed gates, split 2 of a gated sprint, or a split between two gates of a split sprint).':id.startsWith('sprint')?'Gun start over this distance: Start timer runs, gated sprint split 1 and totals, and split sprint times at each gate.':'Flying start through two gates over this distance.';
+ $('metricNote').textContent=isV?'Each athlete’s best speed through any flying zone (Speed gates, split 2 of a gated sprint, or a split between two gates of a split sprint).':id.startsWith('sprint')?'Gun start over this distance: Start timer and Race runs, gated sprint split 1 and totals, and split sprint times at each gate.':'Flying start through two gates over this distance.';
  const rows=[...best.values()].sort((a,b)=>a.score-b.score);
  const t=el('table',{class:'rank'}),tb=el('tbody');
  t.append(el('thead',null,el('tr',null,el('th',{text:'#'}),el('th',{text:'Athlete'}),el('th',{class:'n',text:isV?'Top speed':'Time'}))));

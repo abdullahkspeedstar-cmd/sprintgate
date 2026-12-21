@@ -95,6 +95,7 @@ h1{letter-spacing:-.02em}
   <div id="sSplits"></div>
   <p class="st" id="sState">Waiting for the gates</p>
   <button id="fire" disabled>FIRE</button>
+  <p class="mut" id="calNote" style="text-align:center;margin:6px 0 0"></p>
   <button class="alt hide" id="cancel">Cancel (false start)</button>
   <label>Camera gates in use</label>
   <div class="seg" id="nSeg" role="group" aria-label="Number of camera gates"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button></div>
@@ -246,7 +247,7 @@ const gLinked=g=>performance.now()-heard[g]<6000&&heard[g]>0;
 function recv(m,bi){
  if(!m||m.from===me||typeof m.k!=='string')return;
  if(m.k==='ping'&&role==='start'){if(G.includes(m.r))sendVia(bi,{k:'pong',from:me,t0:m.t0,ta:performance.now()},m.r);return}
- if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0&&isFinite(+m.ta))samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2});return}
+ if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0&&isFinite(+m.ta))addSample({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2,at:t1});return}
  if(typeof m.id!=='string'||seen.has(m.id))return;
  seen.add(m.id);if(seen.size>3000)seen=new Set([m.id]);
  if(role==='start'){
@@ -278,12 +279,12 @@ function linkUI(){
   $('gList').replaceChildren(...G.filter(g=>a.includes(g)||gLinked(g)).map(g=>{
    const s=document.createElement('span'),on=gLinked(g),used=a.includes(g);
    s.className='chip'+(on&&used?' ok':'')+(used?'':' off');
-   s.textContent=GN[g]+(on?' ✓'+(gSync[g]!=null?' ±'+Math.max(1,Math.round(gSync[g]))+' ms':'')+(used?gArm[g]?' · armed':'':' · not used'):' …');
+   s.textContent=GN[g]+(on?' ✓'+(gSync[g]!=null?' sync ±'+Math.max(1,Math.round(gSync[g]))+' ms':'')+(used?gArm[g]?' · armed':'':' · not used'):' …');
    return s}));
   return;
  }
  const id='fLink';
- if(linked)setT(id,GN[gid]+' · linked to the start phone ✓'+(syncErr!=null?' · clocks synced ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
+ if(linked)setT(id,GN[gid]+' · linked to the start phone ✓'+(syncErr!=null?' · clock sync within ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
  else if(!code)setT(id,GN[gid]+': point the camera at the QR code on the start phone','warn');
  else if(!up())setT(id,'Connecting to the internet… (check this phone’s data or Wi-Fi)','warn');
  else setT(id,'QR code scanned ✓ Looking for the start phone… keep it open on its QR code','warn');
@@ -406,8 +407,10 @@ function finish(){
  const r=run.r,Tt=r.t[r.t.length-1],tot=r.d.reduce((a,b)=>a+b,0);firing=false;$('cancel').classList.add('hide');
  $('sTime').textContent=Tt!=null?Tt.toFixed(2):'–';$('sLab').textContent=Tt!=null?'Total':'Last gate missed';
  sendTwice({k:'result',d:r.d,t:r.t,u:unit,du});
- if(r.t.some(x=>x>0))SGR.savedNote($('athPick'),SGR.addRun({timer:'splits',d:r.d,t:r.t,du}));
+ const se=run.g.map(g=>gSync[g]!=null?Math.round(gSync[g]*10)/10:null);
+ if(r.t.some(x=>x>0))SGR.savedNote($('athPick'),SGR.addRun({timer:'splits',d:r.d,t:r.t,du,se:se.some(x=>x!=null)?Math.max(...se.filter(x=>x!=null)):undefined,gc:run.gc}));
  const li=document.createElement('li');li._r=r;li._du=du;li.append('Total '+fmt(Tt)+' · '+SGR.distText(tot,du)+' ');const s=document.createElement('small');s.className='spd';s.style.display='block';s.textContent=resSmall(r);li.append(s);
+ li.append(accLine('clock sync '+run.g.map((g,i)=>GN[g]+' '+(se[i]!=null?'±'+Math.max(1,Math.round(se[i])):'?')).join(', ')+' ms (bound; a split between two gates can be off by both) · '+gunTxt(run.gc||0)));
  const det=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Every split';li._d=document.createElement('div');det.append(sum,li._d);drawSplits(li._d,r,unit,du);li.append(det);$('sRes').prepend(li);
  for(const mid of run.mids)if(typeof mid==='string'){medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No photo came from this gate')},15000)}}
  setT('sState','Finished ✓ '+fmt(Tt),'ok');run.g.forEach(g=>gArm[g]=false);setTimeout(updFire,1500);
@@ -433,6 +436,12 @@ function beep(w,cb,raw){
  return{cancel(){done=true;clearInterval(iv);try{o.stop()}catch(e){}}};
 }
 $('testBeep').onclick=async()=>{await unlockAudio();beep(.05,()=>{})};
+/* the gun correction added to every gun time: calibrated speaker offset + sound travel to the athlete. Saved with each result. */
+const gunCorr=()=>Math.round(((+$('sOff').value||0)+Math.max(0,+$('spk').value||0)/343*1000)*10)/10;
+const gunTxt=gc=>'gun correction '+(gc>=0?'+':'')+gc.toFixed(1)+' ms';
+function calNote(){const e=$('calNote');if(!e)return;const v=store('sOff');e.textContent=v!=null&&v!==''&&+v!==0?'Gun calibrated: speaker offset '+v+' ms · total correction '+(gunCorr()>=0?'+':'')+gunCorr().toFixed(1)+' ms':'Gun not calibrated yet: tap Calibration below once on this phone (quiet place, 10 s).'}
+['sOff','spk'].forEach(k=>$(k).addEventListener('input',calNote));
+const accLine=t=>{const s=document.createElement('small');s.className='acc';s.style.cssText='display:block;color:var(--mut)';s.textContent=t;return s};
 /* auto-calibrate: play 5 beeps, hear them with this phone's mic, offset = when the sound really came out − when the phone said it did */
 let calibrating=false;
 $('calib').onclick=async()=>{
@@ -467,7 +476,7 @@ $('calib').onclick=async()=>{
   if(corr.length<3){out('Didn’t hear the beeps clearly ('+corr.length+' of 5). Turn the volume up, find a quieter spot and try again.');return}
   corr.sort((a,b)=>a-b);const med=corr[corr.length>>1],spread=(corr[corr.length-1]-corr[0])/2;
   if(Math.abs(med)>400){out('Measurement looked wrong ('+Math.round(med)+' ms). Try again somewhere quiet.');return}
-  $('sOff').value=Math.round(med);store('sOff',$('sOff').value);
+  $('sOff').value=Math.round(med);store('sOff',$('sOff').value);calNote();
   out('Done: this phone’s sound comes out '+Math.round(med)+' ms '+(med>=0?'after':'before')+' it reports (±'+Math.max(1,Math.round(spread))+' ms over '+corr.length+' beeps). Offset set to '+Math.round(med)+' ms.');
  }catch(e){out('Calibration failed: '+(e&&e.message||e))}
  finally{
@@ -496,7 +505,7 @@ $('fire').onclick=async()=>{
  seqT=[
   setTimeout(()=>{say('On your marks',660,1);sendTwice({k:'marks'});setT('sState','On your marks','warn')},d1),
   setTimeout(()=>{say('Set',880,2);sendTwice({k:'set'});setT('sState','Set…','warn');
-   pend=beep(d3,ta=>{pend=null;tStart=ta;fireT=performance.now();let c=0;sendTwice({k:'go',ta,cd:segM().slice(0,run.g.length).map(d=>Math.round((c+=d)*100)/100)});setT('sState','GO! Timing…','ok')});
+   pend=beep(d3,ta=>{pend=null;tStart=ta;if(run)run.gc=gunCorr();fireT=performance.now();let c=0;sendTwice({k:'go',ta,cd:segM().slice(0,run.g.length).map(d=>Math.round((c+=d)*100)/100)});setT('sState','GO! Timing…','ok')});
   },d1+d2)
  ];
 };
@@ -510,7 +519,10 @@ $('cancel').onclick=()=>{
    Gate 1 times from GO. Each later gate only watches its line once the gate before it has been crossed, or once the runner
    could at the very earliest be there (distance from the start at 13 m/s, faster than any sprinter), so a missed gate does
    not leave the ones after it blind. */
-let gid='',gi=0,pendCode='',tPrevL=null,prevJ=0,armAt=0,myCross=null,wasOpen=false;
+let gid='',gi=0,pendCode='',tPrevL=null,prevJ=0,armAt=0,myCross=null,wasOpen=false,segD=0;
+/* quiet time after the gate before: 300 ms, but never more than 60% of the fastest possible time over this split (13 m/s), so
+   2 to 3 m acceleration gates work (2 m at 11 m/s is 182 ms) */
+const lockAfter=d=>d>0?Math.min(300,d/13*1000*.6):300;
 G.forEach((g,i)=>{const b=document.createElement('button');b.type='button';b.className='alt';b.textContent=GN[g];const s=document.createElement('small');s.textContent=i?'default '+20*(i+1)+' m':'default 20 m · first';b.append(s);b.onclick=()=>startFinish(pendCode,g);$('gateBtns').append(b)});
 const gateOpen=()=>gi===1||tPrevL!=null||armAt>0&&performance.now()>=armAt;
 function startFinish(c,g){gid=g;gi=G.indexOf(g)+1;role='finish';show('vFinish');$('gateName').textContent=GN[g]+' · stops split '+gi;wake();openCam();if(c)join(c);else linkUI()}
@@ -526,9 +538,33 @@ async function doSync(){
  for(let i=0;i<30&&linked;i++){const t0=performance.now();clients.forEach((c,bi)=>sendVia(bi,{k:'ping',from:me,r:gid,t0},'start'));await sleep(60)}
  await sleep(900);
  if(!samples.length){fstate='idle';fUI();setT('fState','Clock sync failed. Retrying…','bad');setTimeout(doSync,2000);return}
- const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2;
+ syncEst();
  send({k:'synced',e:syncErr});linkUI();arm();
 }
+/* ===== clock sync estimate =====
+   Every ping/pong pair says the other phone's clock offset lies in [off − RTT/2, off + RTT/2], however unevenly the trip was
+   split between the two directions. Samples from the last 60 s are pooled (each sync after a run and a short top-up every
+   15 s while armed add to it), slow outliers (RTT over twice the median) are dropped, and the intervals of the fastest pairs
+   are intersected. The offset is the middle of that intersection and the shown uncertainty is its half-width: a bound, not a
+   typical error. It is never changed during a run. */
+let pool=[],bgBusy=false;
+function addSample(s){samples.push(s);pool.push(s)}
+function syncEst(){
+ const now=performance.now();pool=pool.filter(s=>now-s.at<60000).slice(-400);
+ if(!pool.length)return false;
+ const rs=pool.map(s=>s.rtt).sort((a,b)=>a-b),med=rs[rs.length>>1];
+ const ok=pool.filter(s=>s.rtt<=Math.max(2*med,rs[0]+4)).sort((a,b)=>a.rtt-b.rtt);
+ let lo=ok[0].off-ok[0].rtt/2,hi=ok[0].off+ok[0].rtt/2;
+ for(const s of ok.slice(1,16)){const l=Math.max(lo,s.off-s.rtt/2),h=Math.min(hi,s.off+s.rtt/2);if(l<=h){lo=l;hi=h}}
+ offset=(lo+hi)/2;syncErr=Math.max(.5,(hi-lo)/2);return true;
+}
+setInterval(async()=>{
+ if(bgBusy||role!=='finish'||!linked||fstate!=='armed')return;bgBusy=true;
+ try{for(let i=0;i<8&&linked;i++){const t0=performance.now();clients.forEach((c,bi)=>sendVia(bi,{k:'ping',from:me,r:gid,t0},'start'));await sleep(80)}
+  await sleep(800);
+  if(fstate==='armed'&&syncEst()){send({k:'synced',e:syncErr,bg:1});linkUI()}}finally{bgBusy=false} /* bg: a top-up, the other phone must not re-arm on it */
+},15000);
+
 function arm(){
  if(rec&&!rec.stopping){rec.stopping=true;recStop(0)}
  if(!linked){fstate='idle';fUI();return}
@@ -549,12 +585,13 @@ function onFinishMsg(m){
    if(cd&&gi>cd.length){if(fstate==='set')fstate='armed';setT('fState','Not used this run: the start phone has '+cd.length+' gate'+(cd.length>1?'s':''),'warn');return}
    tEmit=+m.ta-offset;lockUntil=tEmit+500;hit=0;clear=false;tPrevL=null;prevJ=0;myCross=null;wasOpen=gi===1;
    armAt=gi>1&&cd&&+cd[gi-1]>0?tEmit+(+cd[gi-1])/13*1000:0;
+   segD=gi>1&&cd?Math.max(0,(+cd[gi-1]||0)-(+cd[gi-2]||0)):0;
    $('fInfo').replaceChildren();$('fLab').textContent=gi===1?'Split 1':'From GO';fstate='run';fUI();recStart();
   }
  }
  else if(m.k==='px'){ /* the gate before this one was crossed: start watching (sent straight from that gate, not via the start phone) */
   const j=+m.j;
-  if(gi>1&&j===gi-1&&tPrevL==null&&isFinite(+m.tS)&&tEmit&&fstate==='run'){tPrevL=+m.tS-offset;prevJ=j;lockUntil=Math.max(lockUntil,tPrevL+300);$('fLab').textContent='Split '+gi;fUI()}
+  if(gi>1&&j===gi-1&&tPrevL==null&&isFinite(+m.tS)&&tEmit&&fstate==='run'){tPrevL=+m.tS-offset;prevJ=j;lockUntil=Math.max(lockUntil,tPrevL+lockAfter(segD));$('fLab').textContent='Split '+gi;fUI()}
  }
  else if(m.k==='result'){if(fstate==='done'||fstate==='sync'||fstate==='armed')drawSplits($('fInfo'),m,m.u,m.du)}
  else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
@@ -599,8 +636,10 @@ function keepMedia(t){
 function shareMedia(tc,shot,T,d,mid){
  mediaUntil=tc+MED_MS;
  setTimeout(()=>{
-  let fr=medRing.filter(c=>c&&c.t>=tc-MED_MS&&c.t<=tc+MED_MS).sort((a,b)=>a.t-b.t);
-  if(fr.length>MED_MAX){const k=fr.length/MED_MAX;fr=Array.from({length:MED_MAX},(_,i)=>fr[Math.floor(i*k)])}
+  /* every frame within 0.2 s of the crossing (16.7 ms steps at 60 fps), then an even spread of the rest out to 0.6 s */
+  const all=medRing.filter(c=>c&&c.t>=tc-MED_MS&&c.t<=tc+MED_MS).sort((a,b)=>a.t-b.t);
+  const thin=(l,n)=>{if(l.length<=n)return l;const k=l.length/n;return Array.from({length:n},(_,i)=>l[Math.floor(i*k)])};
+  const near=thin(all.filter(c=>Math.abs(c.t-tc)<=200),MED_MAX),fr=near.concat(thin(all.filter(c=>Math.abs(c.t-tc)>200),Math.max(0,MED_MAX-near.length))).sort((a,b)=>a.t-b.t);
   const frames=fr.map(c=>({o:Math.round(c.t-tc),u:c.toDataURL('image/jpeg',.6)}));
   let photo='';if(shot){const s=Math.min(1,960/Math.max(shot.width,shot.height)),c=document.createElement('canvas');c.width=Math.round(shot.width*s);c.height=Math.round(shot.height*s);c.getContext('2d').drawImage(shot,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8)}
   const pkg=JSON.stringify({mid,g:gid,T,d,A,B,photo,frames}),n=Math.ceil(pkg.length/CH),parts=[];
@@ -828,6 +867,7 @@ function frame(t){
  {let a=255,b=0;for(let q=(R-W)*N;q<(R+W+1)*N;q++){if(L[q]<a)a=L[q];if(L[q]>b)b=L[q]}row.minL=a|0;row.maxL=b|0}
  if(!bg||bg.length!==L.length){bg=L;prevL=L;appr=null;out('return:baseline-init');return}
  const C=changed(L,bg,prevL);prevL=L;lastC=C;
+ if(timing&&!rp&&fIdx%3===0)twoCheck(C,t,sens); /* warning only: detection is unchanged */
  const rowOn=new Uint8Array(ROWS);let any=false;
  for(let r=0;r<ROWS;r++)if(rowOn[r]=cover(C,r,r)>=sens)any=true;
  motion=cover(C,R-W,R+W);const gate=motion>=sens;any=any||gate;
@@ -877,6 +917,16 @@ function frame(t){
  if(!gate&&(neg===null)!==(pos===null)){const s=neg!==null?-1:1;appr={t,s,u:-s*(s<0?neg:pos)}}
  else if(gate||neg!==null&&pos!==null)appr=null;
  out(row.ev);
+}
+/* split mode times one athlete. If two separate bodies are on the band at once (counted along the line, the way the Race
+   timer does it), say so on this gate: the first front edge to reach the line is the one timed. */
+let twoT=0;
+function twoCheck(C,t,sens){
+ const minLen=Math.max(3,Math.ceil(sens/100*N));let n=0,a=-1,last=-1;
+ for(let i=0;i<N;i++){let run=0,on=false;for(let r=0;r<ROWS&&!on;r++){if(C[r*N+i]){if(++run>=3)on=true}else run=0}
+  if(on){if(a<0)a=i;else if(i-last>1){if(last-a+1>=minLen)n++;a=i}last=i}}
+ if(a>=0&&last-a+1>=minLen)n++;
+ if(n>=2&&t-twoT>3000&&fstate==='run'){twoT=t;setT('fState','Two athletes in view: split mode times one athlete (the first to the line)','warn')}
 }
 function logRow(r){
  if(!rp&&!$('dbgOn').checked)return;
@@ -1091,6 +1141,7 @@ async function replay(f){
 })();
 
 /* opened from the QR code with the phone's own camera app: this is a gate, ask which one */
+calNote();
 const h=(location.hash||'').slice(1);
 if(/^[a-z0-9]{5}$/i.test(h)){pendCode=h.toLowerCase();$('bStart').classList.add('hide');$('pickGate').classList.remove('hide')}
 }

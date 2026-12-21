@@ -241,7 +241,7 @@ section{padding:112px 0}
   <dl>
    <div class="metric"><dt>Phones per setup</dt><dd><b>2–6</b></dd></div>
    <div class="metric"><dt>Camera gate rate</dt><dd><b>60</b><span>fps</span></dd></div>
-   <div class="metric"><dt>Stop accuracy, field test</dt><dd><b>±1</b><span>frame</span></dd></div>
+   <div class="metric"><dt>Per-gate camera accuracy</dt><dd><b>±1</b><span>frame or better</span></dd></div>
    <div class="metric"><dt>Apps to install</dt><dd><b>0</b></dd></div>
   </dl>
  </div></section>
@@ -354,7 +354,7 @@ section{padding:112px 0}
  <section id="setup" aria-labelledby="sH"><div class="wrap">
   <div class="head">
    <div><p class="kicker">Setup</p><h2 id="sH">From pocket to track in a minute</h2></div>
-   <p>The same four steps for every timer. Each phone needs mobile data or Wi-Fi.</p>
+   <p>The same four steps for every timer. Each phone needs mobile data or Wi-Fi; for the tightest clock sync, put all the phones on one phone’s hotspot.</p>
   </div>
   <ol class="steps">
    <li><span class="n">01</span><b>Open the timer</b><span>Open the same timer page on each phone and tap the role it plays: start phone or a gate.</span></li>
@@ -376,6 +376,7 @@ section{padding:112px 0}
   <div class="head"><div><p class="kicker">FAQ</p><h2 id="fH">Questions</h2></div></div>
   <div class="faq">
    <details><summary>Which phones and browsers work?</summary><p>Recent iPhones and Android phones with Safari or Chrome. Camera phones work best at 60 fps, which you can pick on the gate screen.</p></details>
+   <details><summary>How accurate is it?</summary><p>Each camera gate finds the crossing to within a few milliseconds, by interpolating between frames. With more than one phone, the bigger error is how well the phones’ clocks agree: usually within about ±10 ms over mobile data, sometimes more. Every result shows its clock sync bound next to it, and gun-started times show the gun correction that was applied. Putting all the phones on one phone’s hotspot usually tightens the sync.</p></details>
    <details><summary>Do the phones need internet?</summary><p>Yes. The phones talk to each other through an internet relay, so each one needs mobile data or Wi-Fi. They don’t need to be on the same network.</p></details>
    <details><summary>Where should I put the camera phones?</summary><p>Side-on to the track, level with the line, a few metres back so the runner fills a good part of the picture. Lean the phone on something steady so the line doesn’t move.</p></details>
    <details><summary>Can I check a close finish?</summary><p>Every timed crossing saves the camera frame at the line. The start phone also gets a frame-by-frame playback of the crossing, at real speed or quarter speed.</p></details>

@@ -84,10 +84,10 @@ details.how code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,
  <summary>How the estimate works</summary>
  <div class="body">
   <p><b>Model.</b> Sprint speed is modelled with the mono-exponential velocity curve first fitted by Furusawa, Hill and Parkinson (1927) and used today in sprint force-velocity profiling (Samozino et al. 2016, the method behind the MySprint app): <code>v(t) = Vmax·(1 − e^(−t/τ))</code>, so distance is <code>x(t) = Vmax·(t − τ + τ·e^(−t/τ))</code>. <b>Vmax</b> is top speed and <b>τ</b> (tau) is how quickly the athlete gets there.</p>
-  <p><b>Fitting.</b> Vmax is the athlete's best flying-split speed (their MaxV). τ is then chosen so the curve matches their best start times (for example 10, 20, 30 m from GO). With no flying split, Vmax and τ are both fitted from two or more start distances. With only one number, τ is assumed to be 1.1 s, a typical value for trained sprinters, and the range shows τ from 0.9 to 1.3 s.</p>
-  <p><b>Last 40 m.</b> The curve on its own never slows down, but real sprinters do (Mackala 2007; Volkov &amp; Lapin 1979). From 60 m the model lets speed drop steadily, reaching the chosen slowdown (3%, 6% or 10%) at 100 m. The range under each estimate shows the other two choices.</p>
+  <p><b>Fitting.</b> Vmax is the athlete's best flying-split speed (their MaxV) plus 1.5%: a split's average speed sits about 1–3% under the true peak, and using it as is would make τ come out too high. τ is then chosen so the curve matches their best start times (for example 10, 20, 30 m from GO). With no flying split, Vmax and τ are both fitted from two or more start distances. With only one number, τ is assumed to be 1.1 s, a typical value for trained sprinters, and the range shows τ from 0.9 to 1.3 s.</p>
+  <p><b>Last 40 m.</b> The curve on its own never slows down, but real sprinters do (Mackala 2007; Volkov &amp; Lapin 1979). From 60 m the model lets speed drop steadily, reaching the chosen slowdown (3%, 6% or 10%) at 100 m. The range under each estimate shows the other two choices, plus ±10 ms of timing error on the start times (mostly clock sync between the phones, worth about ±0.05–0.08 s at 100 m) and a Vmax correction anywhere from 0% to 3%.</p>
   <p><b>Reaction time.</b> Start times on SprintGate run from the GO beep, so they include reaction, and so does the estimate, like a hand-started or fully-timed 100 m from the gun.</p>
-  <p><b>Check.</b> With Usain Bolt's 2009 splits (30 m in 3.78 s, top speed 12.34 m/s) the model gives 9.64 s with the small slowdown (elite sprinters slow the least); he ran 9.58.</p>
+  <p><b>Check.</b> With Usain Bolt's 2009 splits (30 m in 3.78 s, top speed 12.34 m/s, a measured peak, so no +1.5%) the model gives 9.64 s with the small slowdown (elite sprinters slow the least); he ran 9.58.</p>
   <p><b>Rating.</b> <span class="badge b-good">Good</span> MaxV plus a start time, or three or more start distances. <span class="badge b-ok">Fair</span> two start distances. <span class="badge b-rough">Rough</span> one number only, so τ is assumed.</p>
  </div>
 </details>
@@ -136,31 +136,40 @@ function vFor(e,tau,D){let lo=2,hi=15;for(let i=0;i<50;i++){const m=(lo+hi)/2;if
 
 /* starts: [{d,T}] from GO (best per distance), vfly: best flying speed or 0.
    Returns {V,tau,t100,lo,hi,grade,how} or null. */
-function estimate(starts,vfly){
+/* A flying split's average speed sits about 1–3% under the athlete's true peak speed (they are still speeding up or already
+   slowing a little inside the zone), which would make the fit think they reach top speed later (τ too high). Vmax is taken as
+   the best split speed + 1.5%, and the range covers +0% to +3%. The range also covers ±10 ms on the start times: mostly clock
+   sync between phones, which moves the 100 m estimate by about ±0.05–0.08 s. */
+const VC=0.015,VC_LO=0,VC_HI=0.03,TERR=0.010;
+function estimate(starts,vflyAvg){
  starts=starts.filter(e=>e.d>=5&&e.d<=150);
- const distinct=new Set(starts.map(e=>Math.round(e.d))).size;
- const run=D=>{
-  if(vfly>0&&starts.length){const tau=fitTau(starts,vfly,D);return {V:vfly,tau}}
-  if(distinct>=2){return fitBoth(starts,D)}
+ const distinct=new Set(starts.map(e=>Math.round(e.d))).size,vfly=vflyAvg>0?vflyAvg*(1+VC):0;
+ const shift=dt=>starts.map(e=>({d:e.d,T:e.T+dt}));
+ const run=(D,st,vf)=>{
+  if(vf>0&&st.length){const tau=fitTau(st,vf,D);return {V:vf,tau}}
+  if(distinct>=2){return fitBoth(st,D)}
   return null;
  };
- const res=D=>{const p=run(D);return p?Object.assign(p,{t:tModel(100,p.V,p.tau,D)}):null};
+ const res=(D,st,vf)=>{const p=run(D,st||starts,vf==null?vfly:vf);return p?Object.assign(p,{t:tModel(100,p.V,p.tau,D)}):null};
  const mid=res(decel);
  if(mid){
-  const others=DECELS.map(D=>D===decel?mid.t:res(D).t);
+  const ts=[mid.t];
+  DECELS.forEach(D=>{if(D!==decel)ts.push(res(D).t)});
+  [-TERR,TERR].forEach(dt=>{const r=res(decel,shift(dt));if(r)ts.push(r.t)});
+  if(vflyAvg>0)[VC_LO,VC_HI].forEach(c=>{const r=res(decel,starts,vflyAvg*(1+c));if(r)ts.push(r.t)});
   const grade=vfly>0||distinct>=3?'good':'ok';
-  const how=vfly>0?'MaxV '+vfly.toFixed(2)+' m/s with '+starts.length+' start time'+(starts.length>1?'s':''):distinct+' start distances';
-  return {V:mid.V,tau:mid.tau,t100:mid.t,lo:Math.min(...others),hi:Math.max(...others),grade,how};
+  const how=vfly>0?'MaxV '+vflyAvg.toFixed(2)+' m/s (split average, +1.5% for peak) with '+starts.length+' start time'+(starts.length>1?'s':''):distinct+' start distances';
+  return {V:mid.V,tau:mid.tau,t100:mid.t,lo:Math.min(...ts),hi:Math.max(...ts),grade,how};
  }
  /* one number only: assume τ */
  if(vfly>0){
-  const ts=[TAU_LO,TAU_HI].flatMap(tau=>DECELS.map(D=>tModel(100,vfly,tau,D)));
-  return {V:vfly,tau:TAU0,t100:tModel(100,vfly,TAU0,decel),lo:Math.min(...ts),hi:Math.max(...ts),grade:'rough',how:'MaxV '+vfly.toFixed(2)+' m/s only, τ assumed'};
+  const ts=[TAU_LO,TAU_HI].flatMap(tau=>DECELS.map(D=>tModel(100,vfly,tau,D))).concat([VC_LO,VC_HI].map(c=>tModel(100,vflyAvg*(1+c),TAU0,decel)));
+  return {V:vfly,tau:TAU0,t100:tModel(100,vfly,TAU0,decel),lo:Math.min(...ts),hi:Math.max(...ts),grade:'rough',how:'MaxV '+vflyAvg.toFixed(2)+' m/s only (split average, +1.5% for peak), τ assumed'};
  }
  if(starts.length){
   const e=starts.reduce((a,b)=>b.d>a.d?b:a);
-  const one=(tau,D)=>tModel(100,vFor(e,tau,D),tau,D);
-  const ts=[TAU_LO,TAU_HI].flatMap(tau=>DECELS.map(D=>one(tau,D)));
+  const one=(tau,D,dt)=>{const x={d:e.d,T:e.T+(dt||0)};return tModel(100,vFor(x,tau,D),tau,D)};
+  const ts=[TAU_LO,TAU_HI].flatMap(tau=>DECELS.map(D=>one(tau,D))).concat([-TERR,TERR].map(dt=>one(TAU0,decel,dt)));
   return {V:vFor(e,TAU0,decel),tau:TAU0,t100:one(TAU0,decel),lo:Math.min(...ts),hi:Math.max(...ts),grade:'rough',how:'one start time ('+R.num(e.d,2)+' m), τ assumed'};
  }
  return null;

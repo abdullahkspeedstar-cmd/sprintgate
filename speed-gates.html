@@ -193,7 +193,7 @@ function sendTwice(o){send(o,1);setTimeout(()=>send(o,1),250)}
 function recv(m,bi){
  if(!m||m.from===me||typeof m.k!=='string')return;
  if(m.k==='ping'&&role==='start'){sendVia(bi,{k:'pong',from:me,t0:m.t0,ta:performance.now()});return}
- if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0&&isFinite(+m.ta))samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2});return}
+ if(m.k==='pong'&&role==='finish'){const t1=performance.now();if(+m.t0>0&&isFinite(+m.ta))addSample({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2,at:t1});return}
  if(typeof m.id!=='string'||seen.has(m.id))return;
  seen.add(m.id);if(seen.size>3000)seen=new Set([m.id]);
  lastHeard=performance.now();
@@ -207,7 +207,7 @@ function beat(){
 }
 function linkUI(){
  if(!role)return;const id='fLink';
- if(linked)setT(id,'Linked to gate '+(role==='start'?2:1)+' ✓'+(syncErr!=null?' · clocks synced ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
+ if(linked)setT(id,'Linked to gate '+(role==='start'?2:1)+' ✓'+(syncErr!=null?' · clock sync within ±'+Math.max(1,Math.round(syncErr))+' ms':''),'ok');
  else if(role==='finish'&&!code)setT(id,'Point the camera at the QR code on gate 1','warn');
  else if(!up())setT(id,'Connecting to the internet… (check this phone’s data or Wi-Fi)','warn');
  else setT(id,role==='start'?'Ready: scan this QR code with gate 2':'QR code scanned ✓ Looking for gate 1… keep it open on its QR code','warn');
@@ -272,13 +272,14 @@ $('bG1').onclick=()=>{
 function onG1Msg(m){
  if(m.k==='hb'){}
  else if(m.k==='cfg')applyCfg(m);
- else if(m.k==='synced'){syncErr=+m.e||0;linkUI();if(fstate!=='go')arm()}
+ else if(m.k==='synced'){syncErr=+m.e||0;linkUI();if(fstate!=='go'&&!m.bg)arm()}
  else if(m.k==='mc')onMediaChunk(m);
  else if(m.k==='cancel'){if(fstate==='go'){$('fTime').textContent='0.00';arm();setT('fState','Run cancelled on gate 2. Armed again.','warn')}}
  else if(m.k==='result'){
   const T=+m.T,d=+m.d||0;fstate='done';$('cancelRun').classList.add('hide');showResult(T,d);
   const li=addRes(T,d);
-  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'fly',d,T,du:SGR.okDU(m.du||du)}));
+  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'fly',d,T,du:SGR.okDU(m.du||du),se:syncErr!=null?Math.round(syncErr*10)/10:undefined}));
+  if(syncErr!=null){const s=document.createElement('small');s.style.cssText='display:block;color:var(--mut)';s.textContent='clock sync ±'+Math.max(1,Math.round(syncErr))+' ms (bound) · each gate ±1–3 ms';li.append(s)}
   if(startShot){const c=startShot;startShot=null;try{stamp(c,0,0,false,'Gate 1');attachPhoto(li,c,T,false,'Gate 1 photo')}catch(e){}}
   if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for the gate 2 photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No photo came from gate 2')},12000)}}
  }
@@ -299,11 +300,35 @@ async function doSync(){
  for(let i=0;i<30&&linked;i++){const t0=performance.now();clients.forEach((c,bi)=>sendVia(bi,{k:'ping',from:me,t0}));await sleep(60)}
  await sleep(900);
  if(!samples.length){fstate='idle';fUI();setT('fState','Clock sync failed. Retrying…','bad');setTimeout(doSync,2000);return}
- const b=samples.reduce((a,c)=>c.rtt<a.rtt?c:a);offset=b.off;syncErr=b.rtt/2;
+ syncEst();
  send({k:'synced',e:syncErr});linkUI();arm();
 }
+/* ===== clock sync estimate =====
+   Every ping/pong pair says the other phone's clock offset lies in [off − RTT/2, off + RTT/2], however unevenly the trip was
+   split between the two directions. Samples from the last 60 s are pooled (each sync after a run and a short top-up every
+   15 s while armed add to it), slow outliers (RTT over twice the median) are dropped, and the intervals of the fastest pairs
+   are intersected. The offset is the middle of that intersection and the shown uncertainty is its half-width: a bound, not a
+   typical error. It is never changed during a run. */
+let pool=[],bgBusy=false;
+function addSample(s){samples.push(s);pool.push(s)}
+function syncEst(){
+ const now=performance.now();pool=pool.filter(s=>now-s.at<60000).slice(-400);
+ if(!pool.length)return false;
+ const rs=pool.map(s=>s.rtt).sort((a,b)=>a-b),med=rs[rs.length>>1];
+ const ok=pool.filter(s=>s.rtt<=Math.max(2*med,rs[0]+4)).sort((a,b)=>a.rtt-b.rtt);
+ let lo=ok[0].off-ok[0].rtt/2,hi=ok[0].off+ok[0].rtt/2;
+ for(const s of ok.slice(1,16)){const l=Math.max(lo,s.off-s.rtt/2),h=Math.min(hi,s.off+s.rtt/2);if(l<=h){lo=l;hi=h}}
+ offset=(lo+hi)/2;syncErr=Math.max(.5,(hi-lo)/2);return true;
+}
+setInterval(async()=>{
+ if(bgBusy||role!=='finish'||!linked||fstate!=='armed')return;bgBusy=true;
+ try{for(let i=0;i<8&&linked;i++){const t0=performance.now();clients.forEach((c,bi)=>sendVia(bi,{k:'ping',from:me,t0}));await sleep(80)}
+  await sleep(800);
+  if(fstate==='armed'&&syncEst()){send({k:'synced',e:syncErr,bg:1});linkUI()}}finally{bgBusy=false} /* bg: a top-up, the other phone must not re-arm on it */
+},15000);
+
 function onG2Msg(m){
- if(m.k==='pong'){const t1=performance.now();if(+m.t0>0)samples.push({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2})}
+ if(m.k==='pong'){const t1=performance.now();if(+m.t0>0)addSample({rtt:t1-m.t0,off:m.ta-(m.t0+t1)/2,at:t1})}
  else if(m.k==='cfg')applyCfg(m);
  else if(m.k==='mreq'){if(typeof m.mid==='string'&&Array.isArray(m.miss))sendParts(m.mid,m.miss.filter(i=>Number.isInteger(i)).slice(0,200))}
  else if(m.k==='go'){
@@ -382,8 +407,10 @@ function keepMedia(t){
 function shareMedia(tc,shot,T,d,mid){
  mediaUntil=tc+MED_MS;
  setTimeout(()=>{
-  let fr=medRing.filter(c=>c&&c.t>=tc-MED_MS&&c.t<=tc+MED_MS).sort((a,b)=>a.t-b.t);
-  if(fr.length>MED_MAX){const k=fr.length/MED_MAX;fr=Array.from({length:MED_MAX},(_,i)=>fr[Math.floor(i*k)])}
+  /* every frame within 0.2 s of the crossing (16.7 ms steps at 60 fps), then an even spread of the rest out to 0.6 s */
+  const all=medRing.filter(c=>c&&c.t>=tc-MED_MS&&c.t<=tc+MED_MS).sort((a,b)=>a.t-b.t);
+  const thin=(l,n)=>{if(l.length<=n)return l;const k=l.length/n;return Array.from({length:n},(_,i)=>l[Math.floor(i*k)])};
+  const near=thin(all.filter(c=>Math.abs(c.t-tc)<=200),MED_MAX),fr=near.concat(thin(all.filter(c=>Math.abs(c.t-tc)>200),Math.max(0,MED_MAX-near.length))).sort((a,b)=>a.t-b.t);
   const frames=fr.map(c=>({o:Math.round(c.t-tc),u:c.toDataURL('image/jpeg',.6)}));
   let photo='';if(shot){const s=Math.min(1,960/Math.max(shot.width,shot.height)),c=document.createElement('canvas');c.width=Math.round(shot.width*s);c.height=Math.round(shot.height*s);c.getContext('2d').drawImage(shot,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8)}
   const pkg=JSON.stringify({mid,T,d,A,B,photo,frames}),n=Math.ceil(pkg.length/CH),parts=[];

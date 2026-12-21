@@ -32,6 +32,7 @@ body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inse
 /* banner */
 .banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:rgba(232,255,71,.08);border-bottom:1px solid var(--line);font-size:14px;flex:none}
 .banner span{flex:1 1 220px;color:var(--ink)}
+.tab .snapTag{color:var(--mut);font-weight:500;font-size:12px}
 .banner select{font:inherit;font-size:16px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
 .live{display:inline-flex;align-items:center;gap:6px;color:var(--acc)}.live i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(232,255,71,.18)}
 .tabs .tab svg{width:12px;height:12px;color:var(--dim)}
@@ -148,6 +149,7 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
  <button class="tb main hide" id="copyBtn" title="Make an editable copy of this tab">Make a copy to edit</button>
  <button class="tb" id="dlBtn" aria-haspopup="menu"><svg><use href="#i-down"/></svg>Download</button>
 </div>
+<div class="banner hide" id="snapBar"><span id="snapNote"></span></div>
 <div class="banner hide" id="athBar"><label for="athSel" style="color:var(--mut)">Athlete</label><select id="athSel" aria-label="Athlete to show"></select><span id="athNote" style="color:var(--mut);font-size:13px"></span></div>
 <div class="fbar">
  <div class="ref mono" id="refBox" aria-live="polite">A1</div>
@@ -185,12 +187,29 @@ function mkLive(live,rows,o){
  return Object.assign({id:sid(),name:LIVE_NAMES[live],gen:true,live,cells:rows.map(r=>r.slice()),first:0,ints:[],charts:[],fmt:{},w,filter:{},hdr:true},o||{});
 }
 /* the tabs that fill themselves in from the saved runs. They are locked: only sorting, filtering and charts. */
+/* PRs (with a live rank per category), Progress (one athlete at a time, charts, velocity profile), Runs, Frame analysis (if any).
+   All locked: coaches edit, sort, chart and rank on copies, so the source stays clean. */
 function liveSheets(){
- const S=X.simple(),out=[mkLive('prs',S.prs,{first:1})];
- out.push(mkLive('runs',S.runs,{first:3}));
+ const S=X.simple(),out=[mkLive('prs',S.prs,{first:1,ints:S.prsInts,dp1:S.prsDp1})];
+ const names=S.prog.map(p=>p.athlete);
+ if(book&&!names.includes(book.ath))book.ath=names[0]||'';
+ const p=S.prog.find(x=>x.athlete===(book&&book.ath));
+ const pr=p?p.rows:[['Day'],[],['Time a few runs and each athlete’s progress shows up here.']];
+ const ps=mkLive('progress',pr,{first:1,dp1:(pr[0]||[]).map((h,c)=>/km\/h|mph/.test(h)?c:-1).filter(c=>c>=0)});
+ if(p){
+  ps.charts=p.charts.map(c=>Object.assign({id:sid()},c));
+  p.bold.forEach(r=>(p.rows[r]||[]).forEach((v,c)=>ps.fmt[r+':'+c]={b:1}));
+  for(let r=p.sumAt+1;r<p.rows.length&&p.rows[r].length;r++){ps.fmt[r+':1']={dp:0};if(/km\/h|mph/.test(p.rows[r][0]))for(let c=2;c<p.rows[r].length;c++)ps.fmt[r+':'+c]={dp:1}}
+  /* velocity profile values are m/s with 2 decimals, the same numbers the Excel file holds */
+  p.rows.forEach((row,r)=>{if(r>p.sumAt&&p.bold.includes(r-1)&&/^Velocity profile/.test((p.rows[r-1]||[])[0]||'')){for(let k=r+1;k<p.rows.length&&p.rows[k].length;k++)row.forEach((v,c)=>{if(c)ps.fmt[k+':'+c]={dp:2}})}});
+  ps.w[0]=Math.max(ps.w[0],110);
+ }
+ out.push(ps);
+ out.push(mkLive('runs',S.runs,{first:3,dp1:[4,5]}));
+ if(S.frames)out.push(mkLive('frames',S.frames,{first:3,ints:[5,6,10,11,12,16]}));
  return out;
 }
-function blankSheet(name){return{id:sid(),name,gen:false,cells:[],first:0,ints:[],charts:[],fmt:{},w:{},filter:{},hdr:false}}
+function blankSheet(name){return{id:sid(),name,gen:false,cells:[],first:0,ints:[],dp1:[],charts:[],fmt:{},w:{},filter:{},hdr:false}}
 /* swap in fresh live tabs where the old ones were; keep each one's filters, your charts on it, and every sheet of your own */
 function rebuild(){
  const was=cur()&&cur().id,fresh=liveSheets(),old=(book.sheets||[]);
@@ -208,11 +227,15 @@ function rebuild(){
 }
 function load(){
  const b=R.get('book',null);
- if(b&&b.v===3&&Array.isArray(b.sheets)&&b.sheets.length){book=b;book.sheets.forEach(s=>{s.cells=s.cells||[];s.charts=s.charts||[];s.fmt=s.fmt||{};s.w=s.w||{};s.filter=s.filter||{};s.ints=s.ints||[]});if(!(book.active<book.sheets.length))book.active=0}
+ if(b&&b.v===3&&Array.isArray(b.sheets)&&b.sheets.length){book=b;book.sheets.forEach(s=>{s.cells=s.cells||[];s.charts=s.charts||[];s.fmt=s.fmt||{};s.w=s.w||{};s.filter=s.filter||{};s.ints=s.ints||[];s.dp1=s.dp1||[]});if(!(book.active<book.sheets.length))book.active=0;rebuild()}
  else{book={v:3,sig:'',active:0,ath:'',sheets:b&&Array.isArray(b.sheets)?b.sheets.filter(s=>!s.gen&&(s.cells||[]).some(r=>r&&r.some(v=>v!==''&&v!=null))):[]};rebuild();book.active=0}
 }
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{if(!R.put('book',book))toast('Could not save: this phone’s storage is full')},250)}
+function save(){clearTimeout(saveT);saveT=setTimeout(flush,250)}
+function flush(){saveT=0;if(book&&!R.put('book',book))toast('Could not save: this phone’s storage is full')}
+/* closing the page or switching apps within the 0.25 s wait must not lose the last edit */
+const flushNow=()=>{if(editing)try{endEdit(true)}catch(e){}if(saveT){clearTimeout(saveT);flush()}};
+addEventListener('beforeunload',flushNow);addEventListener('pagehide',flushNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNow()});
 const cur=()=>book&&book.sheets[book.active];
 
 /* ================= formulas ================= */
@@ -369,10 +392,11 @@ const FN={
 };
 const FN_HELP=[['SUM','Total'],['AVERAGE','Average'],['MIN','Smallest (best time)'],['MAX','Largest (top speed)'],['COUNT','How many numbers'],['MEDIAN','Middle value'],['STDEV','Spread (consistency)'],['ROUND','Round, e.g. ROUND(A2,2)'],['RANK','Rank in a list'],['AVERAGEIF','Average where, e.g. AVERAGEIF(B:B,"Ali",G:G)'],['MINIF','Best where, e.g. MINIF(B:B,"Ali",G:G)'],['COUNTIF','Count where'],['IF','If … then … else'],['VLOOKUP','Look up a row'],['KMH','m/s to km/h'],['MPH','m/s to mph']];
 
-/* move relative references when a formula is copied (A1 → A2 when pasted one row down; $A$1 stays) */
+/* move relative references when a formula is copied (A1 → A2 when pasted one row down; $A$1 stays). References to another
+   sheet move the same way (=PRs!D2 → =PRs!D3); a sheet name itself is never touched */
 function shiftF(f,dr,dc){
  if(typeof f!=='string'||f[0]!=='=')return f;
- return f.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((part,i)=>i%2?part:part.replace(/(?<![\w.$!])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\w(])/g,(m,a,c,b,r)=>{
+ return f.split(/("(?:[^"]|"")*"|'(?:[^']|'')*')/).map((part,i)=>i%2?part:part.replace(/(?<![\w.$])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\w(!])/g,(m,a,c,b,r)=>{
   const nc=a?colIdx(c):colIdx(c)+dc,nr=b?+r:+r+dr;if(nc<0||nr<1)return'#REF!';return a+colName(nc)+b+nr})).join('');
 }
 
@@ -383,7 +407,8 @@ function fmtVal(sh,r,c,v){
  if(typeof v==='number'){
   if(!isFinite(v))return{t:'#NUM!',cls:'err'};
   const f=sh.fmt[r+':'+c];let dp=f&&f.dp!=null?f.dp:null;
-  if(dp==null){if(sh.ints.includes(c))dp=Number.isInteger(v)?0:2;else if(sh.gen&&!(sh.hdr&&r===0))dp=2;else if(Number.isInteger(v))dp=0}
+  /* times with 3 decimals (4.310 vs 4.315 must look different), speeds (km/h, mph) with 1 */
+  if(dp==null){if(sh.ints.includes(c))dp=Number.isInteger(v)?0:3;else if(sh.dp1&&sh.dp1.includes(c)&&!(sh.hdr&&r===0))dp=1;else if((sh.gen||sh.tdp)&&!(sh.hdr&&r===0)&&!Number.isInteger(v))dp=3;else if(sh.gen&&!(sh.hdr&&r===0))dp=3;else if(Number.isInteger(v))dp=0}
   return{t:dp==null?String(+v.toPrecision(10)):v.toFixed(dp),cls:'n'};
  }
  return{t:v==null?'':String(v),cls:''};
@@ -471,7 +496,7 @@ function paintSel(){
  status();
 }
 function toolState(){const L=locked();['boldBtn','sumBtn','sortBtn','filterBtn','chartBtn','rangeBtn'].forEach(id=>{$(id).disabled=L});$('copyBtn').classList.toggle('hide',!L);$('dlBtn').classList.toggle('main',!L)}
-$('copyBtn').onclick=()=>copyTab(book.active);
+$('copyBtn').onclick=e=>{const sh=cur();if(sh&&sh.live==='prs'){const a=e.currentTarget;pop(a,p=>{p.append(mi('Plain copy',()=>copyTab(book.active),{hint:'to edit, sort, chart'}),mi('Ranked copy…',()=>setTimeout(()=>rankMenu(book.active,a),0),{hint:'sorted by one category'}))})}else copyTab(book.active)};
 function status(){toolState();
  const sh=cur(),g=rng(),cells=(g.r2-g.r1+1)*(g.c2-g.c1+1);
  if(cells>1){const n=[];for(let r=g.r1;r<=Math.min(g.r2,sh.cells.length-1);r++)for(let c=g.c1;c<=g.c2;c++){const v=value(sh,r,c);if(typeof v==='number')n.push(v)}
@@ -919,11 +944,34 @@ function prompt2(label,val,ok,anchor){
 
 /* ================= tabs ================= */
 function lockIcon(){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-label','Locked');s.innerHTML='<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/>';return s}
-function copyTab(i){const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;delete c.live;c.name=uniqueName('My '+s.name);c.charts.forEach(x=>{x.id=sid();x.user=true});book.sheets.push(c);book.active=book.sheets.length-1;save();renderTabs();layoutGrid();athBar();toast('Your copy is ready to edit. It keeps today’s numbers; PRs and Runs keep updating.')}
+const hhmm=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())};
+const snapText=s=>s.snap?'Snapshot from '+hhmm(s.snap)+(new Date(s.snap).toDateString()!==new Date().toDateString()?' on '+new Date(s.snap).toLocaleDateString():'')+'. A copy keeps the numbers it was made with; the locked tabs keep updating.':'';
+function copyTab(i,rankBy){
+ const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;if(s.live||s.tdp)c.tdp=3; /* copies of results tabs keep showing times with 3 decimals */delete c.live;c.snap=Date.now();
+ c.name=uniqueName(rankBy?s.name+' by '+rankBy.label:'My '+(s.live==='progress'&&book.ath?book.ath:s.name));c.charts.forEach(x=>{x.id=sid();x.user=true});
+ if(rankBy){
+  /* a ranked copy: rows sorted by the chosen category (best first, blanks last), times with 3 decimals, ranks as numbers */
+  const head=c.cells[0],body=c.cells.slice(1).filter(r=>r&&r.some(v=>v!==''&&v!=null)),col=rankBy.c;
+  const val=r=>typeof r[col]==='number'&&r[col]>0?r[col]:null;
+  body.sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return String(a[0]).localeCompare(String(b[0]));if(x==null)return 1;if(y==null)return-1;return rankBy.low?x-y:y-x||String(a[0]).localeCompare(String(b[0]))});
+  c.cells=[head].concat(body);c.filter={};c.filterOn=false;
+ }
+ book.sheets.push(c);book.active=book.sheets.length-1;save();renderTabs();layoutGrid();athBar();
+ toast(rankBy?'Ranked by '+rankBy.label+'. It is a snapshot from '+hhmm(c.snap)+'; PRs keeps updating.':'Your copy is ready to edit. It keeps the numbers from '+hhmm(c.snap)+'; the locked tabs keep updating.');
+}
+function rankMenu(i,anchor){
+ const S=X.simple();
+ pop(anchor,p=>{
+  p.append(el('div',{style:'padding:6px 12px;color:var(--mut);font-size:12px',text:'Ranked copy of PRs, sorted by'}));
+  S.prsCats.forEach(cat=>p.append(mi(cat.label,()=>copyTab(i,cat),{hint:cat.low?'fastest first':'fastest first (top speed)'})));
+  if(!S.prsCats.length)p.append(el('div',{style:'padding:6px 12px;font-size:14px',text:'No times yet.'}));
+ });
+}
 function renderTabs(){
  const box=$('tabs');box.innerHTML='';
  book.sheets.forEach((s,i)=>{
-  const b=el('button',{class:'tab',role:'tab','aria-selected':i===book.active,title:s.live?'Fills in by itself from your runs':'Your own sheet'},s.live?lockIcon():el('span',{class:'dot mine'}),s.name);
+  const b=el('button',{class:'tab',role:'tab','aria-selected':i===book.active,title:s.live?'Fills in by itself from your runs':s.snap?snapText(s):'Your own sheet'},s.live?lockIcon():el('span',{class:'dot mine'}),s.name);
+  if(s.snap)b.append(el('small',{class:'snapTag',text:' · '+hhmm(s.snap)}));
   if(i===book.active)b.append(el('span',{class:'more','aria-haspopup':'menu','aria-label':'Sheet options',text:'⋯'}));
   b.addEventListener('click',e=>{if(e.target.closest('.more')){tabMenu(i,e.target);return}switchTab(i)});
   b.addEventListener('dblclick',()=>{if(!s.live)renameTab(i,b)});
@@ -939,12 +987,13 @@ function switchTab(i){
  renderTabs();layoutGrid();athBar();
 }
 function uniqueName(n){let b=n.slice(0,31),s=b,i=2;const has=x=>book.sheets.some(sh=>sh.name.toLowerCase()===x.toLowerCase());while(has(s))s=b.slice(0,27)+' '+(i++);return s}
-function renameTab(i,anchor){const s=book.sheets[i];prompt2('Rename sheet',s.name,v=>{v=v.replace(/[\[\]*?\/\\:]/g,'').slice(0,31);if(!v||v===s.name)return;s.name=uniqueName(v);if(s.gen)s.edited=true;recalc();save();renderTabs();layoutGrid()},anchor)}
+function renameTab(i,anchor){const s=book.sheets[i];prompt2('Rename sheet',s.name,v=>{v=v.replace(/[\[\]*?\/\\:]/g,'').slice(0,31).replace(/^'+|'+$/g,'').trim();if(!v||v===s.name)return;s.name=uniqueName(v);if(s.gen)s.edited=true;recalc();save();renderTabs();layoutGrid()},anchor)}
 function tabMenu(i,anchor){
  const s=book.sheets[i];
  pop(anchor,p=>{
   if(!s.live)p.append(mi('Rename',()=>renameTab(i,$('tabs').children[i])));
   p.append(mi(s.live?'Make my own copy':'Duplicate',()=>copyTab(i),{hint:s.live?'to type in':''}));
+  if(s.live==='prs')p.append(mi('Make a ranked copy…',()=>setTimeout(()=>rankMenu(i,$('tabs').children[i]||anchor),0),{hint:'sorted by one category'}));
   if(i>0)p.append(mi('Move left',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i-1,0,x);book.active=i-1;save();renderTabs()}));
   if(i<book.sheets.length-1)p.append(mi('Move right',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i+1,0,x);book.active=i+1;save();renderTabs()}));
   p.append(mi('Download this sheet as CSV',()=>csv(s)));
@@ -974,6 +1023,7 @@ setInterval(checkSync,1500);
 addEventListener('focus',checkSync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSync()});
 /* Progress shows one athlete at a time */
 function athBar(){
+ {const sh=cur(),sn=!!(sh&&sh.snap);$('snapBar').classList.toggle('hide',!sn);if(sn)$('snapNote').textContent=snapText(sh)}
  const sh=cur(),on=!!(sh&&sh.live==='progress');
  const names=on?X.simple().prog.map(p=>p.athlete):[];
  $('athBar').classList.toggle('hide',!on||!names.length);if(!on)return;
@@ -988,9 +1038,9 @@ function exportSheet(s){
  const lr=lastRow(s),d=dims(s),rows=[];
  for(let r=0;r<=lr;r++){const row=[];for(let c=0;c<d.cols;c++){const v=raw(s,r,c);if(typeof v==='string'&&v[0]==='='){let cv=value(s,r,c);if(isErr(cv))cv=cv.err;row.push({f:v,v:cv})}else row.push(v==null?'':v)}rows.push(row)}
  const bold=Object.keys(s.fmt).filter(k=>s.fmt[k].b);
- const xcol=x=>{let acc=46,c=0;while(c<60&&acc+colW(s,c)<x){acc+=colW(s,c);c++}return c},yrow=y=>Math.max(0,Math.round((y-HH)/20));
+ const xcol=x=>{let acc=46,c=0;while(c<60&&acc+colW(s,c)<x){acc+=colW(s,c);c++}return c},yrow=y=>Math.max(0,Math.round((y-HH)/RH));
  const charts=s.charts.map(c=>Object.assign({},c,{ax:c.x!=null?xcol(c.x):null,ay:c.y!=null?yrow(c.y):null}));
- return{name:s.name,rows,first:s.first,ints:s.ints,bold,charts,plain:!s.hdr,width:13};
+ return{name:s.name,rows,first:s.first,ints:s.ints,dp1:s.dp1||[],bold,charts,plain:!s.hdr,width:13};
 }
 function csv(s){
  const lr=lastRow(s),d=dims(s),q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
@@ -998,7 +1048,7 @@ function csv(s){
  X.download(new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv'}),'sprintgate-'+s.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.csv');
 }
 $('dlBtn').onclick=e=>pop(e.currentTarget,p=>{
- p.append(mi('Excel file (.xlsx), every sheet',()=>{if(editing)endEdit(true);const sb=X.simpleBook();X.download(X.xlsx(book.sheets.flatMap(s=>{if(!s.live)return[exportSheet(s)];const m=sb.find(x=>x.name===LIVE_NAMES[s.live]);return m?[m]:[]})),'sprintgate-sheets-'+new Date().toISOString().slice(0,10)+'.xlsx')},{hint:'opens in Excel, Numbers, Google Sheets'}));
+ p.append(mi('Excel file (.xlsx), every sheet',()=>{if(editing)endEdit(true);const sb=X.simpleBook();X.download(X.xlsx(book.sheets.flatMap(s=>{if(!s.live)return[exportSheet(s)];const m=sb.find(x=>x.name===LIVE_NAMES[s.live]);return m?[m]:[]}).concat(sb.filter(x=>x.name==='Log'))),'sprintgate-sheets-'+new Date().toISOString().slice(0,10)+'.xlsx')},{hint:'opens in Excel, Numbers, Google Sheets'}));
  p.append(mi('CSV, this sheet only',()=>csv(cur())));
 });
 

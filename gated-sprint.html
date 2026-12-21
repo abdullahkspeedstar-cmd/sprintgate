@@ -370,7 +370,7 @@ function finish(){
  $('sTime').textContent=r.Tt.toFixed(2);$('sLab').textContent='Total';
  sendTwice({k:'result',...r,u:unit});
  const se=['mid','fin'].map(g=>gSync[g]).filter(x=>x!=null),seM=se.length?Math.round(Math.max(...se)*10)/10:undefined;
- if(r.Tt>0||r.T1>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'gated',d1:r.d1,d2:r.d2,T1:r.T1,T2:r.T2,Tt:r.Tt,du,se:seM,gc:run.gc,...(r.T1e!=null?{T1e:Math.round(r.T1e*1000)/1000}:{})}));
+ if(r.Tt>0||r.T1>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'gated',d1:r.d1,d2:r.d2,T1:r.T1,T2:r.T2,Tt:r.Tt,du,se:seM,gc:run.gc,...(r.T1e!=null?{T1e:Math.round(r.T1e*1000)/1000,T2e:Math.round(r.T2e*1000)/1000}:{})}));
  const li=document.createElement('li');li._r=r;li.append('Total '+fmt(r.Tt)+' ');const s=document.createElement('small');s.className='spd';s.style.display='block';s.textContent=resSmall(r);li.append(s);
  li.append(accLine('clock sync: gate 2 '+(gSync.mid!=null?'±'+Math.max(1,Math.round(gSync.mid))+' ms':'?')+', gate 3 '+(gSync.fin!=null?'±'+Math.max(1,Math.round(gSync.fin))+' ms':'?')+' (bound) · '+gunTxt(run.gc||0)));$('sRes').prepend(li);
  for(const mid of [run.midMid,run.finMid])if(typeof mid==='string'){medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No photo came from this gate')},12000)}}

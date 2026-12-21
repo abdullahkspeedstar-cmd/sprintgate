@@ -982,6 +982,16 @@ function frame(t){
      (dark shorts on a dark track). Both are kept; the second is flagged so the phones ask the coach to check the photos,
      and the race waits for one more crossing before it counts the field as complete. */
   trig.forEach((x,i)=>{x.tw=trig.some((y,j)=>j<i&&Math.max(x.k.a,y.k.a)-Math.min(x.k.b,y.k.b)<=7)});
+  /* a track that split off another one in a single frame (a head entering the band after the torso, a head on a thin neck) and
+     crosses within 15 ms of it is the same athlete: that crossing is dropped, so each athlete gets one place (heads were measured
+     7–11 ms behind the torso). Between 15 and 35 ms it is kept but flagged ("check the photos", and the race waits for one more
+     crossing), because adjacent lanes that touch in the picture can finish 20 ms apart. Any other crossing within 15 ms of one
+     touching it along the line is flagged the same way. */
+  const rel=(x,y)=>y.k===x.k.from||x.k===y.k.from||x.k.from&&x.k.from===y.k.from;
+  for(let i=trig.length-1;i>=0;i--){const x=trig[i];if(recentTrig.some(y=>rel(x,y)&&Math.abs(x.tc-y.tc)<15)||trig.some((y,j)=>j<i&&rel(x,y)&&Math.abs(x.tc-y.tc)<15))trig.splice(i,1)}
+  trig.forEach(x=>{if(!x.tw&&recentTrig.some(y=>x.tc-y.tc<35&&rel(x,y)||x.tc-y.tc<15&&Math.max(x.k.a,y.a)-Math.min(x.k.b,y.b)<=4))x.tw=true});
+  trig.forEach(x=>recentTrig.push({a:x.k.a,b:x.k.b,tc:x.tc,k:x.k}));recentTrig=recentTrig.filter(y=>t-y.tc<200);
+  if(!trig.length){out(row.ev);return}
   row.tc=trig.map(x=>x.tc.toFixed(1)).join('|');out(trig.length>1?'TRIGGER x'+trig.length:'TRIGGER');
   if(rp){trig.forEach(x=>rp.trig.push({i:fIdx,tc:x.tc}));return}
   for(const x of trig){if(fstate!=='run'&&fstate!=='test')break;crossed(x.tc,takeShot(x.useOld?prev:t),x.tw)}
@@ -998,12 +1008,13 @@ function frame(t){
    leaves the band, so a finisher who stops on the line cannot fire again. A track that is already on the line in its first frame
    counts only if nothing stood on that part of the line for a long time just before (a stopped athlete absorbed into the
    background leaves a ghost there when they walk off). If a body appears next to an existing one in a single frame (a longer
-   stretch than the trigger level), it gets its own track even while the two touch. Two athletes at the same place along the line
+   stretch than the trigger level), it gets its own track even while the two touch; if it then crosses within 15 ms of the track
+   it touches, it is flagged as a possible duplicate (a late head) rather than counted silently. Two athletes at the same place along the line
    (one behind the other, seen from the side) still look like one body until the first has crossed the gate: about 0.03 s at full
    speed. For those, the finish phone keeps frame-by-frame playback of each crossing, and the start phone can add a finisher from a
    playback frame. */
 const SEG_GAP=0; /* any clear gap along the line separates two bodies: athletes side by side in adjacent lanes are often only a few pixels apart */
-let tracks=[],stopZones=[];
+let tracks=[],stopZones=[],recentTrig=[];
 function solidCols(C){const s=new Uint8Array(N);for(let i=0;i<N;i++){let run=0;for(let r=0;r<ROWS;r++){if(C[r*N+i]){if(++run>=3){s[i]=1;break}}else run=0}}return s}
 function segments(s,minLen){
  const out=[];let a=-1,last=-1;const push=()=>{if(a>=0&&last-a+1>=minLen)out.push({a,b:last})};
@@ -1027,9 +1038,11 @@ function raceTracks(C,t,prev,sens,timing){
   own.forEach(k=>{used.add(k);keep.push(k)});
   const L=own[0],Rt=own[own.length-1];
   own.forEach(k=>{k.a=Math.max(k.a,g.a);k.b=Math.min(k.b,g.b)});
-  /* a long new stretch on one side in one frame: a second body arriving next to this one */
-  if(L.a-g.a>=minLen)keep.push(newTrack(g.a,L.a-1,t));else L.a=g.a;
-  if(g.b-Rt.b>=minLen)keep.push(newTrack(Rt.b+1,g.b,t));else Rt.b=g.b;
+  /* a long new stretch on one side in one frame: a second body arriving next to this one (adjacent lanes often touch in the
+     picture), or part of the same athlete arriving late (a head entering the band a frame after the torso). It gets its own
+     track, remembered as touching the one it grew from; see the twin check where triggers are handled. */
+  if(L.a-g.a>=minLen){const n=newTrack(g.a,L.a-1,t);n.from=L;keep.push(n)}else L.a=g.a;
+  if(g.b-Rt.b>=minLen){const n=newTrack(Rt.b+1,g.b,t);n.from=Rt;keep.push(n)}else Rt.b=g.b;
  }
  for(const k of tracks)if(!used.has(k)&&t-k.born>FREEZE_MS)stopZones.push({a:k.a,b:k.b,until:t+15000});
  stopZones=stopZones.filter(z=>z.until>t);

@@ -206,7 +206,7 @@ details>summary{cursor:pointer;min-height:44px;padding:8px 0;color:var(--mut)}
    <label class="f">Type<select id="kind"><option>Start</option><option>Acceleration</option><option>Max velocity</option><option>Other</option></select></label>
    <label class="f" style="flex:2 1 200px">Note<input id="note" maxlength="120" placeholder="e.g. Block start, rep 2"></label>
   </div>
-  <div class="row" style="margin-top:10px"><button type="button" id="sheetBtn" class="grow">Send to Google Sheet</button><button type="button" class="alt" id="csvBtn">Download CSV</button></div>
+  <div class="row" style="margin-top:10px"><button type="button" id="saveBtn" class="grow">Save to Sheets</button><button type="button" class="alt" id="sheetBtn">Send to Google Sheet</button><button type="button" class="alt" id="csvBtn">Download CSV</button></div>
   <p class="mut" id="sheetNote"></p>
   <div class="row"><button type="button" class="alt sm" id="clearBtn">Clear all marks</button></div>
  </div>
@@ -615,11 +615,11 @@ $('imgBtn').onclick=()=>{
 
 /* ---------- Google Sheet ---------- */
 function sheetUi(){
- if(!window.SGR){$('sheetBtn').disabled=true;return}
+ if(!window.SGR){$('sheetBtn').disabled=true;$('saveBtn').disabled=true;return}
  if(!$('athPick').firstChild)SGR.mountPicker($('athPick'));
  const linked=!!SGR.sheetUrl();
  $('sheetBtn').disabled=!linked;
- $('sheetNote').innerHTML=linked?'Adds a row to the "Frame analysis" tab of your linked sheet.':'No Google Sheet linked on this phone yet. Link one on the <a href="results.html" style="color:var(--acc)">Results</a> page, then come back.';
+ $('sheetNote').innerHTML=linked?'Adds a row to the "Frame analysis" tab of your linked sheet.':'<b>Save to Sheets</b> keeps it in the site\'s own spreadsheet. To also send it to Google Sheets, link a sheet on the <a href="results.html" style="color:var(--acc)">Results</a> page.';
 }
 ['kind','note'].forEach(k=>{const v=localStorage.getItem(LS+k);if(v!==null&&k==='kind')$(k).value=v;$(k).addEventListener('change',()=>localStorage.setItem(LS+k,$(k).value))});
 const r3=v=>Number.isFinite(v)?Math.round(v*1000)/1000:'';
@@ -634,10 +634,17 @@ function sheetRow(){
   thighW:(()=>{const w=Q.om.filter(o=>o.thigh).map(o=>Math.abs(o.w));return w.length?Math.round(Math.max(...w)):''})(),
   marks:marksText(),omega:omText(),times:tmText(),fps:Math.round(rfps())};
 }
+/* keep a copy on this phone: the "Frame analysis" tab of the site's own spreadsheet (sheets.html) */
+function saveLocal(row){const l0=SGR.get('frames',[]),l=Array.isArray(l0)?l0:[];l.push(Object.assign({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),at:Date.now()},row));return SGR.put('frames',l)}
+$('saveBtn').onclick=()=>{
+ if(!st.key||!window.SGR)return;
+ $('sheetNote').innerHTML=saveLocal(sheetRow())?'Saved. It is in the "Frame analysis" tab of <a href="sheets.html" style="color:var(--acc)">Sheets</a>.':'Could not save (phone storage full).';
+};
 $('sheetBtn').onclick=async()=>{
  if(!st.key||!window.SGR||!SGR.sheetUrl())return;
  $('sheetBtn').disabled=true;$('sheetNote').textContent='Sending…';
- const ok=await SGR.sheetPost({frames:sheetRow()});
+ const row=sheetRow();saveLocal(row);
+ const ok=await SGR.sheetPost({frames:row});
  $('sheetBtn').disabled=false;
  $('sheetNote').textContent=ok?'Sent. Check the "Frame analysis" tab in your sheet. (No tab? Update the script: see the Results page.)':'Could not reach the sheet. Check the signal and try again.';
 };

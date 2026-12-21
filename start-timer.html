@@ -60,7 +60,7 @@ h1{letter-spacing:-.02em}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/theme.css">
-</head><body><main>
+</head><body class="timer"><main>
 <nav class="topbar" aria-label="Site"><a href="./" aria-label="SV KoachKit home"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg><span class="wm"><span class="g">SV</span> KoachKit<sup class="tm">™</sup></span> <span class="tool">SprintGate</span></a><span style="display:flex;gap:14px"><a class="all" href="results.html" target="_blank" rel="noopener">Results</a><a class="all" href="./#timers">All timers</a></span></nav>
 <p class="kick">Timer 01 · 2 phones</p>
 <h1>Start timer</h1>
@@ -90,7 +90,7 @@ h1{letter-spacing:-.02em}
   <label>Show speed in</label>
   <div class="seg suSeg" role="group" aria-label="Speed units"><button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button></div>
   <ol id="sRes"></ol>
-  <details open><summary>Start commands: On your marks · Set · GO</summary>
+  <details><summary>Start commands: On your marks · Set · GO</summary>
    <p class="mut">Each wait is picked at random between the two numbers, so the athlete can’t guess the gun. Make both numbers the same for a fixed wait.</p>
    <div class="trio"><span>Before “On your marks”</span><input type="number" id="w1a" value="3" step="0.5" min="0" inputmode="decimal" aria-label="Before On your marks, shortest seconds"><input type="number" id="w1b" value="3" step="0.5" min="0" inputmode="decimal" aria-label="Before On your marks, longest seconds"></div>
    <div class="trio"><span>“On your marks” → “Set”</span><input type="number" id="w2a" value="8" step="0.5" min="0" inputmode="decimal" aria-label="On your marks to Set, shortest seconds"><input type="number" id="w2b" value="10" step="0.5" min="0" inputmode="decimal" aria-label="On your marks to Set, longest seconds"></div>
@@ -131,12 +131,14 @@ h1{letter-spacing:-.02em}
    <p class="mut">Slide the line (drag anywhere on the picture) onto the finish line on the track. It stays straight and runs edge to edge. Use Horizontal if the phone is turned sideways to the track. The line turns green while something crosses it.</p>
    <div class="bar"><i id="mI"></i><b id="mB"></b></div>
    <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
+   <details><summary>Detector and recording options</summary>
    <label class="chk"><input type="checkbox" id="dbgOn"> Show detector numbers</label>
    <p class="mut hide" id="dbg" style="font:13px/1.4 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace"></p>
    <canvas id="dv" class="hide" style="display:block;width:100%;border-radius:8px;image-rendering:pixelated" aria-label="What the detector sees: its own copy of the frame with the sampled pixels"></canvas>
    <p class="mut hide" id="logRow" style="font-size:13px">Above: the detector's own copy of the frame. Dots are the exact pixels it samples: green unchanged, red changed, yellow the band edges and the area read. <button type="button" class="alt" id="logDl" style="margin-top:6px">Download frame log (CSV)</button></p>
    <label class="chk"><input type="checkbox" id="nmOn"> Save frames around near misses (score over half the trigger level)</label>
    <label class="chk"><input type="checkbox" id="recOn"> Record a clip of each run and each test (to replay later)</label>
+   </details>
   </div>
  </div>
  <div class="card">

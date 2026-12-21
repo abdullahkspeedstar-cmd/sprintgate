@@ -184,6 +184,35 @@ section{padding:112px 0}
 .faq summary{font-family:var(--f-head);letter-spacing:-.01em}
 .faq summary:hover::after{color:var(--ink)}
 @media (max-width:400px){.wrap{padding:0 18px}header .wrap{gap:10px}}
+/* ---- premium pass: tighter phone rhythm, whole-row targets, one solid button per screen ---- */
+.kicker{font-size:13px;letter-spacing:.1em}
+.head p.kicker{color:var(--mut);margin:0 0 14px}
+.board .top,.pill{font-size:13px;letter-spacing:.06em}
+nav a.btn.sm,.btn.sm{height:44px}
+.brand{min-height:44px}
+footer nav{margin-left:-10px}footer nav a{height:44px}
+.lane{position:relative;grid-template-columns:64px minmax(0,1.1fr) minmax(0,1fr) auto}
+.lane .no{align-self:start;font-size:30px;line-height:1.1;font-weight:700}
+.lane .go{background:transparent;border-color:#343C49;color:var(--ink)}
+.lane .go svg{color:var(--acc)}
+.lane .go::after{content:"";position:absolute;inset:0}
+.lane:hover .go{background:var(--acc);border-color:var(--acc);color:#0D0F12}.lane:hover .go svg{color:inherit;transform:translateX(3px)}
+#data .two{column-gap:0}
+.panel{display:block;padding-bottom:32px}
+.panel:nth-child(n+3){border-top:1px solid var(--rule)}
+.panel:nth-child(3){border-left:0;padding-left:0;padding-right:40px}
+.panel:hover h3{color:var(--acc)}
+@media (max-width:980px){.lane{grid-template-columns:44px 1fr;gap:16px 0}.lane .no{font-size:20px;line-height:1.7}.lane .track,.lane .go{grid-column:1/-1}.lane .go{justify-self:stretch}}
+@media (max-width:760px){
+ .panel,.panel+.panel,.panel:nth-child(3){padding:24px 0;margin:0}
+ .hero{padding:48px 0 56px}.hero .wrap{gap:36px}
+ .hero .cta .btn{flex:1 1 100%;height:56px;font-size:17px}
+ .facts{margin-top:24px}
+ section{padding:64px 0}.metrics{padding:0}.metric{padding-top:24px;padding-bottom:24px}
+ .head{margin-bottom:28px;gap:14px}
+ .lane{padding:28px 0}.lane .go{height:52px}
+ .steps li{padding:22px 0}.steps .n{font-size:15px}
+}
 </style><link rel="icon" href="brand/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -231,13 +260,13 @@ section{padding:112px 0}
     <li>Runs in the browser</li><li>No app, no account</li><li>Times to 0.001 s</li><li>Photo of every crossing</li>
    </ul>
   </div>
-  <div class="board" role="img" aria-label="Example result: 30 metre gated sprint, total 4.21 seconds, split 1 2.37 seconds, split 2 1.84 seconds">
+  <div class="board" role="img" aria-label="Example result: 30 metre gated sprint, total 4.213 seconds, split 1 2.371 seconds, split 2 1.842 seconds">
    <div class="top"><span>Gated sprint · 30 m</span><span class="live"><i></i>Example</span></div>
-   <div class="big">4.21<small>s</small></div>
+   <div class="big">4.213<small>s</small></div>
    <p class="unit">Total, start to gate 3</p>
    <div class="rows">
-    <div><span>Split 1 · 0–10 m</span><b>2.37 s</b></div>
-    <div><span>Split 2 · 10–30 m</span><b>1.84 s</b></div>
+    <div><span>Split 1 · 0–10 m</span><b>2.371 s</b></div>
+    <div><span>Split 2 · 10–30 m</span><b>1.842 s</b></div>
     <div><span>Speed · split 2</span><b>39.1 km/h</b></div>
    </div>
   </div>
@@ -270,7 +299,7 @@ section{padding:112px 0}
      <rect x="0" y="30" width="320" height="12" rx="6" fill="#1B2029"/><path d="M24 36H296" stroke="#2A303A" stroke-dasharray="4 6"/><path d="M156 31l7 5-7 5" fill="none" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
      <line x1="24" y1="22" x2="24" y2="50" stroke="#98A2B3" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#E8FF47" stroke-width="2"/>
      <use href="#i-gun" x="12" y="0" width="24" height="24" color="#F3F5F7"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#E8FF47"/>
-     <text x="24" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">START</text><text x="296" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">FINISH</text>
+     <text x="24" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">START</text><text x="296" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">FINISH</text>
     </svg>
     <a class="btn go" href="start-timer.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
    </article>
@@ -287,7 +316,7 @@ section{padding:112px 0}
      <path d="M110 36H286" stroke="#E8FF47" stroke-width="2"/>
      <line x1="110" y1="22" x2="110" y2="50" stroke="#E8FF47" stroke-width="2"/><line x1="286" y1="22" x2="286" y2="50" stroke="#E8FF47" stroke-width="2"/>
      <use href="#i-cam" x="98" y="0" width="24" height="24" color="#E8FF47"/><use href="#i-cam" x="274" y="0" width="24" height="24" color="#E8FF47"/>
-     <text x="40" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">RUN-UP</text><text x="110" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 1</text><text x="286" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 2</text>
+     <text x="40" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">RUN-UP</text><text x="110" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 1</text><text x="286" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 2</text>
     </svg>
     <a class="btn go" href="speed-gates.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
    </article>
@@ -303,7 +332,7 @@ section{padding:112px 0}
      <rect x="0" y="30" width="320" height="12" rx="6" fill="#1B2029"/><path d="M24 36H296" stroke="#2A303A" stroke-dasharray="4 6"/><path d="M78 31l7 5-7 5" fill="none" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M214 31l7 5-7 5" fill="none" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
      <line x1="24" y1="22" x2="24" y2="50" stroke="#98A2B3" stroke-width="2"/><line x1="140" y1="22" x2="140" y2="50" stroke="#E8FF47" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="50" stroke="#E8FF47" stroke-width="2"/>
      <use href="#i-gun" x="12" y="0" width="24" height="24" color="#F3F5F7"/><use href="#i-cam" x="128" y="0" width="24" height="24" color="#E8FF47"/><use href="#i-cam" x="284" y="0" width="24" height="24" color="#E8FF47"/>
-     <text x="24" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">START</text><text x="140" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 2</text><text x="296" y="68" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 3</text>
+     <text x="24" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">START</text><text x="140" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 2</text><text x="296" y="68" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">GATE 3</text>
     </svg>
     <a class="btn go" href="gated-sprint.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
    </article>
@@ -321,7 +350,7 @@ section{padding:112px 0}
      <g stroke="#E8FF47" stroke-width="2"><line x1="78.4" y1="22" x2="78.4" y2="50"/><line x1="132.8" y1="22" x2="132.8" y2="50"/><line x1="187.2" y1="22" x2="187.2" y2="50"/><line x1="241.6" y1="22" x2="241.6" y2="50"/><line x1="296" y1="22" x2="296" y2="50"/></g>
      <use href="#i-gun" x="12" y="0" width="24" height="24" color="#F3F5F7"/>
      <use href="#i-cam" x="68.4" y="2" width="20" height="20" color="#E8FF47"/><use href="#i-cam" x="122.8" y="2" width="20" height="20" color="#E8FF47"/><use href="#i-cam" x="177.2" y="2" width="20" height="20" color="#E8FF47"/><use href="#i-cam" x="231.6" y="2" width="20" height="20" color="#E8FF47"/><use href="#i-cam" x="286" y="2" width="20" height="20" color="#E8FF47"/>
-     <g fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace"><text x="24" y="68">0</text><text x="78.4" y="68">20</text><text x="132.8" y="68">40</text><text x="187.2" y="68">60</text><text x="241.6" y="68">80</text><text x="296" y="68">100 m</text></g>
+     <g fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace"><text x="24" y="68">0</text><text x="78.4" y="68">20</text><text x="132.8" y="68">40</text><text x="187.2" y="68">60</text><text x="241.6" y="68">80</text><text x="296" y="68">100 m</text></g>
     </svg>
     <a class="btn go" href="split-sprint.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
    </article>
@@ -338,7 +367,7 @@ section{padding:112px 0}
      <g fill="none" stroke="#98A2B3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M226 26l4 2.5-4 2.5"/><path d="M196 34l4 2.5-4 2.5"/><path d="M240 42l4 2.5-4 2.5"/><path d="M178 50l4 2.5-4 2.5"/></g>
      <line x1="24" y1="22" x2="24" y2="58" stroke="#98A2B3" stroke-width="2"/><line x1="296" y1="22" x2="296" y2="58" stroke="#E8FF47" stroke-width="2"/>
      <use href="#i-gun" x="14" y="0" width="20" height="20" color="#F3F5F7"/><use href="#i-cam" x="286" y="0" width="20" height="20" color="#E8FF47"/>
-     <text x="24" y="70" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">START</text><text x="296" y="70" fill="#667085" font-size="10" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">FINISH</text>
+     <text x="24" y="70" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">START</text><text x="296" y="70" fill="#98A2B3" font-size="13" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace">FINISH</text>
     </svg>
     <a class="btn go" href="race.html">Open <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
    </article>

@@ -59,7 +59,7 @@ td small{color:var(--mut);display:block;font-size:12px}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/theme.css">
-</head><body><main>
+</head><body class="data"><main>
 <nav class="topbar" aria-label="Site"><a href="./" aria-label="SV KoachKit home"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg><span class="wm"><span class="g">SV</span> KoachKit<sup class="tm">™</sup></span></a><span style="display:flex;gap:14px"><a class="all" href="sheets.html">Sheets</a><a class="all" href="conversions.html">Conversions</a><a class="all" href="./#timers">All timers</a></span></nav>
 <p class="kick">Results</p>
 <h1>Athletes and PRs</h1>
@@ -68,11 +68,6 @@ td small{color:var(--mut);display:block;font-size:12px}
 <div class="seg" id="tabs" role="group" aria-label="View">
  <button type="button" data-v="ath">Athletes</button><button type="button" data-v="rank">Rankings</button>
 </div>
-<label class="mut" for="suSeg">Show speed in</label>
-<div class="seg" id="suSeg" role="group" aria-label="Speed units">
- <button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button>
-</div>
-
 <section id="vAth">
  <div class="card">
   <div class="row"><input class="grow" id="newName" placeholder="New athlete name" maxlength="60" aria-label="New athlete name"><button type="button" id="addAth">Add athlete</button></div>
@@ -89,6 +84,18 @@ td small{color:var(--mut);display:block;font-size:12px}
  </div>
 </section>
 
+<div class="unitRow"><label class="mut">Speeds in</label>
+<div class="seg" id="suSeg" role="group" aria-label="Speed units">
+ <button type="button" data-u="ms">m/s</button><button type="button" data-u="kmh">km/h</button><button type="button" data-u="mph">mph</button>
+</div></div>
+
+<div class="card">
+ <h2 style="margin-top:0;color:var(--ink);font-size:18px">Work with the numbers</h2>
+ <p class="mut">Open them in KoachKit Sheets, a spreadsheet right here on the site. No Excel or Google account needed.</p>
+ <div class="row" style="margin-top:10px"><a class="lnkBtn" href="sheets.html">Open in Sheets</a><button type="button" class="alt" id="csv" style="flex:1 1 150px">Download Excel file</button></div>
+ <p class="mut">Excel tabs: PRs (with ranks), Progress (every athlete, with charts and velocity profiles), Runs and Log (every effort with its run ID and time).</p>
+</div>
+
 <div class="card" id="sheetCard">
  <h2 style="margin-top:0;color:var(--ink);font-size:18px">Google Sheets</h2>
  <p class="mut" id="shState"></p>
@@ -103,10 +110,8 @@ td small{color:var(--mut);display:block;font-size:12px}
   <button type="button" class="alt sm" id="gsCopy">Copy the code</button>
   <p class="mut">Anyone who has the web app URL can add rows to that sheet, so keep it to yourself.</p>
  </details>
- <div class="row" style="margin-top:6px"><input class="grow" id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Google Sheets web app URL" inputmode="url" autocomplete="off"><button type="button" id="shSave">Link</button></div>
+ <div class="row" style="margin-top:6px"><input class="grow" id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" aria-label="Google Sheets web app URL" inputmode="url" autocomplete="off"><button type="button" class="alt" id="shSave">Link</button></div>
  <div class="row" style="margin-top:8px"><button type="button" class="alt sm" id="shAll">Send all results now</button><button type="button" class="alt sm danger" id="shOff">Unlink</button></div>
- <p class="mut" style="margin-top:12px">Using Excel? <button type="button" class="alt sm" id="csv">Download Excel file</button> Tabs: PRs (with ranks), Progress (every athlete, with charts and velocity profiles), Runs and Log (every effort with its run ID and time).</p>
- <p class="mut">No Excel or Google account needed: <a href="sheets.html" style="color:var(--acc);font-weight:700">open your results in KoachKit Sheets</a>, a spreadsheet right here on the site.</p>
 </div>
 
 <div class="card">

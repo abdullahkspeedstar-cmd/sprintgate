@@ -32,6 +32,9 @@ body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inse
 /* banner */
 .banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:rgba(232,255,71,.08);border-bottom:1px solid var(--line);font-size:14px;flex:none}
 .banner span{flex:1 1 220px;color:var(--ink)}
+.banner select{font:inherit;font-size:16px;font-weight:700;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+.live{display:inline-flex;align-items:center;gap:6px;color:var(--acc)}.live i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(232,255,71,.18)}
+.tabs .tab svg{width:12px;height:12px;color:var(--dim)}
 /* formula bar */
 .fbar{display:flex;align-items:stretch;border-bottom:1px solid var(--line);flex:none;min-height:40px}
 .fbar .ref{width:76px;flex:none;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);color:var(--mut);font-size:13px}
@@ -135,8 +138,6 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
  <button class="tb" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo"><svg><use href="#i-redo"/></svg></button>
  <span class="sep"></span>
  <button class="tb" id="boldBtn" title="Bold (Ctrl+B)" aria-label="Bold" aria-pressed="false"><b style="font-size:16px">B</b></button>
- <button class="tb mono" id="dpLess" title="Fewer decimals" aria-label="Fewer decimals">.0</button>
- <button class="tb mono" id="dpMore" title="More decimals" aria-label="More decimals">.00</button>
  <span class="sep"></span>
  <button class="tb" id="sumBtn" title="Functions" aria-haspopup="menu"><svg><use href="#i-sum"/></svg>Functions</button>
  <button class="tb" id="sortBtn" title="Sort by the selected column" aria-haspopup="menu"><svg><use href="#i-sort"/></svg>Sort</button>
@@ -144,10 +145,9 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
  <button class="tb" id="chartBtn" title="Chart from the selected cells"><svg><use href="#i-chart"/></svg>Chart</button>
  <button class="tb" id="rangeBtn" title="Tap a second cell to select a range" aria-pressed="false"><svg><use href="#i-range"/></svg>Select range</button>
  <span class="sep"></span>
- <button class="tb" id="syncBtn" title="Rebuild the results tabs from your saved runs"><svg><use href="#i-sync"/></svg>Update from results</button>
  <button class="tb main" id="dlBtn" aria-haspopup="menu"><svg><use href="#i-down"/></svg>Download</button>
 </div>
-<div class="banner hide" id="banner" role="status"><span id="bannerTxt"></span><button class="tb main" id="bannerGo">Update tabs</button><button class="tb" id="bannerNo">Later</button></div>
+<div class="banner hide" id="athBar"><label for="athSel" style="color:var(--mut)">Athlete</label><select id="athSel" aria-label="Athlete to show"></select><span id="athNote" style="color:var(--mut);font-size:13px"></span></div>
 <div class="fbar">
  <div class="ref mono" id="refBox" aria-live="polite">A1</div>
  <div class="fx" aria-hidden="true">fx</div>
@@ -172,34 +172,52 @@ const colIdx=s=>{s=s.toUpperCase();let n=0;for(const ch of s)n=n*26+ch.charCodeA
 const A1=(r,c)=>colName(c)+(r+1);
 
 /* ================= workbook state =================
-   book = {v, sig, active, sheets:[{id,name,gen,edited,cells:[[raw]],first,ints,charts,fmt:{"r:c":{b,dp}},w:{col:px},filter:{col:[hidden texts]}}]}
+   book = {v:2, sig, active, ath (athlete shown on Progress), sheets:[{id,name,gen,live ("prs"|"progress"|"runs"|"frames" = locked, rebuilt from results),cells:[[raw]],first,ints,charts,fmt:{"r:c":{b,dp}},w:{col:px},filter:{col:[hidden texts]}}]}
    raw cell: number, text, or text starting with "=" (formula) */
 let book=null;
 const sid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sig=()=>{const s=['runs','athletes','frames'].map(k=>localStorage.getItem('sgr.'+k)||'').join('|');let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+':'+s.length};
 function autoW(rows,c){let m=4;for(let r=0;r<Math.min(rows.length,400);r++){const v=rows[r][c];if(v==null||v==='')continue;const L=typeof v==='number'?String(Math.round(v*100)/100).length+1:String(v).length;m=Math.max(m,r===0?Math.min(L,22)*.85:L)}return Math.round(Math.min(260,Math.max(64,m*8.4+20)))}
-function genSheets(){
- return X.fromResults().map(s=>{
-  const w={},n=Math.max(1,...s.rows.map(r=>r.length));for(let c=0;c<n;c++)w[c]=autoW(s.rows,c);
-  const charts=(s.charts||[]).map((c,j)=>Object.assign({id:sid()},c));
-  return{id:sid(),name:s.name,gen:true,edited:false,cells:s.rows.map(r=>r.slice()),first:s.first||0,ints:s.ints||[],charts,fmt:{},w,filter:{},hdr:true};
- });
+const LIVE_NAMES={prs:'PRs',progress:'Progress',runs:'Runs',frames:'Frame analysis'};
+function mkLive(live,rows,o){
+ const w={},n=Math.max(1,...rows.map(r=>r.length));for(let c=0;c<n;c++)w[c]=autoW(rows,c);
+ return Object.assign({id:sid(),name:LIVE_NAMES[live],gen:true,live,cells:rows.map(r=>r.slice()),first:0,ints:[],charts:[],fmt:{},w,filter:{},hdr:true},o||{});
+}
+/* the tabs that fill themselves in from the saved runs. They are locked: only sorting, filtering and charts. */
+function liveSheets(){
+ const S=X.simple(),out=[mkLive('prs',S.prs,{first:1})];
+ const names=S.prog.map(p=>p.athlete);
+ if(!names.includes(book&&book.ath))book.ath=names[0]||'';
+ const p=S.prog.find(x=>x.athlete===book.ath);
+ const pr=p?p.rows:[['Day'],[],['Time a few runs and each athlete’s progress shows up here.']];
+ const ps=mkLive('progress',pr,{first:1});
+ if(p){ps.charts=p.charts.map(c=>Object.assign({id:sid()},c));p.rows[p.sumAt].forEach((v,c)=>ps.fmt[p.sumAt+':'+c]={b:1});for(let r=p.sumAt+1;r<p.rows.length;r++)ps.fmt[r+':1']={dp:0};ps.w[0]=Math.max(ps.w[0],110)}
+ out.push(ps);
+ out.push(mkLive('runs',S.runs,{first:3}));
+ if(S.frames)out.push(mkLive('frames',S.frames,{first:3,ints:[5,6,10,11,12,16]}));
+ return out;
 }
 function blankSheet(name){return{id:sid(),name,gen:false,cells:[],first:0,ints:[],charts:[],fmt:{},w:{},filter:{},hdr:false}}
+/* swap in fresh live tabs where the old ones were; keep each one's filters, your charts on it, and every sheet of your own */
 function rebuild(){
- const keepActive=cur()&&cur().name;
- const fresh=genSheets(),mine=(book?book.sheets.filter(s=>!s.gen):[]);
+ const was=cur()&&cur().id,fresh=liveSheets(),old=(book.sheets||[]);
+ const byLive={};old.forEach(s=>{if(s.live)byLive[s.live]=s});
+ fresh.forEach(f=>{const o=byLive[f.live];if(o){f.id=o.id;f.filter=o.filter||{};f.filterOn=o.filterOn;f.charts=f.charts.concat((o.charts||[]).filter(c=>c.user));
+   if(f.live!=='progress')f.charts.forEach(c=>{const m=(o.charts||[]).find(x=>x.title===c.title&&!x.user);if(m){c.x=m.x;c.y=m.y;c.w=m.w;c.h=m.h}});
+   for(const c in o.w)if(o.wSet&&o.wSet[c])f.w[c]=o.w[c];f.wSet=o.wSet}});
+ const res=[],used=new Set();
+ old.forEach(s=>{if(s.live){const f=fresh.find(x=>x.live===s.live);if(f){res.push(f);used.add(f.live)}}else if(!s.gen)res.push(s)});
+ fresh.forEach((f,i)=>{if(!used.has(f.live)){let at=0;for(let j=0;j<i;j++){const k=res.findIndex(x=>x.live===fresh[j].live);if(k>=0)at=k+1}res.splice(at,0,f)}});
  const names=new Set(fresh.map(s=>s.name.toLowerCase()));
- mine.forEach(s=>{while(names.has(s.name.toLowerCase()))s.name=s.name.slice(0,26)+' (mine)';names.add(s.name.toLowerCase())});
- book={v:1,sig:sig(),active:0,sheets:fresh.concat(mine)};
- if(!book.sheets.length)book.sheets.push(blankSheet('Sheet 1'));
- const i=book.sheets.findIndex(s=>s.name===keepActive);book.active=i>=0?i:0;
- undoS.length=0;redoS.length=0;
+ res.forEach(s=>{if(!s.live){while(names.has(s.name.toLowerCase()))s.name=s.name.slice(0,26)+' (mine)';names.add(s.name.toLowerCase())}});
+ if(!res.some(s=>!s.gen))res.push(blankSheet('My sheet'));
+ book.sheets=res;book.sig=sig();
+ const i=res.findIndex(s=>s.id===was);book.active=i>=0?i:0;
 }
 function load(){
  const b=R.get('book',null);
- if(b&&Array.isArray(b.sheets)&&b.sheets.length){book=b;book.sheets.forEach(s=>{s.cells=s.cells||[];s.charts=s.charts||[];s.fmt=s.fmt||{};s.w=s.w||{};s.filter=s.filter||{};s.ints=s.ints||[]});if(!(book.active<book.sheets.length))book.active=0}
- else{book=null;rebuild()}
+ if(b&&b.v===2&&Array.isArray(b.sheets)&&b.sheets.length){book=b;book.sheets.forEach(s=>{s.cells=s.cells||[];s.charts=s.charts||[];s.fmt=s.fmt||{};s.w=s.w||{};s.filter=s.filter||{};s.ints=s.ints||[]});if(!(book.active<book.sheets.length))book.active=0}
+ else{book={v:2,sig:'',active:0,ath:'',sheets:b&&Array.isArray(b.sheets)?b.sheets.filter(s=>!s.gen):[]};rebuild();book.active=0}
 }
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{if(!R.put('book',book))toast('Could not save: this phone’s storage is full')},250)}
@@ -465,7 +483,7 @@ function status(){
  if(cells>1){const n=[];for(let r=g.r1;r<=Math.min(g.r2,sh.cells.length-1);r++)for(let c=g.c1;c<=g.c2;c++){const v=value(sh,r,c);if(typeof v==='number')n.push(v)}
   $('stR').textContent=n.length?'Sum '+fmtNum(n.reduce((a,b)=>a+b,0))+' · Avg '+fmtNum(n.reduce((a,b)=>a+b,0)/n.length)+' · Min '+fmtNum(Math.min(...n))+' · Max '+fmtNum(Math.max(...n))+' · Count '+n.length:'Count '+cells;}
  else $('stR').textContent='';
- $('stL').textContent=sh.gen?(sh.edited?'Made from your results · edited here':'Made from your results'):'Your sheet';
+ $('stL').innerHTML='';$('stL').append(sh.live?el('span',{class:'live'},el('i'),'Live · fills in by itself from your runs'):document.createTextNode('Your sheet · type anything, use formulas like =AVERAGE(B2:B9)'));
 }
 const fmtNum=v=>String(+v.toFixed(3));
 function scrollToCell(r,c){
@@ -498,7 +516,6 @@ function undo(){const s=undoS.pop();if(!s)return;const i=book.sheets.findIndex(x
 function redo(){const s=redoS.pop();if(!s)return;const i=book.sheets.findIndex(x=>x.id===s.id);if(i<0)return;undoS.push(snapshot(book.sheets[i]));restore(s);changed(true)}
 function btns(){$('undoBtn').disabled=!undoS.length;$('redoBtn').disabled=!redoS.length}
 function changed(relayout){
- const sh=cur();if(sh.gen)sh.edited=true;
  recalc();save();
  if(relayout)layoutGrid();else renderRows(true);
  btns();
@@ -524,8 +541,18 @@ function commitValue(r,c,s){
  pushUndo();setRaw(sh,r,c,v);trim(sh);
  const needLayout=r>=nR-40||c>=nC-4;changed(needLayout);return true;
 }
+const locked=()=>!!(cur()&&cur().live);
+function lockedNote(){
+ if(popEl)return;
+ pop($('refBox'),p=>{
+  p.append(el('div',{style:'padding:6px 8px 4px;font-weight:700',text:'This tab fills itself in'}));
+  p.append(el('div',{style:'padding:0 8px 10px;font-size:14px;color:var(--mut);max-width:280px',text:'It updates by itself every time you time a run, so it can’t be typed in. You can still sort, filter and add charts. To work with the numbers, make your own copy.'}));
+  p.append(el('div',{class:'row'},el('button',{class:'tb',text:'OK',onclick:()=>{closePop();grid.focus()}}),el('button',{class:'tb main',text:'Make my own copy',onclick:()=>{closePop();copyTab(book.active)}})));
+ });
+}
 function startEdit(initial,from){
  if(editing)return;
+ if(locked()){if(from==='fx')$('fx').blur();lockedNote();return}
  const sh=cur(),r=sel.r,c=sel.c,v=raw(sh,r,c),orig=v==null?'':typeof v==='number'?String(v):v;
  if(from==='fx'){editing={r,c,input:$('fx'),from:'fx',orig};hitsFrom($('fx').value);return}
  scrollToCell(r,c);
@@ -572,7 +599,7 @@ function insertRef(text){
  if(editing.from==='cell')$('fx').value=inp.value;hitsFrom(inp.value);
  return p;
 }
-$('fx').addEventListener('focus',()=>{if(editing&&editing.from==='cell')return;if(!editing)startEdit(null,'fx')});
+$('fx').addEventListener('focus',()=>{if(editing&&editing.from==='cell')return;if(locked()){$('fx').blur();lockedNote();return}if(!editing)startEdit(null,'fx')});
 $('fx').addEventListener('input',()=>{if(!editing)startEdit(null,'fx');hitsFrom($('fx').value);if(editing&&editing.from==='cell')editing.input.value=$('fx').value});
 $('fx').addEventListener('keydown',e=>{
  if(editing&&editing.from==='cell'){if(e.key==='Enter'||e.key==='Tab'||e.key==='Escape'){editing.input.value=$('fx').value;edKey(e)}return}
@@ -588,7 +615,7 @@ let drag=null,rangeMode=false,lastTap={t:0,r:-1,c:-1};
 grid.addEventListener('pointerdown',e=>{
  const rz=e.target.closest('[data-rz]');
  if(rz){e.preventDefault();const c=+rz.dataset.rz,sh=cur(),x0=e.clientX,w0=colW(sh,c);pushUndo();
-  const mv=ev=>{sh.w[c]=Math.max(36,Math.round(w0+ev.clientX-x0));cg.children[c+1].style.width=sh.w[c]+'px';$('tbl').style.width=(46+Array.from({length:nC},(_,i)=>colW(sh,i)).reduce((a,b)=>a+b,0))+'px'};
+  const mv=ev=>{(sh.wSet=sh.wSet||{})[c]=1;sh.w[c]=Math.max(36,Math.round(w0+ev.clientX-x0));cg.children[c+1].style.width=sh.w[c]+'px';$('tbl').style.width=(46+Array.from({length:nC},(_,i)=>colW(sh,i)).reduce((a,b)=>a+b,0))+'px'};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save();layoutGrid()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);return}
  const fc=e.target.closest('[data-fc]');if(fc){e.preventDefault();e.stopPropagation();openFilter(+fc.dataset.fc,fc);return}
@@ -666,11 +693,13 @@ grid.addEventListener('keydown',e=>{
  else if(k.length===1&&!e.altKey){e.preventDefault();startEdit(k,'cell')}
 });
 function clearSel(){
+ if(locked()){lockedNote();return}
  const sh=cur(),g=rng();let any=false;
  for(let r=g.r1;r<=Math.min(g.r2,sh.cells.length-1);r++)for(let c=g.c1;c<=g.c2;c++){const v=raw(sh,r,c);if(v!==''&&v!=null){if(!any){pushUndo();any=true}sh.cells[r][c]=''}}
  if(any){trim(sh);changed(false)}
 }
 function fillDown(){
+ if(locked()){lockedNote();return}
  const sh=cur(),g=rng();if(g.r2===g.r1)return;pushUndo();
  for(let c=g.c1;c<=g.c2;c++){const v=raw(sh,g.r1,c);for(let r=g.r1+1;r<=g.r2&&r<=Math.max(lastRow(sh)+1,g.r1+1)+200;r++)setRaw(sh,r,c,shiftF(v==null?'':v,r-g.r1,0))}
  trim(sh);changed(true);
@@ -681,10 +710,10 @@ function selTSV(){const sh=cur(),g=rng(),lr=lastRow(sh),lc=dims(sh).cols-1,r2=Ma
  for(let r=g.r1;r<=Math.max(r2,g.r1);r++){if(hiddenRow(sh,r)&&r>g.r1)continue;const a=[],b=[];for(let c=g.c1;c<=c2;c++){a.push(shown(sh,r,c));const v=raw(sh,r,c);b.push(v==null?'':v)}o.push(a.join('\t'));rawRows.push(b)}
  return{text:o.join('\n'),raw:rawRows,r:g.r1,c:g.c1}}
 document.addEventListener('copy',e=>{if(editing||document.activeElement!==grid)return;const t=selTSV();clip=t;e.clipboardData.setData('text/plain',t.text);e.preventDefault();toast('Copied')});
-document.addEventListener('cut',e=>{if(editing||document.activeElement!==grid)return;const t=selTSV();clip=t;e.clipboardData.setData('text/plain',t.text);e.preventDefault();clearSel()});
+document.addEventListener('cut',e=>{if(editing||document.activeElement!==grid)return;if(locked()){e.preventDefault();lockedNote();return}const t=selTSV();clip=t;e.clipboardData.setData('text/plain',t.text);e.preventDefault();clearSel()});
 document.addEventListener('paste',e=>{
  if(editing||document.activeElement!==grid)return;
- const text=e.clipboardData.getData('text/plain');if(text==null)return;e.preventDefault();
+ const text=e.clipboardData.getData('text/plain');if(text==null)return;e.preventDefault();if(locked()){lockedNote();return}
  const sh=cur();pushUndo();
  if(clip&&clip.text===text.replace(/\r/g,'').replace(/\n$/,'')){
   clip.raw.forEach((row,i)=>row.forEach((v,j)=>setRaw(sh,sel.r+i,sel.c+j,shiftF(v,sel.r-clip.r,sel.c-clip.c))));
@@ -696,9 +725,9 @@ document.addEventListener('paste',e=>{
 
 /* ================= formatting ================= */
 function eachSel(fn){const sh=cur(),g=rng(),lr=Math.max(lastRow(sh),g.r1),lc=Math.max(dims(sh).cols-1,g.c1);for(let r=g.r1;r<=Math.min(g.r2,lr);r++)for(let c=g.c1;c<=Math.min(g.c2,lc);c++)fn(sh,r,c)}
-function toggleBold(){const sh=cur(),f=sh.fmt[sel.r+':'+sel.c],on=!(f&&f.b);pushUndo();eachSel((sh,r,c)=>{const k=r+':'+c,o=Object.assign({},sh.fmt[k]);if(on)o.b=1;else delete o.b;if(Object.keys(o).length)sh.fmt[k]=o;else delete sh.fmt[k]});changed(false)}
+function toggleBold(){if(locked()){lockedNote();return}const sh=cur(),f=sh.fmt[sel.r+':'+sel.c],on=!(f&&f.b);pushUndo();eachSel((sh,r,c)=>{const k=r+':'+c,o=Object.assign({},sh.fmt[k]);if(on)o.b=1;else delete o.b;if(Object.keys(o).length)sh.fmt[k]=o;else delete sh.fmt[k]});changed(false)}
 function dp(d){pushUndo();eachSel((sh,r,c)=>{const v=value(sh,r,c);if(typeof v!=='number')return;const k=r+':'+c,o=Object.assign({},sh.fmt[k]);let cur0=o.dp;if(cur0==null){const s=fmtVal(sh,r,c,v).t,i=s.indexOf('.');cur0=i<0?0:s.length-i-1}o.dp=Math.max(0,Math.min(6,cur0+d));sh.fmt[k]=o});changed(false)}
-$('boldBtn').onclick=toggleBold;$('dpLess').onclick=()=>dp(-1);$('dpMore').onclick=()=>dp(1);
+$('boldBtn').onclick=toggleBold;
 $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
 
 /* ================= menus ================= */
@@ -721,6 +750,7 @@ $('sumBtn').onclick=e=>pop(e.currentTarget,p=>{
  FN_HELP.forEach(([f,h])=>p.append(mi(f,()=>insertFn(f),{hint:h})));
 });
 function insertFn(f){
+ if(locked()){lockedNote();return}
  const sh=cur(),g=rng(),multi=!(g.r1===g.r2&&g.c1===g.c2);
  if(multi&&['SUM','AVERAGE','MIN','MAX','COUNT','MEDIAN','STDEV'].includes(f)){
   const lr=lastRow(sh),r2=Math.min(g.r2,Math.max(lr,g.r1));
@@ -784,7 +814,7 @@ $('chartBtn').onclick=()=>{
  const hd=v=>v==null||v<0?'':toStr(value(sh,r0,v));
  pushUndo();
  const x=Math.max(frozenLeft(sh,Math.min(nC,dims(sh).cols))+16,grid.scrollLeft+40),y=grid.scrollTop+HH+40;
- sh.charts.push({id:sid(),type:'line',title:vals.map(hd).filter(Boolean).join(', ')||'Chart',cat,vals,r0,r1,x:Math.min(x,grid.scrollLeft+Math.max(20,grid.clientWidth-500)),y,w:Math.min(480,grid.clientWidth-30),h:300});
+ sh.charts.push({id:sid(),user:true,type:'line',title:vals.map(hd).filter(Boolean).join(', ')||'Chart',cat,vals,r0,r1,x:Math.min(x,grid.scrollLeft+Math.max(20,grid.clientWidth-500)),y,w:Math.min(480,grid.clientWidth-30),h:300});
  changed(false);drawCharts();toast('Chart added. Drag its title bar to move it.');
 };
 function autoPos(sh){
@@ -864,7 +894,7 @@ function chartEl(sh,ch){
  const dragIt=(e,resize)=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();const x0=e.clientX,y0=e.clientY,a=resize?ch.w:ch.x,b=resize?ch.h:ch.y;let moved=false;
   const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!moved&&Math.hypot(dx,dy)>3){moved=true;pushUndo()}if(!moved)return;
    if(resize){ch.w=Math.max(260,a+dx);ch.h=Math.max(200,b+dy);box.style.width=ch.w+'px';box.style.height=ch.h+'px'}else{ch.x=Math.max(46,a+dx);ch.y=Math.max(HH,b+dy);box.style.left=ch.x+'px';box.style.top=ch.y+'px'}};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){if(cur().gen)cur().edited=true;save();btns();if(resize)paint()}};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){save();btns();if(resize)paint()}};
   addEventListener('pointermove',mv);addEventListener('pointerup',up)};
  head.addEventListener('pointerdown',e=>dragIt(e,false));
  box.querySelector('.rs').addEventListener('pointerdown',e=>dragIt(e,true));
@@ -891,13 +921,15 @@ function prompt2(label,val,ok,anchor){
 }
 
 /* ================= tabs ================= */
+function lockIcon(){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-label','Locked');s.innerHTML='<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/>';return s}
+function copyTab(i){const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;delete c.live;c.name=uniqueName((s.live==='progress'&&book.ath?book.ath:s.name)+' copy');c.charts.forEach(x=>{x.id=sid();x.user=true});book.sheets.splice(i+1,0,c);book.active=i+1;save();renderTabs();layoutGrid();athBar();toast('Your copy is ready. Type in it like any spreadsheet.')}
 function renderTabs(){
  const box=$('tabs');box.innerHTML='';
  book.sheets.forEach((s,i)=>{
-  const b=el('button',{class:'tab',role:'tab','aria-selected':i===book.active,title:s.gen?'Made from your results':'Your own sheet'},el('span',{class:'dot'+(s.gen?'':' mine')}),s.name);
+  const b=el('button',{class:'tab',role:'tab','aria-selected':i===book.active,title:s.live?'Fills in by itself from your runs':'Your own sheet'},s.live?lockIcon():el('span',{class:'dot mine'}),s.name);
   if(i===book.active)b.append(el('span',{class:'more','aria-haspopup':'menu','aria-label':'Sheet options',text:'⋯'}));
   b.addEventListener('click',e=>{if(e.target.closest('.more')){tabMenu(i,e.target);return}switchTab(i)});
-  b.addEventListener('dblclick',()=>renameTab(i,b));
+  b.addEventListener('dblclick',()=>{if(!s.live)renameTab(i,b)});
   b.addEventListener('contextmenu',e=>{e.preventDefault();switchTab(i);tabMenu(i,b)});
   box.append(b);
  });
@@ -907,42 +939,51 @@ function switchTab(i){
  if(editing)endEdit(true);if(i===book.active)return;
  book.active=i;sel={r:0,c:0,r2:0,c2:0};recalc();save();
  grid.scrollTop=0;grid.scrollLeft=0;$('filterBtn').setAttribute('aria-pressed',!!cur().filterOn);
- renderTabs();layoutGrid();
+ renderTabs();layoutGrid();athBar();
 }
 function uniqueName(n){let b=n.slice(0,31),s=b,i=2;const has=x=>book.sheets.some(sh=>sh.name.toLowerCase()===x.toLowerCase());while(has(s))s=b.slice(0,27)+' '+(i++);return s}
 function renameTab(i,anchor){const s=book.sheets[i];prompt2('Rename sheet',s.name,v=>{v=v.replace(/[\[\]*?\/\\:]/g,'').slice(0,31);if(!v||v===s.name)return;s.name=uniqueName(v);if(s.gen)s.edited=true;recalc();save();renderTabs();layoutGrid()},anchor)}
 function tabMenu(i,anchor){
  const s=book.sheets[i];
  pop(anchor,p=>{
-  p.append(mi('Rename',()=>renameTab(i,$('tabs').children[i])));
-  p.append(mi('Duplicate',()=>{const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;c.name=uniqueName(s.name+' copy');c.charts.forEach(x=>x.id=sid());book.sheets.splice(i+1,0,c);book.active=i+1;save();renderTabs();layoutGrid();toast('Copied to your own sheet. It stays when results update.')},{hint:'keeps your edits'}));
+  if(!s.live)p.append(mi('Rename',()=>renameTab(i,$('tabs').children[i])));
+  p.append(mi(s.live?'Make my own copy':'Duplicate',()=>copyTab(i),{hint:s.live?'to type in':''}));
   if(i>0)p.append(mi('Move left',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i-1,0,x);book.active=i-1;save();renderTabs()}));
   if(i<book.sheets.length-1)p.append(mi('Move right',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i+1,0,x);book.active=i+1;save();renderTabs()}));
   p.append(mi('Download this sheet as CSV',()=>csv(s)));
-  if(book.sheets.length>1)p.append(el('hr'),mi('Delete sheet',()=>{if(!confirmDel(s))return},{danger:true}));
+  if(!s.live&&book.sheets.filter(x=>!x.live).length>1)p.append(el('hr'),mi('Delete sheet',()=>{if(!confirmDel(s))return},{danger:true}));
  });
 }
 function confirmDel(s){
  pop($('tabs').children[book.active]||$('addTab'),p=>{
-  p.append(el('div',{style:'padding:6px 8px 10px;font-size:14px',text:s.gen?'Delete “'+s.name+'”? It comes back the next time you update from results.':'Delete “'+s.name+'”? Undo can’t bring a deleted sheet back.'}));
+  p.append(el('div',{style:'padding:6px 8px 10px;font-size:14px',text:'Delete “'+s.name+'”? Undo can’t bring a deleted sheet back.'}));
   p.append(el('div',{class:'row'},el('button',{class:'tb',text:'Cancel',onclick:closePop}),el('button',{class:'tb main',style:'background:var(--red);border-color:var(--red)',text:'Delete',onclick:()=>{closePop();const i=book.sheets.indexOf(s);book.sheets.splice(i,1);book.active=Math.max(0,Math.min(i,book.sheets.length-1));undoS.length=0;redoS.length=0;btns();recalc();save();renderTabs();layoutGrid()}})));
  });
 }
-$('addTab').onclick=()=>{if(editing)endEdit(true);book.sheets.push(blankSheet(uniqueName('Sheet '+(book.sheets.filter(s=>!s.gen).length+1))));book.active=book.sheets.length-1;sel={r:0,c:0,r2:0,c2:0};save();renderTabs();layoutGrid();grid.focus()};
+$('addTab').onclick=()=>{if(editing)endEdit(true);book.sheets.push(blankSheet(uniqueName('My sheet '+(book.sheets.filter(s=>!s.gen).length+1))));book.active=book.sheets.length-1;sel={r:0,c:0,r2:0,c2:0};save();renderTabs();layoutGrid();grid.focus()};
 
 /* ================= sync with results ================= */
+/* live: whenever a run is saved (on a timer page, in another tab, or while this page sat in the background) the locked tabs refresh */
+let lastRuns=R.runs().length;
 function checkSync(){
- const s=sig();if(book.sig===s){$('banner').classList.add('hide');return}
- if(!book.sheets.some(x=>x.gen&&x.edited)){rebuild();recalc();save();renderTabs();layoutGrid();return}
- $('bannerTxt').textContent='You have new results since these tabs were made. Updating rebuilds the results tabs (your edits on them are replaced). Your own sheets stay as they are.';
- $('banner').classList.remove('hide');
+ if(sig()===book.sig)return;
+ if(editing&&cur().live)endEdit(false);
+ const n=R.runs(),added=n.length-lastRuns;lastRuns=n.length;
+ const keep={top:grid.scrollTop,left:grid.scrollLeft};
+ rebuild();recalc();save();renderTabs();layoutGrid();athBar();grid.scrollTop=keep.top;grid.scrollLeft=keep.left;
+ if(added>0){const r=n.slice().sort((a,b)=>b.at-a.at)[0],a=R.athlete(r.aid);toast((added>1?added+' new runs':'New run')+' added'+(a?' for '+a.name:'')+'.')}
 }
-function doSync(){if(editing)endEdit(true);rebuild();recalc();save();$('banner').classList.add('hide');renderTabs();layoutGrid();toast('Updated from your results')}
-$('bannerGo').onclick=doSync;$('bannerNo').onclick=()=>$('banner').classList.add('hide');
-$('syncBtn').onclick=()=>{
- if(book.sheets.some(x=>x.gen&&x.edited)){pop($('syncBtn'),p=>{p.append(el('div',{style:'padding:6px 8px 10px;font-size:14px;max-width:280px',text:'Rebuild the results tabs from your saved runs? Edits you made on those tabs are replaced. Your own sheets (lime dot) stay. To keep an edited tab, use ⋯ → Duplicate first.'}));p.append(el('div',{class:'row'},el('button',{class:'tb',text:'Cancel',onclick:closePop}),el('button',{class:'tb main',text:'Update',onclick:()=>{closePop();doSync()}})))})}
- else doSync();
-};
+setInterval(checkSync,1500);
+addEventListener('focus',checkSync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSync()});
+/* Progress shows one athlete at a time */
+function athBar(){
+ const sh=cur(),on=!!(sh&&sh.live==='progress');
+ const names=on?X.simple().prog.map(p=>p.athlete):[];
+ $('athBar').classList.toggle('hide',!on||!names.length);if(!on)return;
+ const s=$('athSel');s.innerHTML='';names.forEach(n=>s.append(el('option',{value:n,text:n})));s.value=book.ath;
+ $('athNote').textContent='Best time each day, with charts. Lower times and higher speeds are better.';
+}
+$('athSel').onchange=()=>{book.ath=$('athSel').value;rebuild();recalc();save();renderTabs();grid.scrollTop=0;grid.scrollLeft=0;layoutGrid();athBar()};
 window.addEventListener('storage',e=>{if(e.key&&/^sgr\.(runs|athletes|frames)$/.test(e.key))checkSync()});
 
 /* ================= download ================= */
@@ -960,7 +1001,7 @@ function csv(s){
  X.download(new Blob(['\ufeff'+out.join('\r\n')],{type:'text/csv'}),'sprintgate-'+s.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').toLowerCase()+'.csv');
 }
 $('dlBtn').onclick=e=>pop(e.currentTarget,p=>{
- p.append(mi('Excel file (.xlsx), every sheet',()=>{if(editing)endEdit(true);X.download(X.xlsx(book.sheets.map(exportSheet)),'sprintgate-sheets-'+new Date().toISOString().slice(0,10)+'.xlsx')},{hint:'opens in Excel, Numbers, Google Sheets'}));
+ p.append(mi('Excel file (.xlsx), every sheet',()=>{if(editing)endEdit(true);const sb=X.simpleBook();X.download(X.xlsx(book.sheets.flatMap(s=>{if(!s.live)return[exportSheet(s)];const m=sb.find(x=>x.name===LIVE_NAMES[s.live]);return m?[m]:[]})),'sprintgate-sheets-'+new Date().toISOString().slice(0,10)+'.xlsx')},{hint:'opens in Excel, Numbers, Google Sheets'}));
  p.append(mi('CSV, this sheet only',()=>csv(cur())));
 });
 
@@ -969,9 +1010,9 @@ let toastT=0;
 function toast(m){let t=document.querySelector('.toast');if(!t){t=el('div',{class:'toast',role:'status'});document.body.append(t)}t.textContent=m;t.style.display='';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',2200)}
 
 load();
-if(book.sig!==sig())checkSync();
-recalc();renderTabs();layoutGrid();btns();$('filterBtn').setAttribute('aria-pressed',!!cur().filterOn);
-if(!R.runs().length&&book.sheets.length<=2&&book.sheets.every(s=>s.gen))toast('No saved runs on this phone yet. Time a few runs, or type in your own numbers.');
+if(book.sig!==sig())rebuild();
+recalc();athBar();renderTabs();layoutGrid();btns();$('filterBtn').setAttribute('aria-pressed',!!cur().filterOn);
+if(!R.runs().length)toast('No saved runs on this phone yet. Time a few runs, or type in your own numbers.');
 window.__sgs={get book(){return book},value:(n,a)=>{const s=sheetByName(n),m=/^([A-Z]+)(\d+)$/.exec(a);return value(s,+m[2]-1,colIdx(m[1]))},select,sel:()=>sel};
 })();
 </script>

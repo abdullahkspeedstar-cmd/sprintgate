@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Conversions · SprintGate</title>
+<title>Conversions · SV KoachKit™</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0D0F12">
 <style>
@@ -54,7 +54,7 @@ details.how code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lib/theme.css">
 </head><body><main>
-<nav class="topbar" aria-label="Site"><a href="./"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg>Sprint<span class="g">Gate</span></a><span class="links"><a href="results.html">Results</a><a href="./#timers">All timers</a></span></nav>
+<nav class="topbar" aria-label="Site"><a href="./" aria-label="SV KoachKit home"><svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#E8FF47"/><path d="M15 13v38M49 13v38" stroke="#0D0F12" stroke-width="4.5" stroke-linecap="round"/><path d="M24 51 38.5 20" stroke="#0D0F12" stroke-width="7" stroke-linecap="round"/><circle cx="41.5" cy="13.5" r="5" fill="#0D0F12"/></svg><span class="wm"><span class="g">SV</span> KoachKit<sup class="tm">™</sup></span></a><span class="links"><a href="results.html">Results</a><a href="./#timers">All timers</a></span></nav>
 <p class="kick">Conversions</p>
 <h1>Estimated 100 m</h1>
 <p class="sub">An estimate of each athlete's 100 m time from the runs saved on this phone: their best start times (from GO) and their top speed (MaxV from flying splits). The more distances an athlete has, the better the estimate.</p>
@@ -86,7 +86,7 @@ details.how code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,
   <p><b>Model.</b> Sprint speed is modelled with the mono-exponential velocity curve first fitted by Furusawa, Hill and Parkinson (1927) and used today in sprint force-velocity profiling (Samozino et al. 2016, the method behind the MySprint app): <code>v(t) = Vmax·(1 − e^(−t/τ))</code>, so distance is <code>x(t) = Vmax·(t − τ + τ·e^(−t/τ))</code>. <b>Vmax</b> is top speed and <b>τ</b> (tau) is how quickly the athlete gets there.</p>
   <p><b>Fitting.</b> Vmax is the athlete's best flying-split speed (their MaxV) plus 1.5%: a split's average speed sits about 1–3% under the true peak, and using it as is would make τ come out too high. τ is then chosen so the curve matches their best start times (for example 10, 20, 30 m from GO). With no flying split, Vmax and τ are both fitted from two or more start distances. With only one number, τ is assumed to be 1.1 s, a typical value for trained sprinters, and the range shows τ from 0.9 to 1.3 s.</p>
   <p><b>Last 40 m.</b> The curve on its own never slows down, but real sprinters do (Mackala 2007; Volkov &amp; Lapin 1979). From 60 m the model lets speed drop steadily, reaching the chosen slowdown (3%, 6% or 10%) at 100 m. The range under each estimate shows the other two choices, plus ±10 ms of timing error on the start times (mostly clock sync between the phones, worth about ±0.05–0.08 s at 100 m) and a Vmax correction anywhere from 0% to 3%.</p>
-  <p><b>Reaction time.</b> Start times on SprintGate run from the GO beep, so they include reaction, and so does the estimate, like a hand-started or fully-timed 100 m from the gun.</p>
+  <p><b>Reaction time.</b> Start times on SprintGate timers run from the GO beep, so they include reaction, and so does the estimate, like a hand-started or fully-timed 100 m from the gun.</p>
   <p><b>Check.</b> With Usain Bolt's 2009 splits (30 m in 3.78 s, top speed 12.34 m/s, a measured peak, so no +1.5%) the model gives 9.64 s with the small slowdown (elite sprinters slow the least); he ran 9.58.</p>
   <p><b>Rating.</b> <span class="badge b-good">Good</span> MaxV plus a start time, or three or more start distances. <span class="badge b-ok">Fair</span> two start distances. <span class="badge b-rough">Rough</span> one number only, so τ is assumed.</p>
  </div>

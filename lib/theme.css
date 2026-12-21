@@ -1,4 +1,4 @@
-/* SprintGate theme: shared by every page, loaded after the page's own styles. */
+/* SV KoachKit theme (SprintGate and the other tools): shared by every page, loaded after the page's own styles. */
 :root{
  --bg:#0D0F12;--card:#151920;--card2:#1B2029;--s1:#151920;--s2:#1B2029;
  --ink:#F3F5F7;--mut:#98A2B3;--dim:#667085;--line:#252B35;--rule:#252B35;
@@ -20,3 +20,9 @@ a,button,input,select,textarea,summary,.btn,.lane .no,.topbar a{transition:color
 @media (hover:hover){button:not(:disabled):hover{filter:brightness(1.06)}button.alt:not(:disabled):hover{border-color:var(--mut)}}
 button:not(:disabled):active{transform:translateY(1px)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* SV KoachKit wordmark */
+.wm{white-space:nowrap;font-family:var(--f-head);font-weight:700;letter-spacing:-.03em}
+.wm .tm{font-family:var(--f-body);font-size:.5em;font-weight:600;vertical-align:super;line-height:0;margin-left:1px;color:var(--mut);letter-spacing:0}
+.topbar .tool{font:600 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);border-left:1px solid var(--line);padding-left:9px;margin-left:2px}
+@media (max-width:440px){.topbar .tool{display:none}}

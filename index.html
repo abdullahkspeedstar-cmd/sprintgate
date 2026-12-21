@@ -199,7 +199,7 @@ footer .fine{margin:0;flex-basis:100%;order:3;font-size:13px;color:var(--mut)}
   <dl>
    <div class="metric"><dt>Phones per setup</dt><dd><b>2–6</b></dd></div>
    <div class="metric"><dt>Speed-gate error, controlled tests</dt><dd><b>~1</b><span>ms avg</span></dd></div>
-   <div class="metric"><dt>Race finishes resolved</dt><dd><b>20</b><span>ms apart</span></dd></div>
+   <div class="metric"><dt>Race finishes resolved, athletes apart in the picture</dt><dd><b>20</b><span>ms apart</span></dd></div>
    <div class="metric"><dt>Apps to install</dt><dd><b>0</b></dd></div>
   </dl>
  </div></section>
@@ -329,10 +329,10 @@ footer .fine{margin:0;flex-basis:100%;order:3;font-size:13px;color:var(--mut)}
    <p>Measured in controlled tests with simulated phones and known crossing times. Real tracks add light, weather and network, so every result carries its own error bound.</p></div>
   <ul class="trust">
    <li><b>~1 ms</b><span>Average speed-gate error in controlled tests, at 30 or 60 fps.</span></li>
-   <li><b>20 ms</b><span>Race finishes this close get their own place, time and photo. Closer than a blink.</span></li>
+   <li><b>20 ms</b><span>Race finishes this close get their own place and time when the athletes are apart in the picture. One directly behind another needs about 0.05 s.</span></li>
    <li><b>0.001 s</b><span>Every time is kept to the thousandth, in Results, Sheets and Excel. Ties are called as ties.</span></li>
    <li><b>Every frame</b><span>A photo of every crossing, with frame-by-frame playback to check a close call yourself.</span></li>
-   <li><b>No hidden error</b><span>With more than one phone, each result shows its own clock-sync bound, usually about ±10 ms over mobile data. Gun starts show the correction applied.</span></li>
+   <li><b>No hidden error</b><span>With more than one phone, each result shows its own clock-sync bound: about ±10 ms on a fast connection, around ±40 ms or more on a slow one. Gun starts show the correction applied.</span></li>
   </ul>
  </div></section>
 
@@ -340,10 +340,10 @@ footer .fine{margin:0;flex-basis:100%;order:3;font-size:13px;color:var(--mut)}
   <div class="head"><div><h2 id="fH">Questions</h2></div></div>
   <div class="faq">
    <details><summary>Which phones and browsers work?</summary><p>Recent iPhones and Android phones with Safari or Chrome. Camera phones work best at 60 fps, which you can pick on the gate screen.</p></details>
-   <details><summary>How accurate is it?</summary><p>In controlled tests each camera gate finds the crossing to about a millisecond on average, and within a few milliseconds on a real track. With more than one phone, the bigger error is how well the phones’ clocks agree: usually within about ±10 ms over mobile data, sometimes more. Every result shows its clock sync bound next to it, and gun-started times show the gun correction that was applied. Putting all the phones on one phone’s hotspot usually tightens the sync.</p></details>
+   <details><summary>How accurate is it?</summary><p>In controlled tests each camera gate finds the crossing to about a millisecond on average, and within a few milliseconds on a real track. With more than one phone, the bigger error is how well the phones’ clocks agree: within about ±10 ms on a fast connection, but around ±40 ms or more on slow mobile data. Every result shows its clock sync bound next to it, and gun-started times show the gun correction that was applied. Putting all the phones on one phone’s hotspot usually tightens the sync.</p></details>
    <details><summary>Do the phones need internet?</summary><p>Yes. The phones talk to each other through an internet relay, so each one needs mobile data or Wi-Fi. They don’t need to be on the same network.</p></details>
    <details><summary>Where should I put the camera phones?</summary><p>Side-on to the track, level with the line, a few metres back so the runner fills a good part of the picture. Lean the phone on something steady so the line doesn’t move.</p></details>
-   <details><summary>Can I check a close finish?</summary><p>Every timed crossing saves the camera frame at the line. The start phone also gets a frame-by-frame playback of the crossing, at real speed or quarter speed.</p></details>
+   <details><summary>Can I check a close finish?</summary><p>Every timed crossing saves the camera frame at the line. The start phone also gets a frame-by-frame playback of the crossing, at real speed or quarter speed. If one athlete hides another at the line, you can add the missing finisher from that playback.</p></details>
   </div>
  </div></section>
 </main>

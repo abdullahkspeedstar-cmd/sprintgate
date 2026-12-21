@@ -364,20 +364,37 @@ function ev(n,sh){
  switch(n.k){
   case'lit':return n.v;
   case'ref':{const s=n.sheet!=null?sheetByName(n.sheet):sh;if(!s)return ERR('#REF!');const rf=parseRef(n.v);if(!rf)return ERR('#REF!');if(!rf.range)return value(s,rf.r1,rf.c1);return rangeVals(s,rf)}
-  case'neg':{const a=toNum(scal(ev(n.a,sh)));return isErr(a)?a:-a}
+  case'neg':{const A=ev(n.a,sh);if(A&&A.range)return arrMap(A,v=>{const x=toNum(v);return isErr(x)?x:-x});const a=toNum(scal(A));return isErr(a)?a:-a}
   case'bin':{
-   const a=scal(ev(n.a,sh)),b=scal(ev(n.b,sh));
-   if(isErr(a))return a;if(isErr(b))return b;
-   if(n.o==='&')return toStr(a)+toStr(b);
-   if(['=','<>','<','>','<=','>='].includes(n.o)){
-    let x=a,y=b;if(typeof x==='string'||typeof y==='string'){x=toStr(x).toLowerCase();y=toStr(y).toLowerCase()}
-    return n.o==='='?x===y:n.o==='<>'?x!==y:n.o==='<'?x<y:n.o==='>'?x>y:n.o==='<='?x<=y:x>=y}
-   const x=toNum(a),y=toNum(b);if(isErr(x))return x;if(isErr(y))return y;
-   if(n.o==='+')return x+y;if(n.o==='-')return x-y;if(n.o==='*')return x*y;
-   if(n.o==='/')return y===0?ERR('#DIV/0!'):x/y;if(n.o==='^'){const r=Math.pow(x,y);return isFinite(r)?r:ERR('#NUM!')}
-   return ERR('#ERROR!')}
+   /* array maths, like Excel: (B2:B9<4.5)*1 works value by value, e.g. inside SUMPRODUCT */
+   const A=ev(n.a,sh),B=ev(n.b,sh);
+   if(A&&A.range&&A.vals.length>1||B&&B.range&&B.vals.length>1)return arrBin(n.o,A,B);
+   return binop(n.o,scal(A),scal(B))}
   case'fn':{const f=FN[n.f];if(!f)return ERR('#NAME?');return f(n.args.map(a=>ev(a,sh)),sh)}
  }
+ return ERR('#ERROR!');
+}
+const arrMap=(A,f)=>{const rows=A.rows.map(r=>r.map(f));return{range:true,rows,vals:rows.flat(),w:A.w}};
+function arrBin(o,A,B){
+ const shape=X=>X&&X.range?[X.rows.length,X.w]:[1,1],[ra,ca]=shape(A),[rb,cb]=shape(B),R=Math.max(ra,rb),C=Math.max(ca,cb);
+ if((ra!==1&&ra!==R)||(rb!==1&&rb!==R)||(ca!==1&&ca!==C)||(cb!==1&&cb!==C))return ERR('#VALUE!');
+ const at=(X,r,c)=>X&&X.range?X.rows[X.rows.length===1?0:r][X.w===1?0:c]:X;
+ const rows=[];for(let r=0;r<R;r++){const row=[];for(let c=0;c<C;c++)row.push(binop(o,at(A,r,c),at(B,r,c)));rows.push(row)}
+ return{range:true,rows,vals:rows.flat(),w:C};
+}
+/* comparisons follow Excel: a blank counts as 0 (or "" next to text), numbers sort before text before TRUE/FALSE, text ignores case */
+function cmpX(a,b){
+ if(a===''||a==null)a=typeof b==='string'?'':0;if(b===''||b==null)b=typeof a==='string'?'':0;
+ const t=v=>typeof v==='number'?0:typeof v==='string'?1:2,ta=t(a),tb=t(b);if(ta!==tb)return ta-tb;
+ if(ta===1){a=a.toLowerCase();b=b.toLowerCase()}else if(ta===2){a=+a;b=+b}return a<b?-1:a>b?1:0;
+}
+function binop(o,a,b){
+ if(isErr(a))return a;if(isErr(b))return b;
+ if(o==='&')return toStr(a)+toStr(b);
+ if(['=','<>','<','>','<=','>='].includes(o)){const d=cmpX(a,b);return o==='='?d===0:o==='<>'?d!==0:o==='<'?d<0:o==='>'?d>0:o==='<='?d<=0:d>=0}
+ const x=toNum(a),y=toNum(b);if(isErr(x))return x;if(isErr(y))return y;
+ if(o==='+')return x+y;if(o==='-')return x-y;if(o==='*')return x*y;
+ if(o==='/')return y===0?ERR('#DIV/0!'):x/y;if(o==='^'){const r=Math.pow(x,y);return isFinite(r)?r:ERR('#NUM!')}
  return ERR('#ERROR!');
 }
 const scal=v=>v&&v.range?(v.vals.length===1?v.vals[0]:ERR('#VALUE!')):v;
@@ -907,6 +924,8 @@ grid.addEventListener('pointerdown',e=>{
  const td=e.target.closest('td[data-r]'),th=e.target.closest('th');
  if(td){
   const r=+td.dataset.r,c=+td.dataset.c;
+  /* right-click inside the selection keeps it, so "Delete rows" acts on all of them */
+  if(e.button===2&&!editing){const g=rng();if(r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2)return}
   if(canPoint()){e.preventDefault();pointing=true;pointStart={r,c};pointLen=A1(r,c).length;const p=insertRef(A1(r,c));pointStart.p=p;
    if(e.pointerType==='mouse'){drag={point:true}}
    setTimeout(()=>{editing&&editing.input.focus({preventScroll:true});pointing=false},0);return}
@@ -1395,6 +1414,8 @@ function chartEl(sh,ch){
  head.append(t,typeB,tblB);if(!sh.live)head.append(edB);head.append(menuB);if(!sh.live)head.append(delB);box.append(head);
  edB.onclick=()=>editChart(ch,edB);delB.onclick=()=>deleteChart(ch.id);
  box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(editing)endEdit(true);selectChart(ch.id);box.focus({preventScroll:true})},true);
+ /* double-click a chart to edit it, like Excel */
+ box.addEventListener('dblclick',e=>{if(e.target.closest('button')||sh.live)return;e.preventDefault();editChart(ch,edB)});
  box.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;
   if((e.key==='Delete'||e.key==='Backspace')&&!e.target.closest('input')){e.preventDefault();deleteChart(ch.id)}
   else if(e.key==='Escape'){selectChart(null);grid.focus({preventScroll:true})}

@@ -152,7 +152,7 @@ h1{letter-spacing:-.02em}
    <label for="sens">Trigger level (lower = more sensitive)</label><input type="range" id="sens" min="2" max="40" value="8">
    <details><summary>Detector and recording options</summary>
    <label class="chk"><input type="checkbox" id="dbgOn"> Show detector numbers</label>
-   <p class="mut hide" id="dbg" style="font:13px/1.4 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace"></p>
+   <p class="mut hide" id="dbg" style="font:13px/1.4 'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace"></p>
    <canvas id="dv" class="hide" style="display:block;width:100%;border-radius:8px;image-rendering:pixelated" aria-label="What the detector sees: its own copy of the frame with the sampled pixels"></canvas>
    <p class="mut hide" id="logRow" style="font-size:13px">Above: the detector's own copy of the frame. Dots are the exact pixels it samples: green unchanged, red changed, yellow the band edges and the area read. <button type="button" class="alt" id="logDl" style="margin-top:6px">Download frame log (CSV)</button></p>
    <label class="chk"><input type="checkbox" id="nmOn"> Save frames around near misses (score over half the trigger level)</label>

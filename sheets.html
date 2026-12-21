@@ -56,10 +56,14 @@ table.g td{cursor:cell;position:relative}
 table.g td.n{text-align:right;font-family:"JetBrains Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;font-size:13px}
 table.g td.err{color:var(--red);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px}
 table.g td.b{font-weight:700}
-table.g tr.hdr td{position:sticky;top:31px;z-index:2;background:var(--card);color:var(--ink);font-weight:700;font-size:13px;white-space:normal;line-height:1.15}
-table.g tr.hdr th.rn{top:31px;z-index:5}
+table.g tr.hdr td{background:var(--card);color:var(--ink);font-weight:700;font-size:13px;white-space:normal;line-height:1.15}
 table.g td.fz{position:sticky;z-index:1;background:#10141A}
-table.g tr.hdr td.fz{z-index:3;background:var(--card)}
+table.g tr.hdr td.fz{background:var(--card)}
+table.g tr.frz td{position:sticky;z-index:2}
+table.g tr.frz td.fz{z-index:3}
+table.g tr.frz th.rn{z-index:5}
+table.g tr.frl td,table.g tr.frl th{border-bottom:2px solid #3A4250}
+table.g td.fzl{border-right:2px solid #3A4250}
 table.g td.in{background:#1A2130}
 table.g tr.hdr td.in{background:#232B3A}
 table.g td.act{box-shadow:inset 0 0 0 2px var(--acc)}
@@ -67,6 +71,15 @@ table.g td.hit{box-shadow:inset 0 0 0 1px #338ced;background:rgba(51,140,237,.12
 table.g th .fl{display:inline-block;margin-left:4px;color:var(--dim)}
 table.g th .fl.on{color:var(--acc)}
 table.g th .rz{position:absolute;right:-4px;top:0;bottom:0;width:9px;cursor:col-resize;z-index:2}
+table.g th .rzr{position:absolute;left:0;right:0;bottom:-4px;height:9px;cursor:row-resize;z-index:2}
+table.g td.it{font-style:italic}
+table.g td.wr{white-space:normal;vertical-align:top;padding-top:5px;line-height:1.25}
+table.g td.wr>div{overflow:hidden}
+table.g td.cfTop{color:#0D0F12;font-weight:700}
+table.g td .fh{position:absolute;right:0;bottom:0;width:9px;height:9px;background:var(--acc);border:1px solid #0D0F12;cursor:crosshair;touch-action:none;z-index:4}
+@media (pointer:coarse){table.g td .fh{width:16px;height:16px;border-radius:3px}}
+table.g td.fp{box-shadow:inset 0 0 0 1px var(--acc);background-color:rgba(232,255,71,.08)}
+table.g td.cut{outline:1px dashed var(--acc);outline-offset:-2px}
 table.g thead th{position:sticky}
 tr.sp td{padding:0;border:0;height:auto;background:transparent}
 #ed{position:absolute;inset:-1px;width:calc(100% + 2px);min-width:120px;height:calc(100% + 2px);border:2px solid var(--acc);background:#0B0E12;color:var(--ink);font:14px/1 "JetBrains Mono",ui-monospace,monospace;padding:0 5px;outline:none;z-index:5;border-radius:0}
@@ -75,6 +88,9 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
 .chart .ch{display:flex;align-items:center;gap:4px;padding:6px 6px 0 12px;cursor:move;touch-action:none}
 .chart .ch b{flex:1;font:600 14px/1.2 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chart .ch button{min-height:32px;min-width:32px;padding:4px 8px;font-size:12px}
+.chart:focus{outline:none}
+.chart.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 8px 30px rgba(0,0,0,.35)}
+.chart .ch .x{color:var(--mut);font-size:18px;line-height:1}.chart .ch .x:hover{color:var(--red)}
 .chart .sub{padding:0 12px;color:var(--mut);font-size:12px;min-height:16px}
 .chart svg{display:block;flex:1}
 .chart .lg{display:flex;flex-wrap:wrap;gap:4px 12px;padding:0 12px 8px;font-size:12px;color:var(--mut)}
@@ -93,6 +109,26 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
 .tabs .tab .dot{width:6px;height:6px;border-radius:50%;background:var(--dim)}
 .tabs .tab .dot.mine{background:var(--acc)}
 .tabs .tab .more{padding:4px 2px;color:var(--mut)}
+.tabs .tab .cbar{position:absolute;left:8px;right:8px;bottom:3px;height:3px;border-radius:2px}
+.tabs .tab{position:relative}
+.tabs .tab.dragover{box-shadow:inset 3px 0 0 var(--acc)}
+/* format panel */
+.pop.fmt{min-width:280px}
+.pop .sec{padding:6px 8px 2px;color:var(--mut);font:600 11px/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase}
+.pop .bgrid{display:flex;flex-wrap:wrap;gap:4px;padding:4px 6px}
+.pop .bgrid .tb{min-height:34px;min-width:34px;padding:4px 8px;font-size:13px}
+.pop .sw{width:28px;height:28px;border-radius:6px;border:1px solid var(--line);cursor:pointer;padding:0}
+.pop .sw.none{background:linear-gradient(135deg,transparent 45%,var(--red) 45% 55%,transparent 55%)}
+.pop .fld{display:flex;flex-direction:column;gap:4px;padding:4px 6px;font-size:13px;color:var(--mut)}
+.pop .fld select{font:inherit;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+/* formula autocomplete */
+.ac{position:fixed;z-index:55;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:4px;max-width:min(360px,calc(100vw - 16px));max-height:260px;overflow:auto;font-size:13px}
+.ac .it{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:7px;cursor:pointer}
+.ac .it b{font:600 13px/1 "JetBrains Mono",ui-monospace,monospace;color:var(--ink)}
+.ac .it span{color:var(--mut);font-size:12px}
+.ac .it.on{background:var(--card2)}
+.ac .sig{padding:6px 10px;color:var(--mut);font:12px/1.4 "JetBrains Mono",ui-monospace,monospace}
+.ac .sig b{color:var(--acc);font-weight:600}
 /* menus and popovers */
 .pop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);padding:6px;min-width:190px;max-width:min(320px,calc(100vw - 16px));max-height:min(70vh,520px);overflow:auto}
 .pop button.mi{display:flex;width:100%;text-align:left;font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:10px 12px;border-radius:8px;cursor:pointer;min-height:40px;align-items:center;gap:10px}
@@ -126,6 +162,8 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
  <symbol id="i-sum" viewBox="0 0 24 24"><path d="M18 5H6l6 7-6 7h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-fmt" viewBox="0 0 24 24"><path d="M4 20h16M7 16 12 4l5 12M9 11.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-rows" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M3 15h18M10 4v16" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
  <symbol id="i-range" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><path d="M14 14h6v6h-6z" fill="currentColor"/></symbol>
 </svg>
 
@@ -139,6 +177,9 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
  <button class="tb" id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo"><svg><use href="#i-redo"/></svg></button>
  <span class="sep"></span>
  <button class="tb" id="boldBtn" title="Bold (Ctrl+B)" aria-label="Bold" aria-pressed="false"><b style="font-size:16px">B</b></button>
+ <button class="tb" id="italBtn" title="Italic (Ctrl+I)" aria-label="Italic" aria-pressed="false"><i style="font-size:16px;font-family:Georgia,serif;font-weight:700">I</i></button>
+ <button class="tb" id="fmtBtn" title="Number format, colours, borders, alignment, conditional formatting" aria-haspopup="menu"><svg><use href="#i-fmt"/></svg>Format</button>
+ <button class="tb" id="editBtn" title="Cut, copy, paste, insert and delete rows and columns, freeze" aria-haspopup="menu"><svg><use href="#i-rows"/></svg>Cells</button>
  <span class="sep"></span>
  <button class="tb" id="sumBtn" title="Functions" aria-haspopup="menu"><svg><use href="#i-sum"/></svg>Functions</button>
  <button class="tb" id="sortBtn" title="Sort by the selected column" aria-haspopup="menu"><svg><use href="#i-sort"/></svg>Sort</button>
@@ -215,7 +256,7 @@ function rebuild(){
  const was=cur()&&cur().id,fresh=liveSheets(),old=(book.sheets||[]);
  const byLive={};old.forEach(s=>{if(s.live)byLive[s.live]=s});
  fresh.forEach(f=>{const o=byLive[f.live];if(o){f.id=o.id;f.filter=o.filter||{};f.filterOn=o.filterOn;f.charts=f.charts.concat((o.charts||[]).filter(c=>c.user));
-   if(f.live!=='progress')f.charts.forEach(c=>{const m=(o.charts||[]).find(x=>x.title===c.title&&!x.user);if(m){c.x=m.x;c.y=m.y;c.w=m.w;c.h=m.h}});
+   if(f.live!=='progress')f.charts.forEach(c=>{const m=(o.charts||[]).find(x=>x.title===c.title&&!x.user);if(m){c.x=m.x;c.y=m.y;c.w=m.w;c.h=m.h;c.ar=m.ar;c.ac=m.ac;c.dx=m.dx;c.dy=m.dy}});
    for(const c in o.w)if(o.wSet&&o.wSet[c])f.w[c]=o.w[c];f.wSet=o.wSet}});
  const res=[],used=new Set();
  old.forEach(s=>{if(s.live){const f=fresh.find(x=>x.live===s.live);if(f){res.push(f);used.add(f.live)}}else if(!s.gen)res.push(s)});
@@ -247,11 +288,12 @@ function tokenize(s){
  const re={ws:/^\s+/,num:/^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/,str:/^"((?:[^"]|"")*)"/,
   sref:/^(?:'((?:[^']|'')+)'|([A-Za-z_][\w.]*))!(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3})/,
   fn:/^[A-Za-z_][\w.]*(?=\s*\()/,ref:/^\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?(?![\w(])/,colr:/^\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}(?![\w(])/,
-  name:/^[A-Za-z_][\w.]*/,op:/^(<=|>=|<>|[-+*/^&=<>%(),;:])/};
+  name:/^[A-Za-z_][\w.]*/,err:/^#(REF!|N\/A|VALUE!|DIV\/0!|NAME\?|NUM!|ERROR!|CYCLE!)/,op:/^(<=|>=|<>|[-+*/^&=<>%(),;:])/};
  while(i<s.length){
   const r=s.slice(i);let m;
   if(m=re.ws.exec(r)){i+=m[0].length;continue}
   if(m=re.num.exec(r)){t.push({t:'num',v:parseFloat(m[0])});i+=m[0].length;continue}
+  if(m=re.err.exec(r)){t.push({t:'err',v:m[0]});i+=m[0].length;continue}
   if(m=re.str.exec(r)){t.push({t:'str',v:m[1].replace(/""/g,'"')});i+=m[0].length;continue}
   if(m=re.sref.exec(r)){t.push({t:'ref',sheet:(m[1]!=null?m[1].replace(/''/g,"'"):m[2]),v:m[3]});i+=m[0].length;continue}
   if(m=re.fn.exec(r)){t.push({t:'fn',v:m[0].toUpperCase()});i+=m[0].length;continue}
@@ -282,6 +324,7 @@ function parse(src){
    if(k.t==='num'||k.t==='str'||k.t==='bool')return{k:'lit',v:k.v};
    if(k.t==='ref')return{k:'ref',sheet:k.sheet,v:k.v};
    if(k.t==='name')return{k:'lit',v:ERR('#NAME?')};
+   if(k.t==='err')return{k:'lit',v:ERR(k.v)};
    if(k.t==='fn'){need('(');const args=[];if(!isOp(')')){args.push(cmp());while(isOp(',')){p++;args.push(cmp())}}need(')');return{k:'fn',f:k.v,args}}
    if(k.t==='op'&&k.v==='('){const e=cmp();need(')');return e}
    throw new Error('unexpected');
@@ -385,12 +428,108 @@ const FN={
  AVERAGEIF:a=>{const r=a[0],t=a[2]||a[0];if(!r||!r.range)return ERR('#VALUE!');const f=crit(scal(a[1]));let s=0,n=0;r.vals.forEach((v,i)=>{const w=t.range?t.vals[i]:undefined;if(f(v)&&typeof w==='number'){s+=w;n++}});return n?s/n:ERR('#DIV/0!')},
  MINIF:a=>{const r=a[0],t=a[2]||a[0];if(!r||!r.range)return ERR('#VALUE!');const f=crit(scal(a[1]));const o=[];r.vals.forEach((v,i)=>{const w=t.range?t.vals[i]:undefined;if(f(v)&&typeof w==='number')o.push(w)});return o.length?Math.min(...o):0},
  MAXIF:a=>{const r=a[0],t=a[2]||a[0];if(!r||!r.range)return ERR('#VALUE!');const f=crit(scal(a[1]));const o=[];r.vals.forEach((v,i)=>{const w=t.range?t.vals[i]:undefined;if(f(v)&&typeof w==='number')o.push(w)});return o.length?Math.max(...o):0},
- VLOOKUP:a=>{const k=scal(a[0]),t=a[1],ci=toNum(scal(a[2]));if(!t||!t.range)return ERR('#VALUE!');if(isErr(ci)||ci<1||ci>t.w)return ERR('#REF!');const f=crit(typeof k==='number'?k:'='+toStr(k));const row=t.rows.find(r=>f(r[0]));return row?row[ci-1]:ERR('#N/A')},
- MATCH:a=>{const k=scal(a[0]),t=a[1];if(!t||!t.range)return ERR('#N/A');const f=crit(typeof k==='number'?k:'='+toStr(k));const i=t.vals.findIndex(f);return i<0?ERR('#N/A'):i+1},
- INDEX:a=>{const t=a[0];if(!t||!t.range)return scal(t);let r=toNum(scal(a[1]==null?1:a[1])),c=a[2]==null?1:toNum(scal(a[2]));if(isErr(r))return r;if(isErr(c))return c;if(t.rows.length===1&&a[2]==null){c=r;r=1}const row=t.rows[r-1];return row&&row[c-1]!==undefined?row[c-1]:ERR('#REF!')},
  KMH:N1(x=>x*3.6),MPH:N1(x=>x*2.2369363),
+ /* several conditions: SUMIFS(sum_range, range1, criteria1, range2, criteria2, …) and friends */
+ SUMIFS:a=>{const m=ifsMask(a,1);if(isErr(m))return m;const t=a[0];if(!t||!t.range||t.vals.length!==m.length)return ERR('#VALUE!');let s=0;m.forEach((ok,i)=>{if(ok&&typeof t.vals[i]==='number')s+=t.vals[i]});return s},
+ COUNTIFS:a=>{const m=ifsMask(a,0);return isErr(m)?m:m.filter(Boolean).length},
+ AVERAGEIFS:a=>{const m=ifsMask(a,1);if(isErr(m))return m;const t=a[0];if(!t||!t.range||t.vals.length!==m.length)return ERR('#VALUE!');let s=0,n=0;m.forEach((ok,i)=>{if(ok&&typeof t.vals[i]==='number'){s+=t.vals[i];n++}});return n?s/n:ERR('#DIV/0!')},
+ MAXIFS:a=>{const m=ifsMask(a,1);if(isErr(m))return m;const t=a[0];if(!t||!t.range||t.vals.length!==m.length)return ERR('#VALUE!');const o=t.vals.filter((v,i)=>m[i]&&typeof v==='number');return o.length?Math.max(...o):0},
+ MINIFS:a=>{const m=ifsMask(a,1);if(isErr(m))return m;const t=a[0];if(!t||!t.range||t.vals.length!==m.length)return ERR('#VALUE!');const o=t.vals.filter((v,i)=>m[i]&&typeof v==='number');return o.length?Math.min(...o):0},
+ IFNA:a=>{const v=scal(a[0]);return isErr(v)&&v.err==='#N/A'?scal(a[1]):v},
+ ISBLANK:a=>{const v=scal(a[0]);return v===''||v==null},ISNUMBER:a=>typeof scal(a[0])==='number',ISTEXT:a=>{const v=scal(a[0]);return typeof v==='string'&&v!==''},
+ ISERROR:a=>isErr(scal(a[0])),ISNA:a=>{const v=scal(a[0]);return isErr(v)&&v.err==='#N/A'},
+ VALUE:a=>{const v=scal(a[0]);return toNum(v)},
+ MID:a=>{const s=toStr(scal(a[0])),st=toNum(scal(a[1])),n=toNum(scal(a[2]));if(isErr(st))return st;if(isErr(n))return n;return s.substr(st-1,n)},
+ FIND:a=>{const f=toStr(scal(a[0])),s=toStr(scal(a[1])),st=a[2]==null?1:toNum(scal(a[2]));const i=s.indexOf(f,st-1);return i<0?ERR('#VALUE!'):i+1},
+ SEARCH:a=>{const f=toStr(scal(a[0])).toLowerCase(),s=toStr(scal(a[1])).toLowerCase(),st=a[2]==null?1:toNum(scal(a[2]));const i=s.indexOf(f,st-1);return i<0?ERR('#VALUE!'):i+1},
+ SUBSTITUTE:a=>{const s=toStr(scal(a[0])),o=toStr(scal(a[1])),n=toStr(scal(a[2]));return o?s.split(o).join(n):s},
+ CHOOSE:a=>{const i=toNum(scal(a[0]));if(isErr(i))return i;return i>=1&&i<a.length?scal(a[Math.floor(i)]):ERR('#VALUE!')},
+ SUMPRODUCT:a=>{const rs=a.map(x=>x&&x.range?x.vals:[scal(x)]);const n=rs[0].length;if(rs.some(r=>r.length!==n))return ERR('#VALUE!');let s=0;for(let i=0;i<n;i++){let p=1;for(const r of rs){const v=r[i];if(isErr(v))return v;p*=typeof v==='number'?v:0}s+=p}return s},
+ CEILING:a=>{const x=toNum(scal(a[0])),f=a[1]==null?1:toNum(scal(a[1]));if(isErr(x))return x;if(isErr(f))return f;return f?Math.ceil(x/f-1e-12)*f:0},
+ FLOOR:a=>{const x=toNum(scal(a[0])),f=a[1]==null?1:toNum(scal(a[1]));if(isErr(x))return x;if(isErr(f))return f;return f?Math.floor(x/f+1e-12)*f:0},
+ 'STDEV.S':a=>FN.STDEV(a),'STDEV.P':a=>{const n=nums(a);if(isErr(n))return n;if(!n.length)return ERR('#DIV/0!');const m=n.reduce((s,x)=>s+x,0)/n.length;return Math.sqrt(n.reduce((s,x)=>s+(x-m)*(x-m),0)/n.length)},
+ 'RANK.EQ':a=>FN.RANK(a),
+ /* lookups. VLOOKUP and MATCH follow Excel: without FALSE (or 0) they look for the closest match in a sorted list */
+ VLOOKUP:a=>{const k=scal(a[0]),t=a[1],ci=toNum(scal(a[2]));if(!t||!t.range)return ERR('#VALUE!');if(isErr(k))return k;if(isErr(ci)||ci<1||ci>t.w)return ERR('#REF!');
+  const approx=a[3]==null?true:truthy(scal(a[3]));const i=approx?approxIdx(t.rows.map(r=>r[0]),k,1):exactIdx(t.rows.map(r=>r[0]),k);return i<0?ERR('#N/A'):t.rows[i][ci-1]},
+ HLOOKUP:a=>{const k=scal(a[0]),t=a[1],ri=toNum(scal(a[2]));if(!t||!t.range)return ERR('#VALUE!');if(isErr(k))return k;if(isErr(ri)||ri<1||ri>t.rows.length)return ERR('#REF!');
+  const approx=a[3]==null?true:truthy(scal(a[3]));const i=approx?approxIdx(t.rows[0],k,1):exactIdx(t.rows[0],k);return i<0?ERR('#N/A'):t.rows[ri-1][i]},
+ MATCH:a=>{const k=scal(a[0]),t=a[1];if(!t||!t.range)return ERR('#N/A');if(isErr(k))return k;const ty=a[2]==null?1:toNum(scal(a[2]));if(isErr(ty))return ty;
+  const i=ty===0?exactIdx(t.vals,k):approxIdx(t.vals,k,ty>0?1:-1);return i<0?ERR('#N/A'):i+1},
+ XLOOKUP:a=>{const k=scal(a[0]),la=a[1],ra=a[2];if(!la||!la.range||!ra||!ra.range)return ERR('#VALUE!');if(isErr(k))return k;const i=exactIdx(la.vals,k);
+  if(i<0)return a[3]!=null?scal(a[3]):ERR('#N/A');if(ra.rows.length===la.vals.length)return ra.rows[i][0];if(ra.rows.length===1)return ra.rows[0][i];return ERR('#VALUE!')},
+ INDEX:a=>{const t=a[0];if(!t||!t.range)return scal(t);let r=toNum(scal(a[1]==null?1:a[1])),c=a[2]==null?null:toNum(scal(a[2]));if(isErr(r))return r;if(c!=null&&isErr(c))return c;
+  if(c==null){if(t.rows.length===1){c=r;r=1}else c=1}if(r<1||c<1||r>t.rows.length||c>t.w)return ERR('#REF!');const v=t.rows[r-1][c-1];return v===undefined?'':v},
+ /* dates are Excel serial numbers (days since 30 Dec 1899), so they sort, subtract and export like Excel's */
+ TODAY:()=>Math.floor(serialNow()),NOW:()=>serialNow(),
+ DATE:a=>{const y=toNum(scal(a[0])),m=toNum(scal(a[1])),d=toNum(scal(a[2]));if([y,m,d].some(isErr))return ERR('#VALUE!');return(Date.UTC(y,m-1,d)-EPOCH)/864e5},
+ YEAR:a=>dPart(a,d=>d.getUTCFullYear()),MONTH:a=>dPart(a,d=>d.getUTCMonth()+1),DAY:a=>dPart(a,d=>d.getUTCDate()),
+ WEEKDAY:a=>dPart(a,d=>d.getUTCDay()+1),HOUR:a=>dPart(a,d=>d.getUTCHours()),MINUTE:a=>dPart(a,d=>d.getUTCMinutes()),SECOND:a=>dPart(a,d=>d.getUTCSeconds()),
+ TEXT:a=>{const v=scal(a[0]);if(isErr(v))return v;const f=toStr(scal(a[1]));const n=typeof v==='number'?v:(String(v).trim()!==''&&isFinite(+v)?+v:null);return n==null?toStr(v):fmtCode(n,f)},
 };
-const FN_HELP=[['SUM','Total'],['AVERAGE','Average'],['MIN','Smallest (best time)'],['MAX','Largest (top speed)'],['COUNT','How many numbers'],['MEDIAN','Middle value'],['STDEV','Spread (consistency)'],['ROUND','Round, e.g. ROUND(A2,2)'],['RANK','Rank in a list'],['AVERAGEIF','Average where, e.g. AVERAGEIF(B:B,"Ali",G:G)'],['MINIF','Best where, e.g. MINIF(B:B,"Ali",G:G)'],['COUNTIF','Count where'],['IF','If … then … else'],['VLOOKUP','Look up a row'],['KMH','m/s to km/h'],['MPH','m/s to mph']];
+const EPOCH=Date.UTC(1899,11,30);
+function serialNow(){const d=new Date();return(d.getTime()-d.getTimezoneOffset()*60000-EPOCH)/864e5}
+const serDate=v=>new Date(EPOCH+Math.round(v*864e5));
+function dPart(a,f){const v=toNum(scal(a[0]));if(isErr(v))return v;return f(serDate(v))}
+function ifsMask(a,from){
+ if((a.length-from)<2||(a.length-from)%2)return ERR('#VALUE!');let m=null;
+ for(let i=from;i<a.length;i+=2){const r=a[i];if(!r||!r.range)return ERR('#VALUE!');const c=scal(a[i+1]);if(isErr(c))return c;const f=crit(c),blank=toStr(c)==='';
+  const mm=r.vals.map(v=>v===''?blank:f(v));if(m&&m.length!==mm.length)return ERR('#VALUE!');m=m?m.map((x,j)=>x&&mm[j]):mm}
+ return m;
+}
+const cmpV=(x,k)=>{if(typeof k==='number')return typeof x==='number'?x-k:null;if(typeof x==='number'||x===''||x==null)return null;const a=toStr(x).toLowerCase(),b=toStr(k).toLowerCase();return a<b?-1:a>b?1:0};
+function exactIdx(list,k){const f=crit(typeof k==='number'?k:'='+toStr(k));return list.findIndex(v=>v!==''&&f(v))}
+/* closest match in a sorted list: the last value not above the key (dir 1, ascending), or not below it (dir -1, descending) */
+function approxIdx(list,k,dir){let best=-1;for(let i=0;i<list.length;i++){const d=cmpV(list[i],k);if(d==null)continue;if(dir>0){if(d<=0)best=i;else break}else{if(d>=0)best=i;else break}}return best}
+/* Excel number format codes, the common ones: 0, 0.00, #,##0.0, 0%, $#,##0.00, "s" suffixes, and dates/times (yyyy-mm-dd, d mmm, hh:mm:ss, mm:ss.000) */
+function fmtCode(v,code){
+ if(code==null||code===''||/^general$/i.test(code))return String(+v.toPrecision(10));
+ if(code==='@')return String(+v.toPrecision(12));
+ const parts=code.split(';');if(parts.length>1&&v<0&&parts[1]){return fmtCode(-v,parts[1])}
+ code=parts[0];
+ const plain=code.replace(/"[^"]*"|\\./g,'');
+ if(/[yd]|h|s(?![a-z])/i.test(plain)&&!/^[#0,.%]*$/.test(plain))return fmtDate(v,code);
+ const masked=code.replace(/"[^"]*"|\\./g,x=>'\u0000'.repeat(x.length));
+ const m=/[#0,]*[#0](?:\.[#0]*)?%?|\.[#0]+%?/.exec(masked);
+ if(!m)return code.replace(/"([^"]*)"/g,'$1').replace(/\\(.)/g,'$1');
+ let num=m[0];const at=m.index,unq=x=>x.replace(/"([^"]*)"/g,'$1').replace(/\\(.)/g,'$1');
+ const pre=unq(code.slice(0,at)),post=unq(code.slice(at+num.length));
+ const pIn=num.endsWith('%');if(pIn)num=num.slice(0,-1);const pct=pIn||post.includes('%');
+ const dec=(num.split('.')[1]||'').length,grp=num.includes(',');const x=pct?v*100:v;
+ let t=Math.abs(x).toFixed(dec);if(grp){const [i,f]=t.split('.');t=i.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(f!=null?'.'+f:'')}
+ return(x<0&&+t!==0?'-':'')+pre+t+(pIn?'%':'')+post;
+}
+function fmtDate(v,code){
+ const d=serDate(v),p=(n,k)=>String(n).padStart(k,'0'),MON=['January','February','March','April','May','June','July','August','September','October','November','December'],DAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const ampm=/AM\/PM/i.test(code);let h=d.getUTCHours();
+ const toks=code.match(/"[^"]*"|\\.|yyyy|yy|mmmm|mmm|mm|m|dddd|ddd|dd|d|hh|h|ss|s|\.0+|AM\/PM|[^"\\]/gi)||[];
+ let o='',lastH=false;
+ toks.forEach((t,i)=>{const T=t.toLowerCase(),next=(toks.slice(i+1).find(x=>/[a-z]/i.test(x))||'').toLowerCase();
+  if(t[0]==='"'){o+=t.slice(1,-1);return}if(t[0]==='\\'){o+=t[1];return}
+  if(T==='yyyy')o+=d.getUTCFullYear();else if(T==='yy')o+=p(d.getUTCFullYear()%100,2);
+  else if(T==='mmmm')o+=MON[d.getUTCMonth()];else if(T==='mmm')o+=MON[d.getUTCMonth()].slice(0,3);
+  else if(T==='mm'||T==='m'){const isMin=lastH||next.startsWith('s');o+=isMin?(T==='mm'?p(d.getUTCMinutes(),2):d.getUTCMinutes()):(T==='mm'?p(d.getUTCMonth()+1,2):d.getUTCMonth()+1)}
+  else if(T==='dddd')o+=DAY[d.getUTCDay()];else if(T==='ddd')o+=DAY[d.getUTCDay()].slice(0,3);else if(T==='dd')o+=p(d.getUTCDate(),2);else if(T==='d')o+=d.getUTCDate();
+  else if(T==='hh'||T==='h'){let hh=ampm?(h%12||12):h;o+=T==='hh'?p(hh,2):hh;lastH=true;return}
+  else if(T==='ss'||T==='s')o+=T==='ss'?p(d.getUTCSeconds(),2):d.getUTCSeconds();
+  else if(/^\.0+$/.test(t)){const ms=Math.round(v*864e5)%1000;o+='.'+String(ms).padStart(3,'0').slice(0,t.length-1)}
+  else if(T==='am/pm')o+=h<12?'AM':'PM';else o+=t;
+  if(/[a-z]/i.test(t))lastH=false;
+ });
+ return o;
+}
+const FN_HELP=[['SUM','Total'],['AVERAGE','Average'],['MIN','Smallest (best time)'],['MAX','Largest (top speed)'],['COUNT','How many numbers'],['MEDIAN','Middle value'],['STDEV','Spread (consistency)'],['ROUND','Round, e.g. ROUND(A2,2)'],['RANK','Rank in a list'],['SUMIFS','Total where, several conditions'],['COUNTIFS','Count where, several conditions'],['AVERAGEIFS','Average where, several conditions'],['MINIFS','Best time where, e.g. MINIFS(G:G,B:B,"Ali")'],['MAXIFS','Top speed where'],['INDEX','Value at a row of a range'],['MATCH','Position of a value, MATCH(x,range,0)'],['XLOOKUP','Look up and return'],['VLOOKUP','Look up a row'],['IFERROR','Value, or something else if an error'],['IF','If … then … else'],['TEXT','Number as text, e.g. TEXT(A2,"0.000")'],['TODAY','Today’s date'],['KMH','m/s to km/h'],['MPH','m/s to mph']];
+/* argument hints for autocomplete */
+const SIG={SUM:'number1, [number2], …',AVERAGE:'number1, [number2], …',MIN:'number1, [number2], …',MAX:'number1, [number2], …',MEDIAN:'number1, …',STDEV:'number1, …','STDEV.S':'number1, …','STDEV.P':'number1, …',COUNT:'value1, …',COUNTA:'value1, …',COUNTBLANK:'range',PRODUCT:'number1, …',
+ ROUND:'number, digits',ROUNDUP:'number, digits',ROUNDDOWN:'number, digits',INT:'number',ABS:'number',SQRT:'number',POWER:'number, power',MOD:'number, divisor',PI:'',CEILING:'number, [significance]',FLOOR:'number, [significance]',
+ IF:'test, value_if_true, [value_if_false]',IFERROR:'value, value_if_error',IFNA:'value, value_if_na',AND:'test1, …',OR:'test1, …',NOT:'test',
+ LEN:'text',UPPER:'text',LOWER:'text',TRIM:'text',CONCAT:'text1, …',CONCATENATE:'text1, …',LEFT:'text, [count]',RIGHT:'text, [count]',MID:'text, start, count',FIND:'find, in_text, [start]',SEARCH:'find, in_text, [start]',SUBSTITUTE:'text, old, new',VALUE:'text',TEXT:'value, format e.g. "0.000"',
+ LARGE:'range, k',SMALL:'range, k',RANK:'number, range, [ascending]','RANK.EQ':'number, range, [ascending]',
+ SUMIF:'range, criteria, [sum_range]',COUNTIF:'range, criteria',AVERAGEIF:'range, criteria, [average_range]',MINIF:'range, criteria, [min_range]',MAXIF:'range, criteria, [max_range]',
+ SUMIFS:'sum_range, range1, criteria1, [range2, criteria2], …',COUNTIFS:'range1, criteria1, [range2, criteria2], …',AVERAGEIFS:'average_range, range1, criteria1, …',MAXIFS:'max_range, range1, criteria1, …',MINIFS:'min_range, range1, criteria1, …',
+ VLOOKUP:'value, table, column, [FALSE for exact]',HLOOKUP:'value, table, row, [FALSE for exact]',MATCH:'value, range, [0 for exact]',INDEX:'range, row, [column]',XLOOKUP:'value, lookup_range, return_range, [if_not_found]',CHOOSE:'index, value1, value2, …',SUMPRODUCT:'range1, range2, …',
+ ISBLANK:'value',ISNUMBER:'value',ISTEXT:'value',ISERROR:'value',ISNA:'value',TODAY:'',NOW:'',DATE:'year, month, day',YEAR:'date',MONTH:'date',DAY:'date',WEEKDAY:'date',HOUR:'time',MINUTE:'time',SECOND:'time',KMH:'speed in m/s',MPH:'speed in m/s'};
+
 
 /* move relative references when a formula is copied (A1 → A2 when pasted one row down; $A$1 stays). References to another
    sheet move the same way (=PRs!D2 → =PRs!D3); a sheet name itself is never touched */
@@ -401,15 +540,23 @@ function shiftF(f,dr,dc){
 }
 
 /* ================= display ================= */
+/* the number format a cell shows with: its own (fmt.nf, an Excel code like 0.000, 0%, $#,##0.00, yyyy-mm-dd), else the
+   tab's rule (times with 3 decimals so 4.310 and 4.315 never look alike, speeds with 1), else plain */
+function numCode(sh,r,c,v){
+ const f=sh.fmt[r+':'+c];
+ if(f&&f.nf)return f.nf;
+ let dp=f&&f.dp!=null?f.dp:null;
+ if(dp==null){if(sh.ints.includes(c))dp=Number.isInteger(v)?0:3;else if(sh.dp1&&sh.dp1.includes(c)&&!(sh.hdr&&r===0))dp=1;else if((sh.gen||sh.tdp)&&!(sh.hdr&&r===0)&&!Number.isInteger(v))dp=3;else if(sh.gen&&!(sh.hdr&&r===0))dp=3;else if(Number.isInteger(v))dp=0}
+ if(dp==null){const x=raw(sh,r,c);if(typeof x==='string'){const m=/^=\s*(TODAY|NOW)\s*\(\s*\)\s*$/i.exec(x);if(m)return m[1].toUpperCase()==='NOW'?'yyyy-mm-dd hh:mm':'yyyy-mm-dd'}return'General'}
+ return dp?'0.'+'0'.repeat(dp):'0';
+}
+const ERRHELP={'#DIV/0!':'Divided by zero, or an average of no numbers','#VALUE!':'A value of the wrong type, e.g. text where a number is needed','#REF!':'A cell or sheet this formula used has been deleted','#NAME?':'Unknown function or name','#N/A':'Lookup found no match','#NUM!':'Number out of range','#ERROR!':'The formula could not be read','#CYCLE!':'The formula refers to itself'};
 function fmtVal(sh,r,c,v){
  if(isErr(v))return{t:v.err,cls:'err'};
  if(typeof v==='boolean')return{t:v?'TRUE':'FALSE',cls:'n'};
  if(typeof v==='number'){
   if(!isFinite(v))return{t:'#NUM!',cls:'err'};
-  const f=sh.fmt[r+':'+c];let dp=f&&f.dp!=null?f.dp:null;
-  /* times with 3 decimals (4.310 vs 4.315 must look different), speeds (km/h, mph) with 1 */
-  if(dp==null){if(sh.ints.includes(c))dp=Number.isInteger(v)?0:3;else if(sh.dp1&&sh.dp1.includes(c)&&!(sh.hdr&&r===0))dp=1;else if((sh.gen||sh.tdp)&&!(sh.hdr&&r===0)&&!Number.isInteger(v))dp=3;else if(sh.gen&&!(sh.hdr&&r===0))dp=3;else if(Number.isInteger(v))dp=0}
-  return{t:dp==null?String(+v.toPrecision(10)):v.toFixed(dp),cls:'n'};
+  return{t:fmtCode(v,numCode(sh,r,c,v)),cls:'n'};
  }
  return{t:v==null?'':String(v),cls:''};
 }
@@ -419,20 +566,50 @@ function lastRow(sh){for(let r=sh.cells.length-1;r>=0;r--){const row=sh.cells[r]
 
 /* ================= grid rendering ================= */
 const grid=$('grid'),tbody=$('tb'),thead=$('th'),cg=$('cg');
-let nR=MINR,nC=MINC,vis=[],pinned=false,win=[0,0],tdMap=new Map();
+let nR=MINR,nC=MINC,vis=[],pos=[0],order=[],fr=0,frH=0,win=[0,0],tdMap=new Map();
 let sel={r:0,c:0,r2:0,c2:0};
 let editing=null; /* {r,c,input,from:'cell'|'fx',orig} */
 const colW=(sh,c)=>sh.w[c]||DEFW;
+const rowH=(sh,r)=>(sh.h&&sh.h[r])||RH;
+/* frozen rows: your choice on a copy, else the header row of a results tab */
+const frozenRows=sh=>sh.frow!=null?sh.frow:(sh.hdr&&sh.cells.length?1:0);
 function hiddenRow(sh,r){
  if(sh.hdr&&r===0)return false;
  const f=sh.filter;for(const c in f){if(f[c]&&f[c].length&&f[c].includes(shown(sh,r,+c)))return true}return false;
 }
+/* where a row sits in the scrolling grid, and which row is at a height: charts are pinned to a cell this way */
+function rowY(r){if(r<fr){let y=HH;for(let i=0;i<r;i++)y+=rowH(cur(),i);return y}let lo=0,hi=vis.length;while(lo<hi){const m=(lo+hi)>>1;if(vis[m]<r)lo=m+1;else hi=m}
+ if(lo<vis.length)return HH+frH+pos[lo];return HH+frH+pos[vis.length]+(r-(vis.length?vis[vis.length-1]+1:fr))*RH}
+function rowAt(y){const yy=y-HH-frH;if(yy<0){let t=HH;for(let r=0;r<fr;r++){t+=rowH(cur(),r);if(y<t)return r}return fr}let lo=0,hi=vis.length-1;if(hi<0)return fr;if(yy>=pos[vis.length])return vis[hi]+Math.floor((yy-pos[vis.length])/RH)+1;
+ while(lo<hi){const m=(lo+hi+1)>>1;if(pos[m]<=yy)lo=m;else hi=m-1}return vis[lo]}
+function colAt(x){const sh=cur();let acc=46;for(let c=0;c<400;c++){const w=colW(sh,c);if(x<acc+w)return c;acc+=w}return 399}
+/* conditional formatting, worked out once per redraw: colour scales and top/bottom N */
+let cfInfo=[];
+function cfPrep(sh){
+ cfInfo=(sh.cf||[]).map(q=>{const lr=Math.min(q.r2,lastRow(sh)),v=[];for(let r=q.r1;r<=lr;r++)for(let c=q.c1;c<=q.c2;c++){const x=value(sh,r,c);if(typeof x==='number'&&isFinite(x))v.push(x)}
+  v.sort((a,b)=>a-b);const o={q,min:v[0],max:v[v.length-1],mid:v.length?v[(v.length-1)>>1]*(v.length%2?1:.5)+(v.length%2?0:v[v.length>>1]*.5):0,n:v.length};
+  if(q.type==='top'){const k=Math.min(q.n||3,v.length);o.th=k?(q.low?v[k-1]:v[v.length-k]):null}return o});
+}
+const mix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return'#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+function cfStyle(r,c,v){
+ if(typeof v!=='number')return null;
+ for(const o of cfInfo){const q=o.q;if(r<q.r1||r>q.r2||c<q.c1||c>q.c2||!o.n)continue;
+  if(q.type==='scale'){const G='#2E9E6B',Y='#B8A631',Rd='#C2453F',lo=q.low?G:Rd,hi=q.low?Rd:G;let t;
+   if(o.max===o.min)return{bg:Y};if(v<=o.mid){t=o.mid===o.min?0:(v-o.min)/(o.mid-o.min);return{bg:mix(lo,Y,t)}}t=o.max===o.mid?1:(v-o.mid)/(o.max-o.mid);return{bg:mix(Y,hi,t)}}
+  if(q.type==='top'&&o.th!=null&&(q.low?v<=o.th:v>=o.th))return{bg:'#E8FF47',top:1};
+ }
+ return null;
+}
+const light=h=>{if(!h||h[0]!=='#')return false;const n=parseInt(h.slice(1),16);return((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000>150};
 function layoutGrid(){
  const sh=cur(),d=dims(sh);
  nR=Math.max(MINR,d.rows+40);nC=Math.max(MINC,d.cols+4);
- pinned=!!sh.hdr&&d.rows>0;
+ fr=Math.min(frozenRows(sh),nR);frH=0;for(let r=0;r<fr;r++)frH+=rowH(sh,r);
  const lr=lastRow(sh),hasF=Object.values(sh.filter).some(a=>a&&a.length);
- vis=[];for(let r=pinned?1:0;r<nR;r++){if(hasF&&r<=lr&&hiddenRow(sh,r))continue;vis.push(r)}
+ vis=[];for(let r=fr;r<nR;r++){if(hasF&&r<=lr&&hiddenRow(sh,r))continue;vis.push(r)}
+ pos=[0];for(let i=0;i<vis.length;i++)pos.push(pos[i]+rowH(sh,vis[i]));
+ order=Array.from({length:fr},(_,i)=>i).concat(vis);
+ cfPrep(sh);
  /* columns */
  cg.innerHTML='';cg.append(el('col',{style:'width:46px'}));
  let tw=46;for(let c=0;c<nC;c++){const w=colW(sh,c);tw+=w;cg.append(el('col',{style:'width:'+w+'px'}))}
@@ -448,14 +625,29 @@ function layoutGrid(){
  win=[-1,-1];renderRows(true);drawCharts();
 }
 function frozenLeft(sh,c){let x=46;for(let i=0;i<c;i++)x+=colW(sh,i);return x}
-function makeRow(sh,r,isHdr){
- const tr=el('tr',isHdr?{class:'hdr'}:null);
- tr.append(el('th',{class:'rn','data-r':r,text:String(r+1)}));
+function makeRow(sh,r,isHdr,top){
+ const h=rowH(sh,r),frz=top!=null,last=frz&&r===fr-1;
+ const tr=el('tr',(isHdr||frz)?{class:(isHdr?'hdr ':'')+(frz?'frz ':'')+(last?'frl':'')}:null);
+ const rn=el('th',{class:'rn','data-r':r,text:String(r+1)});rn.append(el('span',{class:'rzr','data-rzr':r}));
+ if(h!==RH)rn.style.height=h+'px';if(frz)rn.style.top=top+'px';
+ tr.append(rn);
  for(let c=0;c<nC;c++){
   const v=value(sh,r,c),f=fmtVal(sh,r,c,v),fm=sh.fmt[r+':'+c];
-  const td=el('td',{'data-r':r,'data-c':c});td.textContent=f.t;
-  let cls=f.cls;if(fm&&fm.b)cls+=' b';
-  if(c<sh.first){cls+=' fz';td.style.left=frozenLeft(sh,c)+'px'}
+  const td=el('td',{'data-r':r,'data-c':c});
+  let cls=f.cls,st='';
+  if(fm&&fm.b)cls+=' b';if(fm&&fm.i)cls+=' it';
+  if(c<sh.first){cls+=' fz';st+='left:'+frozenLeft(sh,c)+'px;';if(c===sh.first-1)cls+=' fzl'}
+  if(frz)st+='top:'+top+'px;';
+  const cf=cfStyle(r,c,v),bg=fm&&fm.bg||cf&&cf.bg;
+  if(bg){st+='background-color:'+bg+';';if(!(fm&&fm.fc))st+='color:'+(light(bg)?'#0D0F12':'#F3F5F7')+';'}
+  if(cf&&cf.top)cls+=' cfTop';
+  if(fm&&fm.fc)st+='color:'+fm.fc+';';
+  if(fm&&fm.al)st+='text-align:'+({l:'left',c:'center',r:'right'}[fm.al])+';';
+  if(fm&&fm.bd){const C='#98A2B3',L=[];if(fm.bd.t)L.push(`linear-gradient(${C},${C}) top/100% 1px no-repeat`);if(fm.bd.b)L.push(`linear-gradient(${C},${C}) bottom/100% 1px no-repeat`);if(fm.bd.l)L.push(`linear-gradient(${C},${C}) left/1px 100% no-repeat`);if(fm.bd.r)L.push(`linear-gradient(${C},${C}) right/1px 100% no-repeat`);if(L.length)st+='background-image:'+L.join(',')+';'}
+  if(fm&&fm.wr&&f.t){cls+=' wr';td.append(el('div',{style:'max-height:'+(h-7)+'px',text:f.t}))}else td.textContent=f.t;
+  if(f.cls==='err')td.title=ERRHELP[f.t]||'';
+  if(h!==RH)st+='height:'+h+'px;';
+  if(st)td.setAttribute('style',st);
   if(cls)td.className=cls.trim();
   tr.append(td);tdMap.set(r+':'+c,td);
  }
@@ -463,16 +655,16 @@ function makeRow(sh,r,isHdr){
 }
 function renderRows(force){
  const sh=cur();if(!sh)return;
- const top=grid.scrollTop,h=grid.clientHeight||600;
- const head=HH+(pinned?RH:0);
- const a=Math.max(0,Math.floor((top-head)/RH)-15),b=Math.min(vis.length,a+Math.ceil(h/RH)+30);
+ const top=grid.scrollTop,h=grid.clientHeight||600,y0=Math.max(0,top-HH-frH-15*RH),y1=top-HH-frH+h+30*RH;
+ let a=0,lo=0,hi=vis.length;while(lo<hi){const m=(lo+hi)>>1;if(pos[m+1]<=y0)lo=m+1;else hi=m}a=lo;
+ let b=a;while(b<vis.length&&pos[b]<y1)b++;
  if(!force&&a===win[0]&&b===win[1])return;
  win=[a,b];tdMap=new Map();
  const frag=document.createDocumentFragment();
- if(pinned)frag.append(makeRow(sh,0,true));
- frag.append(el('tr',{class:'sp'},el('td',{colspan:nC+1,style:'height:'+(a*RH)+'px'})));
- for(let i=a;i<b;i++)frag.append(makeRow(sh,vis[i],false));
- frag.append(el('tr',{class:'sp'},el('td',{colspan:nC+1,style:'height:'+((vis.length-b)*RH)+'px'})));
+ let t=HH;for(let r=0;r<fr;r++){frag.append(makeRow(sh,r,sh.hdr&&r===0,t));t+=rowH(sh,r)}
+ frag.append(el('tr',{class:'sp'},el('td',{colspan:nC+1,style:'height:'+pos[a]+'px'})));
+ for(let i=a;i<b;i++)frag.append(makeRow(sh,vis[i],sh.hdr&&vis[i]===0));
+ frag.append(el('tr',{class:'sp'},el('td',{colspan:nC+1,style:'height:'+(pos[vis.length]-pos[b])+'px'})));
  tbody.innerHTML='';tbody.append(frag);
  paintSel();
  if(editing&&editing.from==='cell'){const td=tdMap.get(editing.r+':'+editing.c);if(td){td.append(editing.input);if(document.activeElement!==editing.input)editing.input.focus({preventScroll:true})}}
@@ -492,10 +684,15 @@ function paintSel(){
  tbody.querySelectorAll('th.rn').forEach(th=>{const r=+th.dataset.r;th.classList.toggle('cur',r>=g.r1&&r<=g.r2)});
  $('refBox').textContent=g.r1===g.r2&&g.c1===g.c2?A1(sel.r,sel.c):A1(g.r1,g.c1)+':'+A1(g.r2,g.c2);
  if(!editing||editing.from!=='fx'){const v=raw(sh,sel.r,sel.c);$('fx').value=v==null?'':typeof v==='number'?String(v):v}
- const fm=sh.fmt[sel.r+':'+sel.c];$('boldBtn').setAttribute('aria-pressed',!!(fm&&fm.b));
+ const fm=sh.fmt[sel.r+':'+sel.c];$('boldBtn').setAttribute('aria-pressed',!!(fm&&fm.b));$('italBtn').setAttribute('aria-pressed',!!(fm&&fm.i));
+ /* the fill handle: drag the small square at the corner of the selection to fill down or across */
+ grid.querySelectorAll('.fh').forEach(n=>n.remove());
+ if(!locked()&&!editing){const td=tdMap.get(g.r2+':'+g.c2);if(td)td.append(el('div',{class:'fh','data-fh':'1',title:'Drag to fill'}))}
+ const cutOn=clip&&clip.cut&&clip.sheet===sh.id;
+ tdMap.forEach((td,k)=>{let on=false;if(cutOn){const i=k.indexOf(':'),r=+k.slice(0,i),c=+k.slice(i+1);on=r>=clip.r&&r<clip.r+clip.raw.length&&c>=clip.c&&c<clip.c+clip.raw[0].length}td.classList.toggle('cut',on)});
  status();
 }
-function toolState(){const L=locked();['boldBtn','sumBtn','sortBtn','filterBtn','chartBtn','rangeBtn'].forEach(id=>{$(id).disabled=L});$('copyBtn').classList.toggle('hide',!L);$('dlBtn').classList.toggle('main',!L)}
+function toolState(){const L=locked();['boldBtn','italBtn','fmtBtn','sumBtn','sortBtn','filterBtn','chartBtn','rangeBtn'].forEach(id=>{$(id).disabled=L});$('copyBtn').classList.toggle('hide',!L);$('dlBtn').classList.toggle('main',!L)}
 $('copyBtn').onclick=e=>{const sh=cur();if(sh&&sh.live==='prs'){const a=e.currentTarget;pop(a,p=>{p.append(mi('Plain copy',()=>copyTab(book.active),{hint:'to edit, sort, chart'}),mi('Ranked copy…',()=>setTimeout(()=>rankMenu(book.active,a),0),{hint:'sorted by one category'}))})}else copyTab(book.active)};
 function status(){toolState();
  const sh=cur(),g=rng(),cells=(g.r2-g.r1+1)*(g.c2-g.c1+1);
@@ -506,10 +703,9 @@ function status(){toolState();
 }
 const fmtNum=v=>String(+v.toFixed(3));
 function scrollToCell(r,c){
- const sh=cur(),vi=pinned&&r===0?-1:vis.indexOf(r);
- const y=vi<0?0:HH+(pinned?RH:0)+vi*RH,x=frozenLeft(sh,c),w=colW(sh,c);
- const fl=frozenLeft(sh,sh.first),top=HH+(pinned?RH:0);
- if(vi>=0){if(y<grid.scrollTop+top)grid.scrollTop=y-top;else if(y+RH>grid.scrollTop+grid.clientHeight)grid.scrollTop=y+RH-grid.clientHeight}
+ const sh=cur(),vi=r<fr?-1:vis.indexOf(r);
+ const x=frozenLeft(sh,c),w=colW(sh,c),fl=frozenLeft(sh,sh.first);
+ if(vi>=0){const y=HH+frH+pos[vi],hh=rowH(sh,r);if(y<grid.scrollTop+HH+frH)grid.scrollTop=pos[vi];else if(y+hh>grid.scrollTop+grid.clientHeight)grid.scrollTop=y+hh-grid.clientHeight}
  if(c>=sh.first){if(x<grid.scrollLeft+fl)grid.scrollLeft=x-fl;else if(x+w>grid.scrollLeft+grid.clientWidth)grid.scrollLeft=x+w-grid.clientWidth}
  renderRows(false);
 }
@@ -518,25 +714,42 @@ function select(r,c,extend){
  if(extend){sel.r2=r;sel.c2=c}else sel={r,c,r2:r,c2:c};
  paintSel();
 }
-function moveSel(dr,dc,extend){
+function moveSel(dr,dc,extend,jump){
  const sh=cur();
  let r=extend?sel.r2:sel.r,c=extend?sel.c2:sel.c;
- if(dr){let i=pinned&&r===0?-1:vis.indexOf(r);i+=dr;if(i<0)r=pinned?0:vis[0];else r=vis[Math.min(vis.length-1,i)]}
+ if(jump){
+  /* Ctrl+arrow: to the edge of the block of filled cells, like Excel */
+  const filled=(rr,cc)=>{const v=raw(sh,rr,cc);return v!==''&&v!=null};
+  if(dr){let i=Math.max(0,order.indexOf(r));const step=dr>0?1:-1,at=k=>order[k];
+   const nxt=i+step;if(nxt<0||nxt>=order.length){}else if(filled(r,c)&&filled(at(nxt),c)){while(i+step>=0&&i+step<order.length&&filled(at(i+step),c))i+=step}else{i+=step;while(i+step>=0&&i+step<order.length&&!filled(at(i),c)&&at(i)<=lastRow(sh))i+=step;if(!filled(at(i),c))i=step>0?Math.max(0,order.indexOf(Math.max(lastRow(sh),0))):0}
+   r=order[i]}
+  if(dc){const step=dc>0?1:-1,lim=step>0?Math.max(dims(sh).cols-1,0):0;
+   if(filled(r,c)&&filled(r,c+step)){while(c+step>=0&&c+step<nC&&filled(r,c+step))c+=step}else{c+=step;while(c>0&&c<lim&&!filled(r,c))c+=step;c=Math.max(0,Math.min(nC-1,c))}}
+  select(r,c,extend);scrollToCell(r,c);return;
+ }
+ if(dr){let i=order.indexOf(r);if(i<0)i=0;i=Math.max(0,Math.min(order.length-1,i+dr));r=order[i]}
  c=Math.max(0,Math.min(nC-1,c+dc));
  select(r,c,extend);scrollToCell(r,c);
 }
 
 /* ================= editing ================= */
-function snapshot(sh){return{id:sh.id,cells:JSON.stringify(sh.cells),fmt:JSON.stringify(sh.fmt),charts:JSON.stringify(sh.charts),filter:JSON.stringify(sh.filter),w:JSON.stringify(sh.w),sel:Object.assign({},sel)}}
+/* undo keeps the whole workbook of your own sheets (not the locked tabs, which rebuild themselves), so inserting rows,
+   deleting a sheet or a chart, and edits that change formulas on other sheets all come back with one Undo */
+function snapshot(){return{sheets:JSON.stringify(book.sheets.map(s=>s.live?{live:s.live}:s)),active:cur()&&cur().id,sel:Object.assign({},sel)}}
 const undoS=[],redoS=[];
-function pushUndo(){const sh=cur();undoS.push(snapshot(sh));if(undoS.length>60)undoS.shift();redoS.length=0;btns()}
-function restore(s){const i=book.sheets.findIndex(x=>x.id===s.id);if(i<0)return false;const sh=book.sheets[i];sh.cells=JSON.parse(s.cells);sh.fmt=JSON.parse(s.fmt);sh.charts=JSON.parse(s.charts);sh.filter=JSON.parse(s.filter);sh.w=JSON.parse(s.w);if(book.active!==i){book.active=i;renderTabs()}sel=Object.assign({},s.sel);return true}
-function undo(){const s=undoS.pop();if(!s)return;const i=book.sheets.findIndex(x=>x.id===s.id);if(i<0)return;redoS.push(snapshot(book.sheets[i]));restore(s);changed(true)}
-function redo(){const s=redoS.pop();if(!s)return;const i=book.sheets.findIndex(x=>x.id===s.id);if(i<0)return;undoS.push(snapshot(book.sheets[i]));restore(s);changed(true)}
+function pushUndo(){undoS.push(snapshot());if(undoS.length>50)undoS.shift();redoS.length=0;btns()}
+function restore(snap){
+ const arr=JSON.parse(snap.sheets).map(x=>x.live?book.sheets.find(s=>s.live===x.live):x).filter(Boolean);
+ book.sheets.forEach(s=>{if(s.live&&!arr.includes(s))arr.push(s)});
+ book.sheets=arr;const i=arr.findIndex(s=>s.id===snap.active);book.active=i>=0?i:0;sel=Object.assign({},snap.sel);chartSel=null;
+ renderTabs();athBar();return true;
+}
+function undo(){const s=undoS.pop();if(!s)return;redoS.push(snapshot());restore(s);changed(true)}
+function redo(){const s=redoS.pop();if(!s)return;undoS.push(snapshot());restore(s);changed(true)}
 function btns(){$('undoBtn').disabled=!undoS.length;$('redoBtn').disabled=!redoS.length}
 function changed(relayout){
  recalc();save();
- if(relayout)layoutGrid();else renderRows(true);
+ if(relayout)layoutGrid();else{cfPrep(cur());renderRows(true);drawCharts()}
  btns();
 }
 function parseInput(s){
@@ -555,7 +768,7 @@ function setRaw(sh,r,c,v){
 }
 function trim(sh){while(sh.cells.length&&!(sh.cells[sh.cells.length-1]||[]).some(v=>v!==''&&v!=null))sh.cells.pop()}
 function commitValue(r,c,s){
- const sh=cur(),v=parseInput(s),old=raw(sh,r,c);
+ const sh=cur(),fm0=sh.fmt[r+':'+c],v=fm0&&fm0.nf==='@'&&typeof s==='string'&&s[0]!=='='?s:parseInput(s),old=raw(sh,r,c);
  if((old==null?'':old)===v)return false;
  pushUndo();setRaw(sh,r,c,v);trim(sh);
  const needLayout=r>=nR-40||c>=nC-4;changed(needLayout);return true;
@@ -580,14 +793,15 @@ function startEdit(initial,from){
  editing={r,c,input:inp,from:'cell',orig};
  const td=tdMap.get(r+':'+c);if(td)td.append(inp);
  inp.focus({preventScroll:true});const L=inp.value.length;try{inp.setSelectionRange(L,L)}catch(e){}
- inp.addEventListener('input',()=>{$('fx').value=inp.value;hitsFrom(inp.value)});
- inp.addEventListener('keydown',edKey);
+ inp.addEventListener('input',()=>{$('fx').value=inp.value;hitsFrom(inp.value);acUpdate(inp)});
+ inp.addEventListener('keydown',e=>{if(acKey(e))return;edKey(e)});
+ inp.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')acUpdate(inp)});
  inp.addEventListener('blur',()=>setTimeout(()=>{if(editing&&editing.input===inp&&document.activeElement!==inp&&!pointing)endEdit(true)},0));
  $('fx').value=inp.value;hitsFrom(inp.value);
 }
 function endEdit(commit,move){
  if(!editing)return;
- const e=editing;editing=null;hits=[];
+ const e=editing;editing=null;hits=[];acClose();
  const val=e.input.value;
  if(e.from==='cell')e.input.remove();
  if(commit)commitValue(e.r,e.c,val);
@@ -608,6 +822,42 @@ function hitsFrom(s){
  }
  paintSel();
 }
+/* ================= formula autocomplete =================
+   While typing a formula: matching function names (Tab or Enter picks one), and the arguments of the function you are in */
+let acEl=null,acList=[],acI=0,acFor=null;
+function acClose(){if(acEl){acEl.remove();acEl=null}acList=[];acFor=null}
+function acUpdate(inp){
+ const v=inp.value,p=inp.selectionStart==null?v.length:inp.selectionStart,before=v.slice(0,p);
+ if(v[0]!=='='){acClose();return}
+ /* inside quotes: no suggestions */
+ if(((before.match(/"/g)||[]).length)%2){acClose();return}
+ const m=/(^|[=(,+\-*/^&<>:;\s])([A-Za-z][A-Za-z0-9.]*)$/.exec(before.slice(1)===''?'':before);
+ let names=[];if(m&&m[2]&&!/^[A-Za-z]{1,3}\d+$/.test(m[2]))names=Object.keys(FN).filter(n=>n.startsWith(m[2].toUpperCase())).sort((a,b)=>a.length-b.length||a.localeCompare(b)).slice(0,8);
+ /* the function the caret is inside, and which argument */
+ let depth=0,fn=null,arg=0;for(let i=before.length-1;i>=0;i--){const ch=before[i];if(ch===')')depth++;else if(ch==='('){if(depth===0){const f=/([A-Za-z][A-Za-z0-9.]*)$/.exec(before.slice(0,i));fn=f&&f[1].toUpperCase();break}depth--}else if(ch===','&&depth===0)arg++}
+ if(!names.length&&!(fn&&SIG[fn]!=null)){acClose();return}
+ if(!acEl){acEl=el('div',{class:'ac',role:'listbox'});document.body.append(acEl)}
+ acEl.innerHTML='';acList=names;acI=Math.min(acI,Math.max(0,names.length-1));acFor={inp,word:m?m[2]:''};
+ names.forEach((n,i)=>{const help=(FN_HELP.find(h=>h[0]===n)||[])[1]||'';const it=el('div',{class:'it'+(i===acI?' on':''),role:'option'},el('b',{text:n}),el('span',{text:help||'('+(SIG[n]||'')+')'}));
+  it.addEventListener('pointerdown',e=>{e.preventDefault();acI=i;acPick()});acEl.append(it)});
+ if(fn&&SIG[fn]!=null&&!names.length){const parts=SIG[fn].split(', ');const sig=el('div',{class:'sig'});sig.append(fn+'(');parts.forEach((x,i)=>{if(i)sig.append(', ');sig.append(i===Math.min(arg,parts.length-1)||(x.includes('…')&&arg>=i)?el('b',{text:x}):x)});sig.append(')');acEl.append(sig)}
+ const b=inp.getBoundingClientRect();acEl.style.left=Math.max(8,Math.min(b.left,innerWidth-acEl.offsetWidth-8))+'px';
+ const below=b.bottom+4,h=acEl.offsetHeight;acEl.style.top=(below+h>innerHeight-8?Math.max(8,b.top-h-4):below)+'px';
+}
+function acPick(){
+ if(!acFor||!acList.length)return false;const inp=acFor.inp,n=acList[acI],v=inp.value,p=inp.selectionStart==null?v.length:inp.selectionStart,w=acFor.word;
+ inp.value=v.slice(0,p-w.length)+n+'('+v.slice(p);const q=p-w.length+n.length+1;try{inp.setSelectionRange(q,q)}catch(e){}
+ if(editing&&editing.from==='cell')$('fx').value=inp.value;else if(editing&&editing.input!==inp)editing.input.value=inp.value;
+ acI=0;acUpdate(inp);hitsFrom(inp.value);return true;
+}
+/* keys while the list is open; returns true when it used the key */
+function acKey(e){
+ if(!acEl||!acList.length)return false;
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();acI=(acI+(e.key==='ArrowDown'?1:-1)+acList.length)%acList.length;acUpdate(acFor.inp);return true}
+ if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();e.stopPropagation();acPick();return true}
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();acClose();return true}
+ return false;
+}
 /* click a cell while typing "=SUM(" to put its reference in */
 const canPoint=()=>editing&&editing.input.value[0]==='='&&/[=(+\-*/,:^&<>;]\s*$/.test(editing.input.value.slice(0,editing.input.selectionStart==null?editing.input.value.length:editing.input.selectionStart));
 let pointing=false,pointStart=null,pointLen=0;
@@ -619,8 +869,9 @@ function insertRef(text){
  return p;
 }
 $('fx').addEventListener('focus',()=>{if(editing&&editing.from==='cell')return;if(locked()){$('fx').blur();lockedNote();return}if(!editing)startEdit(null,'fx')});
-$('fx').addEventListener('input',()=>{if(!editing)startEdit(null,'fx');hitsFrom($('fx').value);if(editing&&editing.from==='cell')editing.input.value=$('fx').value});
+$('fx').addEventListener('input',()=>{if(!editing)startEdit(null,'fx');hitsFrom($('fx').value);if(editing&&editing.from==='cell')editing.input.value=$('fx').value;acUpdate($('fx'))});
 $('fx').addEventListener('keydown',e=>{
+ if(acKey(e))return;
  if(editing&&editing.from==='cell'){if(e.key==='Enter'||e.key==='Tab'||e.key==='Escape'){editing.input.value=$('fx').value;edKey(e)}return}
  if(!editing)return;
  if(e.key==='Enter'){e.preventDefault();endEdit(true,[1,0])}
@@ -632,8 +883,21 @@ $('fx').addEventListener('blur',()=>setTimeout(()=>{if(editing&&editing.from==='
 /* ================= pointer on the grid ================= */
 let drag=null,rangeMode=false,lastTap={t:0,r:-1,c:-1};
 grid.addEventListener('pointerdown',e=>{
+ if(chartSel&&!e.target.closest('.chart'))selectChart(null);
+ /* fill handle */
+ if(e.target.closest('[data-fh]')){e.preventDefault();e.stopPropagation();if(editing)endEdit(true);const g=rng();fillDrag={g,dst:g};
+  try{e.target.setPointerCapture&&e.target.releasePointerCapture&&e.target.releasePointerCapture(e.pointerId)}catch(er){}return}
+ /* row height: drag the line under a row number; double-click resets it */
+ const rr=e.target.closest('[data-rzr]');
+ if(rr){e.preventDefault();if(locked())return;const r=+rr.dataset.rzr,sh=cur(),y0=e.clientY,h0=rowH(sh,r);let moved=false;
+  if(e.detail===2){pushUndo();if(sh.h)delete sh.h[r];changed(true);return}
+  const mv=ev=>{const dy=ev.clientY-y0;if(!moved&&Math.abs(dy)>2){moved=true;pushUndo()}if(!moved)return;sh.h=sh.h||{};sh.h[r]=Math.max(20,Math.min(300,Math.round(h0+dy)));
+   const th=tbody.querySelector('th.rn[data-r="'+r+'"]');if(th)th.style.height=sh.h[r]+'px'};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){save();layoutGrid()}};
+  addEventListener('pointermove',mv);addEventListener('pointerup',up);return}
  const rz=e.target.closest('[data-rz]');
  if(rz&&locked()){e.preventDefault();return}
+ if(rz&&e.detail===2){e.preventDefault();const c=+rz.dataset.rz,sh=cur();pushUndo();const rows=[];for(let r=0;r<=lastRow(sh);r++)rows.push([shown(sh,r,c)]);(sh.wSet=sh.wSet||{})[c]=1;sh.w[c]=autoW(rows,0);changed(true);return}
  if(rz){e.preventDefault();const c=+rz.dataset.rz,sh=cur(),x0=e.clientX,w0=colW(sh,c);pushUndo();
   const mv=ev=>{(sh.wSet=sh.wSet||{})[c]=1;sh.w[c]=Math.max(36,Math.round(w0+ev.clientX-x0));cg.children[c+1].style.width=sh.w[c]+'px';$('tbl').style.width=(46+Array.from({length:nC},(_,i)=>colW(sh,i)).reduce((a,b)=>a+b,0))+'px'};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save();layoutGrid()};
@@ -663,6 +927,24 @@ grid.addEventListener('pointerdown',e=>{
   if(e.shiftKey||rangeMode){sel.r2=r;sel.c=0;sel.c2=nC-1;setRange(false)}else sel={r,c:0,r2:r,c2:nC-1};paintSel();grid.focus({preventScroll:true});return}
  if(th&&th.classList.contains('rn')){sel={r:0,c:0,r2:nR-1,c2:nC-1};paintSel()}
 });
+let fillDrag=null;
+addEventListener('pointermove',e=>{
+ if(!fillDrag)return;
+ const t0=document.elementFromPoint(e.clientX,e.clientY),t=t0&&t0.closest&&t0.closest('td[data-r]');if(!t)return;
+ const r=+t.dataset.r,c=+t.dataset.c,g=fillDrag.g;let d;
+ const dr=r>g.r2?r-g.r2:r<g.r1?r-g.r1:0,dc=c>g.c2?c-g.c2:c<g.c1?c-g.c1:0;
+ if(!dr&&!dc)d=g;else if(Math.abs(dr)>=Math.abs(dc))d=dr>0?{r1:g.r1,r2:r,c1:g.c1,c2:g.c2}:{r1:r,r2:g.r2,c1:g.c1,c2:g.c2};else d=dc>0?{r1:g.r1,r2:g.r2,c1:g.c1,c2:c}:{r1:g.r1,r2:g.r2,c1:c,c2:g.c2};
+ fillDrag.dst=d;tdMap.forEach((td,k)=>{const i=k.indexOf(':'),rr=+k.slice(0,i),cc=+k.slice(i+1);td.classList.toggle('fp',rr>=d.r1&&rr<=d.r2&&cc>=d.c1&&cc<=d.c2&&!(rr>=g.r1&&rr<=g.r2&&cc>=g.c1&&cc<=g.c2))});
+ /* keep scrolling while dragging near the edge */
+ const b=grid.getBoundingClientRect();if(e.clientY>b.bottom-30)grid.scrollTop+=20;else if(e.clientY<b.top+HH+frH+10)grid.scrollTop-=20;
+});
+addEventListener('pointerup',()=>{if(!fillDrag)return;const {g,dst}=fillDrag;fillDrag=null;tdMap.forEach(td=>td.classList.remove('fp'));
+ if(dst.r1===g.r1&&dst.r2===g.r2&&dst.c1===g.c1&&dst.c2===g.c2)return;fillRange(g,dst);sel={r:dst.r1,c:dst.c1,r2:dst.r2,c2:dst.c2};paintSel()});
+grid.addEventListener('contextmenu',e=>{
+ const td=e.target.closest('td[data-r]'),th=e.target.closest('th');if(!td&&!th)return;if(e.target.closest('.chart'))return;e.preventDefault();if(editing)endEdit(true);
+ if(td){const r=+td.dataset.r,c=+td.dataset.c,g=rng();if(!(r>=g.r1&&r<=g.r2&&c>=g.c1&&c<=g.c2))select(r,c,false)}
+ const a=el('div',{style:'position:fixed;left:'+e.clientX+'px;top:'+e.clientY+'px;width:1px;height:1px'});document.body.append(a);editMenu(a);a.remove();
+});
 grid.addEventListener('pointermove',e=>{
  if(!drag||e.pointerType!=='mouse'||!(e.buttons&1))return;
  const td=document.elementFromPoint(e.clientX,e.clientY);const t=td&&td.closest&&td.closest('td[data-r]');if(!t)return;
@@ -689,12 +971,17 @@ $('rangeBtn').onclick=()=>setRange(!rangeMode);
 
 /* ================= keyboard ================= */
 grid.addEventListener('keydown',e=>{
- if(editing)return;
+ if(editing||e.target.closest&&e.target.closest('.chart,.pop'))return;
  const k=e.key,mod=e.ctrlKey||e.metaKey;
  if(mod&&(k==='z'||k==='Z')){e.preventDefault();e.shiftKey?redo():undo();return}
  if(mod&&(k==='y'||k==='Y')){e.preventDefault();redo();return}
  if(mod&&(k==='b'||k==='B')){e.preventDefault();toggleBold();return}
+ if(mod&&(k==='i'||k==='I')){e.preventDefault();toggleItal();return}
  if(mod&&(k==='d'||k==='D')){e.preventDefault();fillDown();return}
+ if(mod&&(k==='r'||k==='R')&&!e.shiftKey){e.preventDefault();fillRight();return}
+ if(mod&&e.shiftKey&&(k==='v'||k==='V')){pasteMode='values';return}
+ if(mod&&k.startsWith('Arrow')){e.preventDefault();moveSel(k==='ArrowDown'?1:k==='ArrowUp'?-1:0,k==='ArrowRight'?1:k==='ArrowLeft'?-1:0,e.shiftKey,true);return}
+ if(mod&&e.key==='+'){e.preventDefault();editMenu($('editBtn'));return}
  if(mod&&(k==='a'||k==='A')){e.preventDefault();sel={r:0,c:0,r2:nR-1,c2:nC-1};paintSel();return}
  if(mod)return;
  const ext=e.shiftKey;
@@ -709,7 +996,7 @@ grid.addEventListener('keydown',e=>{
  else if(k==='PageUp'){e.preventDefault();moveSel(-(Math.floor(grid.clientHeight/RH)-2),0,ext)}
  else if(k==='Home'){e.preventDefault();select(sel.r,0,ext);scrollToCell(sel.r,0)}
  else if(k==='Delete'||k==='Backspace'){e.preventDefault();clearSel()}
- else if(k==='Escape'){sel.r2=sel.r;sel.c2=sel.c;paintSel()}
+ else if(k==='Escape'){if(clip&&clip.cut){clip=null}sel.r2=sel.r;sel.c2=sel.c;paintSel()}
  else if(k.length===1&&!e.altKey){e.preventDefault();startEdit(k,'cell')}
 });
 function clearSel(){
@@ -718,36 +1005,244 @@ function clearSel(){
  for(let r=g.r1;r<=Math.min(g.r2,sh.cells.length-1);r++)for(let c=g.c1;c<=g.c2;c++){const v=raw(sh,r,c);if(v!==''&&v!=null){if(!any){pushUndo();any=true}sh.cells[r][c]=''}}
  if(any){trim(sh);changed(false)}
 }
-function fillDown(){
- if(locked()){lockedNote();return}
- const sh=cur(),g=rng();if(g.r2===g.r1)return;pushUndo();
- for(let c=g.c1;c<=g.c2;c++){const v=raw(sh,g.r1,c);for(let r=g.r1+1;r<=g.r2&&r<=Math.max(lastRow(sh)+1,g.r1+1)+200;r++)setRaw(sh,r,c,shiftF(v==null?'':v,r-g.r1,0))}
- trim(sh);changed(true);
-}
-/* ================= clipboard ================= */
-let clip=null;
-function selTSV(){const sh=cur(),g=rng(),lr=lastRow(sh),lc=dims(sh).cols-1,r2=Math.min(g.r2,lr),c2=Math.min(g.c2,Math.max(lc,g.c1));const o=[],rawRows=[];
- for(let r=g.r1;r<=Math.max(r2,g.r1);r++){if(hiddenRow(sh,r)&&r>g.r1)continue;const a=[],b=[];for(let c=g.c1;c<=c2;c++){a.push(shown(sh,r,c));const v=raw(sh,r,c);b.push(v==null?'':v)}o.push(a.join('\t'));rawRows.push(b)}
- return{text:o.join('\n'),raw:rawRows,r:g.r1,c:g.c1}}
-document.addEventListener('copy',e=>{if(editing||document.activeElement!==grid)return;const t=selTSV();clip=t;e.clipboardData.setData('text/plain',t.text);e.preventDefault();toast('Copied')});
-document.addEventListener('cut',e=>{if(editing||document.activeElement!==grid)return;if(locked()){e.preventDefault();lockedNote();return}const t=selTSV();clip=t;e.clipboardData.setData('text/plain',t.text);e.preventDefault();clearSel()});
-document.addEventListener('paste',e=>{
- if(editing||document.activeElement!==grid)return;
- const text=e.clipboardData.getData('text/plain');if(text==null)return;e.preventDefault();if(locked()){lockedNote();return}
- const sh=cur();pushUndo();
- if(clip&&clip.text===text.replace(/\r/g,'').replace(/\n$/,'')){
-  clip.raw.forEach((row,i)=>row.forEach((v,j)=>setRaw(sh,sel.r+i,sel.c+j,shiftF(v,sel.r-clip.r,sel.c-clip.c))));
- }else{
-  text.replace(/\r/g,'').replace(/\n$/,'').split('\n').forEach((line,i)=>line.split('\t').forEach((v,j)=>setRaw(sh,sel.r+i,sel.c+j,parseInput(v))));
+/* ================= fill (Ctrl+D, Ctrl+R and the fill handle) =================
+   Formulas move their references (=PRs!D2 → =PRs!D3), two or more numbers continue as a series (1, 2 → 3, 4),
+   text ending in a number counts up (Rep 1 → Rep 2), anything else repeats. Formats come along. */
+function fillRange(src,dst){
+ const sh=cur(),down=dst.r1===src.r1&&dst.r2===src.r2?false:true;
+ pushUndo();
+ const along=down?{n:src.r2-src.r1+1,cross:[src.c1,src.c2]}:{n:src.c2-src.c1+1,cross:[src.r1,src.r2]};
+ for(let x=along.cross[0];x<=along.cross[1];x++){
+  const cell=k=>down?[src.r1+k,x]:[x,src.c1+k];
+  const vals=[];for(let k=0;k<along.n;k++){const [r,c]=cell(k);const v=raw(sh,r,c);vals.push(v==null?'':v)}
+  const allNum=vals.length>1&&vals.every(v=>typeof v==='number');
+  let step=0;if(allNum){const n=vals.length,mx=(n-1)/2,my=vals.reduce((a,b)=>a+b,0)/n;let num=0,den=0;vals.forEach((v,i)=>{num+=(i-mx)*(v-my);den+=(i-mx)*(i-mx)});step=num/den;var b0=my-step*mx}
+  const lo=down?dst.r1:dst.c1,hi=down?dst.r2:dst.c2,s0=down?src.r1:src.c1,s1=down?src.r2:src.c2;
+  for(let t=lo;t<=hi;t++){if(t>=s0&&t<=s1)continue;
+   const off=t-s0,k=((off%along.n)+along.n)%along.n,[sr,sc]=cell(k),v=vals[k];let out;
+   if(allNum)out=+((b0+step*off).toPrecision(12));
+   else if(typeof v==='string'&&v[0]==='=')out=shiftF(v,down?t-sr:0,down?0:t-sc);
+   else if(along.n===1&&typeof v==='string'&&/\d+$/.test(v)&&!/^\d+$/.test(v)){const m=/^(.*?)(\d+)$/.exec(v),inc=off;out=m[1]+String(Math.max(0,+m[2]+inc)).padStart(m[2].length,'0')}
+   else out=v;
+   const [tr,tc]=down?[t,x]:[x,t];setRaw(sh,tr,tc,out);
+   const fk=sr+':'+sc,tk=tr+':'+tc;if(sh.fmt[fk])sh.fmt[tk]=Object.assign({},sh.fmt[fk]);else delete sh.fmt[tk];
+  }
  }
  trim(sh);changed(true);
+}
+function fillDown(){
+ if(locked()){lockedNote();return}
+ const sh=cur(),g=rng();if(g.r2===g.r1)return;
+ fillRange({r1:g.r1,r2:g.r1,c1:g.c1,c2:g.c2},{r1:g.r1,r2:Math.min(g.r2,Math.max(lastRow(sh)+1,g.r1+1)+200),c1:g.c1,c2:g.c2});
+}
+function fillRight(){
+ if(locked()){lockedNote();return}
+ const g=rng();if(g.c2===g.c1)return;
+ fillRange({r1:g.r1,r2:g.r2,c1:g.c1,c2:g.c1},{r1:g.r1,r2:g.r2,c1:g.c1,c2:g.c2});
+}
+
+/* ================= insert and delete rows and columns =================
+   Like Excel: formulas everywhere that point at this sheet move with the cells (and show #REF! if their cell is gone),
+   chart data ranges grow or shrink, charts stay pinned to their cell, formats and widths move along. */
+function adj1(a,b,at,n){
+ if(n>0){if(at<=a)return[a+n,b+n];if(at<=b)return[a,b+n];return[a,b]}
+ const k=-n,e=at+k-1;
+ if(b<at)return[a,b];if(a>e)return[a-k,b-k];
+ const na=a<at?a:at,nb=b>e?b-k:at-1;return nb<na?null:[na,nb];
+}
+/* call fn(sheetName or null, reference text) for each cell reference in a formula; it returns the new text, '#REF!', or null to keep it */
+function mapRefs(f,fn){
+ let o='',i=0;const s=f,RY=/(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3})(?![\w(!])/y,NY=/([A-Za-z_][\w.]*)!/y;
+ while(i<s.length){
+  const ch=s[i];
+  if(ch==='"'){let j=i+1;while(j<s.length){if(s[j]==='"'){if(s[j+1]==='"'){j+=2;continue}break}j++}o+=s.slice(i,j+1);i=j+1;continue}
+  if(i&&/[\w.$#]/.test(s[i-1])){o+=ch;i++;continue}
+  let sheet=null,j=i,pre='';
+  if(ch==="'"){let k=i+1,nm='';while(k<s.length){if(s[k]==="'"){if(s[k+1]==="'"){nm+="'";k+=2;continue}break}nm+=s[k];k++}
+   if(s[k+1]==='!'){sheet=nm;pre=s.slice(i,k+2);j=k+2}else{o+=s.slice(i,k+1);i=k+1;continue}}
+  else{NY.lastIndex=i;const m=NY.exec(s);if(m){sheet=m[1];pre=m[0];j=i+m[0].length}}
+  RY.lastIndex=j;const m=RY.exec(s);
+  if(m){const r=fn(sheet,m[1]);o+=r==null?pre+m[1]:r==='#REF!'?'#REF!':pre+r;i=j+m[1].length;continue}
+  if(sheet!=null){o+=pre;i=j;continue}
+  o+=ch;i++;
+ }
+ return o;
+}
+function refAdj(ref,axis,at,n){
+ const m=/^(\$?)([A-Za-z]{1,3})(\$?)(\d*)(?::(\$?)([A-Za-z]{1,3})(\$?)(\d*))?$/.exec(ref);if(!m)return null;
+ const range=ref.includes(':');let c1=colIdx(m[2]),r1=m[4]?+m[4]-1:null,c2=range?colIdx(m[6]):c1,r2=range?(m[8]?+m[8]-1:null):r1;
+ if(axis==='r'){if(r1==null)return null;const x=adj1(Math.min(r1,r2),Math.max(r1,r2),at,n);if(!x)return'#REF!';if(r1<=r2){r1=x[0];r2=x[1]}else{r1=x[1];r2=x[0]}}
+ else{const x=adj1(Math.min(c1,c2),Math.max(c1,c2),at,n);if(!x)return'#REF!';if(c1<=c2){c1=x[0];c2=x[1]}else{c1=x[1];c2=x[0]}}
+ const A=m[1]+colName(c1)+m[3]+(r1!=null?r1+1:'');return range?A+':'+m[5]+colName(c2)+m[7]+(r2!=null?r2+1:''):A;
+}
+function structOp(axis,at,n){
+ if(locked()){lockedNote();return}
+ const sh=cur();pushUndo();
+ if(axis==='r'){if(n>0){if(at<sh.cells.length)sh.cells.splice(at,0,...Array.from({length:n},()=>[]))}else sh.cells.splice(at,-n)}
+ else sh.cells.forEach(row=>{if(!row)return;if(n>0){if(at<row.length)row.splice(at,0,...Array(n).fill(''))}else row.splice(at,-n)});
+ const nf={};for(const k in sh.fmt){let [r,c]=k.split(':').map(Number);const x=axis==='r'?adj1(r,r,at,n):adj1(c,c,at,n);if(!x)continue;if(axis==='r')r=x[0];else c=x[0];nf[r+':'+c]=sh.fmt[k]}sh.fmt=nf;
+ const remap=o=>{const out={};for(const k in o||{}){const x=adj1(+k,+k,at,n);if(x)out[x[0]]=o[k]}return out};
+ if(axis==='r')sh.h=remap(sh.h);else{sh.w=remap(sh.w);sh.wSet=remap(sh.wSet);sh.filter=remap(sh.filter)}
+ if(axis==='c'&&sh.first){const x=adj1(0,sh.first-1,at,n);sh.first=x?x[1]+1:0}
+ if(axis==='r'&&sh.frow){const x=adj1(0,sh.frow-1,at,n);sh.frow=x?x[1]+1:0}
+ sh.cf=(sh.cf||[]).map(q=>{const x=axis==='r'?adj1(q.r1,q.r2,at,n):adj1(q.c1,q.c2,at,n);if(!x)return null;if(axis==='r'){q.r1=x[0];q.r2=x[1]}else{q.c1=x[0];q.c2=x[1]}return q}).filter(Boolean);
+ sh.charts=sh.charts.filter(ch=>{
+  if(axis==='r'){const x=adj1(ch.r0,ch.r1,at,n);if(!x||x[1]<=x[0])return false;ch.r0=x[0];ch.r1=x[1];if(ch.ar!=null){const y=adj1(ch.ar,ch.ar,at,n);ch.ar=y?y[0]:at}}
+  else{const m=c=>{const x=adj1(c,c,at,n);return x?x[0]:null};ch.vals=ch.vals.map(m).filter(v=>v!=null);if(!ch.vals.length)return false;if(ch.cat>=0){const v=m(ch.cat);ch.cat=v==null?-1:v}if(ch.ac!=null){const y=m(ch.ac);ch.ac=y==null?at:y}}
+  return true});
+ book.sheets.forEach(o=>{if(o.live)return;o.cells.forEach(row=>{if(!row)return;row.forEach((v,j)=>{if(typeof v==='string'&&v[0]==='='&&v.length>1)row[j]=mapRefs(v,(name,ref)=>{const t=name!=null?sheetByName(name):o;return t===sh?refAdj(ref,axis,at,n):null})})})});
+ trim(sh);clip=null;changed(true);
+}
+function insRows(where){const g=rng();const n=g.r2-g.r1+1>500?1:g.r2-g.r1+1;structOp('r',where==='below'?g.r2+1:g.r1,n);if(where==='below')select(g.r2+1,sel.c);toast(n+' row'+(n>1?'s':'')+' inserted')}
+function insCols(where){const g=rng();const n=g.c2-g.c1+1>50?1:g.c2-g.c1+1;structOp('c',where==='right'?g.c2+1:g.c1,n);if(where==='right')select(sel.r,g.c2+1);toast(n+' column'+(n>1?'s':'')+' inserted')}
+function delRows(){const sh=cur(),g=rng();const r2=Math.min(g.r2,Math.max(lastRow(sh),g.r1));structOp('r',g.r1,-(r2-g.r1+1));select(g.r1,sel.c);toast((r2-g.r1+1)+' row'+(r2>g.r1?'s':'')+' deleted')}
+function delCols(){const sh=cur(),g=rng();const c2=Math.min(g.c2,Math.max(dims(sh).cols-1,g.c1));structOp('c',g.c1,-(c2-g.c1+1));select(sel.r,g.c1);toast((c2-g.c1+1)+' column'+(c2>g.c1?'s':'')+' deleted')}
+function freeze(kind){
+ if(locked()){lockedNote();return}
+ const sh=cur();pushUndo();
+ if(kind==='rows')sh.frow=sel.r+1;else if(kind==='cols')sh.first=sel.c+1;else if(kind==='row1')sh.frow=1;else{sh.frow=0;sh.first=0}
+ changed(true);
+}
+
+/* ================= clipboard ================= */
+/* copy keeps the formulas, the values (to full precision) and the formats; paste puts back all three (formulas moved),
+   "paste values" only the numbers and text. Cut then paste moves the cells. */
+let clip=null,pasteMode=null;
+function selTSV(){const sh=cur(),g=rng(),lr=lastRow(sh),lc=dims(sh).cols-1,r2=Math.min(g.r2,Math.max(lr,g.r1)),c2=Math.min(g.c2,Math.max(lc,g.c1));const o=[],rawRows=[],vals=[],fmts=[];
+ for(let r=g.r1;r<=r2;r++){if(hiddenRow(sh,r)&&r>g.r1)continue;const a=[],b=[],v=[],f=[];for(let c=g.c1;c<=c2;c++){a.push(shown(sh,r,c));const x=raw(sh,r,c);b.push(x==null?'':x);let y=value(sh,r,c);if(isErr(y))y=y.err;v.push(y==null?'':y);f.push(sh.fmt[r+':'+c]?Object.assign({},sh.fmt[r+':'+c]):null)}o.push(a.join('\t'));rawRows.push(b);vals.push(v);fmts.push(f)}
+ return{text:o.join('\n'),raw:rawRows,vals,fmts,r:g.r1,c:g.c1,sheet:sh.id}}
+function doCopy(cut){
+ if(cut&&locked()){lockedNote();return null}
+ const t=selTSV();clip=Object.assign(t,{cut:!!cut});
+ try{navigator.clipboard&&navigator.clipboard.writeText(t.text).catch(()=>{})}catch(e){}
+ paintSel();toast(cut?'Cut. Paste to move the cells.':'Copied');return t;
+}
+function pasteGrid(mode,text){
+ if(locked()){lockedNote();return}
+ const sh=cur(),g=rng();
+ const mine=clip&&(text==null||clip.text===String(text).replace(/\r/g,'').replace(/\n$/,''));
+ pushUndo();
+ if(mine){
+  const H=clip.raw.length,W=clip.raw[0].length,tr=(g.r2-g.r1+1)%H===0&&g.r2>g.r1?(g.r2-g.r1+1)/H:1,tc=(g.c2-g.c1+1)%W===0&&g.c2>g.c1?(g.c2-g.c1+1)/W:1;
+  if(clip.cut&&mode!=='values'){const src=book.sheets.find(x=>x.id===clip.sheet);if(src)for(let i=0;i<H;i++)for(let j=0;j<W;j++){if(src.cells[clip.r+i])src.cells[clip.r+i][clip.c+j]='';delete src.fmt[(clip.r+i)+':'+(clip.c+j)]}}
+  for(let a=0;a<tr;a++)for(let b=0;b<tc;b++){const R0=g.r1+a*H,C0=g.c1+b*W;
+   for(let i=0;i<H;i++)for(let j=0;j<W;j++){const r=R0+i,c=C0+j;
+    if(mode==='values')setRaw(sh,r,c,clip.vals[i][j]);
+    else if(mode==='formats'){}
+    else setRaw(sh,r,c,clip.cut?clip.raw[i][j]:shiftF(clip.raw[i][j],r-(clip.r+i),c-(clip.c+j)));
+    if(mode!=='values'){if(clip.fmts[i][j])sh.fmt[r+':'+c]=Object.assign({},clip.fmts[i][j]);else delete sh.fmt[r+':'+c]}}}
+  sel={r:g.r1,c:g.c1,r2:g.r1+H*tr-1,c2:g.c1+W*tc-1};
+  if(clip.cut)clip=null;
+ }else if(text!=null){
+  const rows=String(text).replace(/\r/g,'').replace(/\n$/,'').split('\n');
+  rows.forEach((line,i)=>line.split('\t').forEach((v,j)=>setRaw(sh,g.r1+i,g.c1+j,mode==='values'&&v[0]==='='?v.slice(1):parseInput(v))));
+  sel={r:g.r1,c:g.c1,r2:g.r1+rows.length-1,c2:g.c1+Math.max(...rows.map(l=>l.split('\t').length))-1};
+ }
+ trim(sh);changed(true);
+}
+/* the Cells menu has no clipboard event: use what was copied here, or ask the browser for its clipboard text */
+function pasteFromMenu(mode){
+ if(clip){pasteGrid(mode,null);return}
+ if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(t=>pasteGrid(mode,t),()=>toast('Use Ctrl+V (⌘V) to paste from another app'));else toast('Use Ctrl+V (⌘V) to paste from another app');
+}
+document.addEventListener('copy',e=>{if(editing||document.activeElement!==grid)return;const t=doCopy(false);if(t){e.clipboardData.setData('text/plain',t.text);e.preventDefault()}});
+document.addEventListener('cut',e=>{if(editing||document.activeElement!==grid)return;e.preventDefault();const t=doCopy(true);if(t)e.clipboardData.setData('text/plain',t.text)});
+document.addEventListener('paste',e=>{
+ if(editing||document.activeElement!==grid)return;
+ const text=e.clipboardData.getData('text/plain');if(text==null)return;e.preventDefault();
+ const m=pasteMode;pasteMode=null;pasteGrid(m||'all',text);
 });
 
 /* ================= formatting ================= */
 function eachSel(fn){const sh=cur(),g=rng(),lr=Math.max(lastRow(sh),g.r1),lc=Math.max(dims(sh).cols-1,g.c1);for(let r=g.r1;r<=Math.min(g.r2,lr);r++)for(let c=g.c1;c<=Math.min(g.c2,lc);c++)fn(sh,r,c)}
-function toggleBold(){if(locked()){lockedNote();return}const sh=cur(),f=sh.fmt[sel.r+':'+sel.c],on=!(f&&f.b);pushUndo();eachSel((sh,r,c)=>{const k=r+':'+c,o=Object.assign({},sh.fmt[k]);if(on)o.b=1;else delete o.b;if(Object.keys(o).length)sh.fmt[k]=o;else delete sh.fmt[k]});changed(false)}
-function dp(d){pushUndo();eachSel((sh,r,c)=>{const v=value(sh,r,c);if(typeof v!=='number')return;const k=r+':'+c,o=Object.assign({},sh.fmt[k]);let cur0=o.dp;if(cur0==null){const s=fmtVal(sh,r,c,v).t,i=s.indexOf('.');cur0=i<0?0:s.length-i-1}o.dp=Math.max(0,Math.min(6,cur0+d));sh.fmt[k]=o});changed(false)}
-$('boldBtn').onclick=toggleBold;
+/* set (or with v===undefined, remove) one format property on every selected cell */
+function setFmt(key,v){
+ if(locked()){lockedNote();return}
+ pushUndo();
+ eachSel((sh,r,c)=>{const k=r+':'+c,o=Object.assign({},sh.fmt[k]);if(v===undefined||v===null||v===false)delete o[key];else o[key]=v;if(key==='nf')delete o.dp;if(Object.keys(o).length)sh.fmt[k]=o;else delete sh.fmt[k]});
+ changed(false);
+}
+function toggleFlag(key){if(locked()){lockedNote();return}const f=cur().fmt[sel.r+':'+sel.c];setFmt(key,f&&f[key]?undefined:1)}
+const toggleBold=()=>toggleFlag('b'),toggleItal=()=>toggleFlag('i');
+/* more or fewer decimals: keeps the kind of format (%, $, plain) and changes the digits after the point */
+function dp(d){
+ if(locked()){lockedNote();return}
+ pushUndo();
+ eachSel((sh,r,c)=>{const v=value(sh,r,c);if(typeof v!=='number')return;const k=r+':'+c,o=Object.assign({},sh.fmt[k]);let code=numCode(sh,r,c,v);
+  if(/General/i.test(code)){const s=String(+v.toPrecision(10)),i=s.indexOf('.');code=i<0?'0':'0.'+'0'.repeat(s.length-i-1)}
+  if(/[yhs]/i.test(code.replace(/"[^"]*"/g,'')))return;
+  const m=/(0)(\.0*)?/.exec(code);if(!m)return;const cur0=m[2]?m[2].length-1:0,n=Math.max(0,Math.min(6,cur0+d));
+  o.nf=code.slice(0,m.index)+'0'+(n?'.'+'0'.repeat(n):'')+code.slice(m.index+m[0].length);delete o.dp;sh.fmt[k]=o});
+ changed(false);
+}
+function setBorders(kind){
+ if(locked()){lockedNote();return}
+ const g=rng();pushUndo();
+ eachSel((sh,r,c)=>{const k=r+':'+c,o=Object.assign({},sh.fmt[k]);let b=Object.assign({},o.bd);
+  if(kind==='none')b={};else if(kind==='all')b={t:1,r:1,b:1,l:1};else if(kind==='bottom')b.b=1;
+  else if(kind==='outside'){if(r===g.r1)b.t=1;if(r===g.r2||r===Math.min(g.r2,Math.max(lastRow(sh),g.r1)))b.b=1;if(c===g.c1)b.l=1;if(c===g.c2||c===Math.min(g.c2,Math.max(dims(sh).cols-1,g.c1)))b.r=1}
+  if(Object.keys(b).length)o.bd=b;else delete o.bd;if(Object.keys(o).length)sh.fmt[k]=o;else delete sh.fmt[k]});
+ changed(false);
+}
+function clearFormats(){if(locked()){lockedNote();return}pushUndo();eachSel((sh,r,c)=>{delete sh.fmt[r+':'+c]});const sh=cur(),g=rng();sh.cf=(sh.cf||[]).filter(q=>q.r2<g.r1||q.r1>g.r2||q.c2<g.c1||q.c1>g.c2);changed(false)}
+/* conditional formatting on the selected cells: a colour scale (green = best) or the top N highlighted */
+function addCF(rule){
+ if(locked()){lockedNote();return}
+ const sh=cur(),g=rng(),lr=lastRow(sh);if(lr<0){toast('Put some numbers in first');return}
+ let r1=g.r1,r2=Math.min(g.r2,Math.max(lr,g.r1));
+ if(sh.hdr&&r1===0&&r2>0&&typeof value(sh,0,g.c1)!=='number')r1=1;
+ pushUndo();(sh.cf=sh.cf||[]).push(Object.assign({id:sid(),r1,r2,c1:g.c1,c2:g.c2},rule));changed(false);
+ toast(rule.type==='scale'?'Colour scale added: green is '+(rule.low?'the lowest (fastest time)':'the highest'):'Top '+rule.n+' '+(rule.low?'lowest':'highest')+' highlighted');
+}
+function clearCF(all){if(locked()){lockedNote();return}const sh=cur(),g=rng();pushUndo();sh.cf=all?[]:(sh.cf||[]).filter(q=>q.r2<g.r1||q.r1>g.r2||q.c2<g.c1||q.c1>g.c2);changed(false)}
+const FILLS=['#FFF2A8','#E8FF47','#C8F7C5','#BFE3FF','#FFD3B0','#FFC2CC','#E3D7FF','#E4E7EC'];
+const INKS=['#F04438','#12B76A','#2E90FA','#F79009','#9E77ED','#98A2B3'];
+const NFS=[['Automatic',null,'as typed'],['Number','0.00','1234.50'],['Time · 3 decimals','0.000','4.315'],['Whole number','0','1235'],['Thousands','#,##0','1,235'],['Percent','0.0%','12.5%'],['Currency $','$#,##0.00','$1,234.50'],['Currency €','€#,##0.00','€1,234.50'],['Currency £','£#,##0.00','£1,234.50'],['Date','yyyy-mm-dd','2026-12-21'],['Date (day month)','d mmm yyyy','21 Dec 2026'],['Clock time','hh:mm:ss','14:05:09'],['Text','@','keeps it as typed']];
+function fmtMenu(anchor){
+ if(locked()){lockedNote();return}
+ const f=cur().fmt[sel.r+':'+sel.c]||{};
+ const p=pop(anchor,p=>{
+  p.classList.add('fmt');
+  const sec=t=>p.append(el('div',{class:'sec',text:t}));
+  const row=(...k)=>{const d=el('div',{class:'bgrid'});k.forEach(x=>d.append(x));p.append(d);return d};
+  const b=(label,fn,o)=>el('button',Object.assign({class:'tb',onclick:()=>{closePop();fn()}},o||{}),label);
+  sec('Number');
+  const sl=el('select',{'aria-label':'Number format'});NFS.forEach(([n,code,ex],i)=>{const o=el('option',{value:i,text:n+' · '+ex});if((f.nf||null)===code)o.selected=true;sl.append(o)});
+  sl.onchange=()=>{const x=NFS[+sl.value];closePop();setFmt('nf',x[1]||undefined)};
+  p.append(el('div',{class:'fld'},sl));
+  row(b('.0 −',()=>dp(-1),{title:'Fewer decimals'}),b('.0 +',()=>dp(1),{title:'More decimals'}));
+  sec('Text');
+  row(b(el('b',{text:'B'}),toggleBold,{title:'Bold','aria-pressed':!!f.b}),b(el('i',{text:'I',style:'font-family:Georgia,serif;font-weight:700'}),toggleItal,{title:'Italic','aria-pressed':!!f.i}),
+   b('Left',()=>setFmt('al','l'),{'aria-pressed':f.al==='l'}),b('Center',()=>setFmt('al','c'),{'aria-pressed':f.al==='c'}),b('Right',()=>setFmt('al','r'),{'aria-pressed':f.al==='r'}),
+   b('Wrap',()=>toggleFlag('wr'),{title:'Wrap long text onto more lines (make the row taller)','aria-pressed':!!f.wr}));
+  sec('Fill colour');
+  const fr=row();FILLS.forEach(c=>fr.append(el('button',{class:'sw',style:'background:'+c,title:c,'aria-label':'Fill '+c,onclick:()=>{closePop();setFmt('bg',c)}})));fr.append(el('button',{class:'sw none',title:'No fill','aria-label':'No fill',onclick:()=>{closePop();setFmt('bg')}}));
+  sec('Text colour');
+  const ir=row();INKS.forEach(c=>ir.append(el('button',{class:'sw',style:'background:'+c,title:c,'aria-label':'Text '+c,onclick:()=>{closePop();setFmt('fc',c)}})));ir.append(el('button',{class:'sw none',title:'Default','aria-label':'Default text colour',onclick:()=>{closePop();setFmt('fc')}}));
+  sec('Borders');
+  row(b('All',()=>setBorders('all')),b('Outside',()=>setBorders('outside')),b('Bottom',()=>setBorders('bottom')),b('None',()=>setBorders('none')));
+  sec('Conditional formatting');
+  p.append(mi('Colour scale · lowest is green',()=>addCF({type:'scale',low:true}),{hint:'times'}),mi('Colour scale · highest is green',()=>addCF({type:'scale',low:false}),{hint:'speeds'}),
+   mi('Highlight top 3 · lowest',()=>addCF({type:'top',n:3,low:true}),{hint:'fastest times'}),mi('Highlight top 3 · highest',()=>addCF({type:'top',n:3,low:false}),{hint:'top speeds'}),
+   mi('Highlight top N…',()=>setTimeout(()=>prompt2('How many to highlight (lowest values)? Add "high" for highest, e.g. 5 high','5',v=>{const n=parseInt(v,10);if(n>0)addCF({type:'top',n,low:!/high/i.test(v)})},anchor),0)),
+   mi('Remove rules from these cells',()=>clearCF(false)),mi('Remove all rules on this sheet',()=>clearCF(true)));
+  p.append(el('hr'),mi('Clear formatting',clearFormats,{danger:true}));
+ });
+}
+function editMenu(anchor){
+ const L=locked();
+ pop(anchor,p=>{
+  p.append(mi('Copy',()=>doCopy(false),{hint:'Ctrl+C'}));
+  if(L){p.append(el('div',{style:'padding:6px 12px;color:var(--mut);font-size:13px;max-width:260px',text:'This tab is locked. Make a copy to cut, paste, insert or delete.'}));return}
+  p.append(mi('Cut',()=>doCopy(true),{hint:'Ctrl+X'}),mi('Paste',()=>pasteFromMenu('all'),{hint:'Ctrl+V'}),mi('Paste values only',()=>pasteFromMenu('values'),{hint:'Ctrl+Shift+V'}),mi('Paste formats only',()=>pasteFromMenu('formats')));
+  p.append(el('hr'),mi('Insert row above',()=>insRows('above')),mi('Insert row below',()=>insRows('below')),mi('Insert column left',()=>insCols('left')),mi('Insert column right',()=>insCols('right')));
+  p.append(el('hr'),mi('Delete row'+(rng().r2>rng().r1?'s':''),delRows,{danger:true}),mi('Delete column'+(rng().c2>rng().c1?'s':''),delCols,{danger:true}),mi('Clear contents',clearSel,{hint:'Delete'}));
+  p.append(el('hr'),mi('Fill down',fillDown,{hint:'Ctrl+D'}),mi('Fill right',fillRight,{hint:'Ctrl+R'}));
+  p.append(el('hr'),mi('Freeze rows up to row '+(sel.r+1),()=>freeze('rows')),mi('Freeze columns up to '+colName(sel.c),()=>freeze('cols')),mi('Freeze top row only',()=>freeze('row1')),mi('Unfreeze',()=>freeze('none')));
+ });
+}
+$('boldBtn').onclick=toggleBold;$('italBtn').onclick=toggleItal;
+$('fmtBtn').onclick=e=>fmtMenu(e.currentTarget);$('editBtn').onclick=e=>editMenu(e.currentTarget);
 $('undoBtn').onclick=undo;$('redoBtn').onclick=redo;
 
 /* ================= menus ================= */
@@ -762,8 +1257,10 @@ function pop(anchor,build){
  return p;
 }
 document.addEventListener('pointerdown',e=>{if(popEl&&!popEl.contains(e.target)&&!e.target.closest('[aria-haspopup]')&&!e.target.closest('[data-fc]')&&!e.target.closest('.more'))closePop()},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popEl){closePop();grid.focus()}});
-const mi=(label,fn,extra)=>el('button',{class:'mi'+(extra&&extra.danger?' danger':''),role:'menuitem',onclick:()=>{closePop();fn()}},label,extra&&extra.hint?el('small',{text:extra.hint}):null);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&popEl){closePop();grid.focus()}
+ /* undo and redo also work when nothing in the sheet has the keyboard (after a menu or a button) */
+ if((e.ctrlKey||e.metaKey)&&(document.activeElement===document.body||!document.activeElement||document.activeElement.classList.contains('tb')&&!popEl)){const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}}});
+const mi=(label,fn,extra)=>el('button',{class:'mi'+(extra&&extra.danger?' danger':''),role:'menuitem',onclick:()=>{closePop();fn();if(!popEl&&!editing&&(document.activeElement===document.body||!document.activeElement))grid.focus({preventScroll:true})}},label,extra&&extra.hint?el('small',{text:extra.hint}):null);
 
 /* functions: Σ picks a function. With a range selected it goes in the cell under it (or to the right of a row). */
 $('sumBtn').onclick=e=>pop(e.currentTarget,p=>{
@@ -820,47 +1317,88 @@ function openFilter(c,anchor){
 }
 
 /* ================= charts ================= */
+/* which columns of a block become the labels and the lines: the first column is the labels unless it is numbers too */
+function chartSpec(sh,r0,r1,c1,c2){
+ const numCol=c=>{let n=0,k=0;for(let r=r0+1;r<=r1;r++){const v=value(sh,r,c);if(v!==''&&v!=null){k++;if(typeof v==='number')n++}}return k&&n/k>=.6};
+ let cat,vals=[];
+ if(c2>c1&&!numCol(c1)){cat=c1;for(let c=c1+1;c<=c2;c++)if(numCol(c))vals.push(c)}
+ else{for(let c=c1;c<=c2;c++)if(numCol(c))vals.push(c);cat=c1===0||!vals.length?-1:(numCol(0)?-1:0)}
+ return{cat,vals:vals.slice(0,6)};
+}
 $('chartBtn').onclick=()=>{
  if(locked()){lockedNote();return}
  const sh=cur(),g=rng(),lr=lastRow(sh);if(lr<1){toast('Put some numbers in the sheet first');return}
  let r0=g.r1,r1=Math.min(g.r2,lr),c1=g.c1,c2=g.c2;
  if(g.r1===g.r2&&g.c1===g.c2){r0=0;r1=lr;c1=0;c2=Math.max(g.c1,1)}
  if(r1<=r0){toast('Select at least two rows');return}
- /* columns with numbers become lines; the first column is the labels unless it is numbers too */
- const numCol=c=>{let n=0,k=0;for(let r=r0+1;r<=r1;r++){const v=value(sh,r,c);if(v!==''&&v!=null){k++;if(typeof v==='number')n++}}return k&&n/k>=.6};
- let cat,vals=[];
- if(c2>c1&&!numCol(c1)){cat=c1;for(let c=c1+1;c<=c2;c++)if(numCol(c))vals.push(c)}
- else{for(let c=c1;c<=c2;c++)if(numCol(c))vals.push(c);cat=c1===0||!vals.length?-1:(numCol(0)?-1:0)}
- vals=vals.slice(0,6);
+ const {cat,vals}=chartSpec(sh,r0,r1,c1,c2);
  if(!vals.length){toast('No numbers in the selected cells');return}
  const hd=v=>v==null||v<0?'':toStr(value(sh,r0,v));
  pushUndo();
- const x=Math.max(frozenLeft(sh,Math.min(nC,dims(sh).cols))+16,grid.scrollLeft+40),y=grid.scrollTop+HH+40;
- sh.charts.push({id:sid(),user:true,type:'line',title:vals.map(hd).filter(Boolean).join(', ')||'Chart',cat,vals,r0,r1,x:Math.min(x,grid.scrollLeft+Math.max(20,grid.clientWidth-500)),y,w:Math.min(480,grid.clientWidth-30),h:300});
- changed(false);drawCharts();toast('Chart added. Drag its title bar to move it.');
+ const x=Math.max(frozenLeft(sh,Math.min(nC,dims(sh).cols))+16,grid.scrollLeft+40),y=grid.scrollTop+HH+frH+40;
+ const ch={id:sid(),user:true,type:'line',title:vals.map(hd).filter(Boolean).join(', ')||'Chart',xaxis:cat>=0?hd(cat):'',axis:'',cat,vals,r0,r1,x:Math.min(x,grid.scrollLeft+Math.max(20,grid.clientWidth-500)),y,w:Math.min(480,grid.clientWidth-30),h:300};
+ setAnchor(ch);sh.charts.push(ch);chartSel=ch.id;
+ changed(false);toast('Chart added. Drag its title bar to move it, ✎ to edit, ✕ or Delete to remove it.');
 };
+/* a chart is pinned to the cell under its top-left corner, so it moves with rows and columns like in Excel */
+function setAnchor(ch){const ac=colAt(ch.x),ar=rowAt(ch.y);ch.ac=ac;ch.ar=ar;ch.dx=Math.round(ch.x-frozenLeft(cur(),ac));ch.dy=Math.round(ch.y-rowY(ar))}
+function fromAnchor(ch){if(ch.ar==null)return;ch.x=Math.max(46,frozenLeft(cur(),ch.ac)+(ch.dx||0));ch.y=Math.max(HH,rowY(ch.ar)+(ch.dy||0))}
 function autoPos(sh){
  /* charts made from results have no position yet: two per row, to the right of the table */
  const left=frozenLeft(sh,Math.max(1,dims(sh).cols))+24,cw=grid.clientWidth||800;let j=0;
  /* on a phone the charts go under the table, one per row, full width */
- if(cw<760){const top=HH+(lastRow(sh)+2)*RH+12,w=Math.max(260,cw-58);sh.charts.forEach(c=>{if(c.x==null){c.x=50;c.y=top+j*296;c.w=w;c.h=280}j++});return}
- sh.charts.forEach(c=>{if(c.x==null){c.x=left+(j%2)*500;c.y=HH+16+Math.floor(j/2)*330;c.w=480;c.h=310}j++});
+ if(cw<760){const top=rowY(lastRow(sh)+2)+12,w=Math.max(260,cw-58);sh.charts.forEach(c=>{if(c.x==null&&c.ar==null){c.x=50;c.y=top+j*296;c.w=w;c.h=280;setAnchor(c)}j++});return}
+ sh.charts.forEach(c=>{if(c.x==null&&c.ar==null){c.x=left+(j%2)*500;c.y=HH+16+Math.floor(j/2)*330;c.w=480;c.h=310;setAnchor(c)}j++});
+}
+let chartSel=null;
+function selectChart(id){chartSel=id;grid.querySelectorAll('.chart').forEach(b=>b.classList.toggle('sel',b.dataset.id===id))}
+function deleteChart(id){
+ const sh=cur();if(sh.live){lockedNote();return}
+ const ch=sh.charts.find(c=>c.id===id);if(!ch)return;
+ pushUndo();sh.charts=sh.charts.filter(c=>c!==ch);chartSel=null;changed(false);grid.focus({preventScroll:true});toast('Chart deleted. Undo (Ctrl+Z) brings it back.');
 }
 function drawCharts(){
  grid.querySelectorAll('.chart').forEach(n=>n.remove());
  const sh=cur();if(!sh.charts.length)return;autoPos(sh);
- sh.charts.forEach(ch=>grid.append(chartEl(sh,ch)));
+ sh.charts.forEach(ch=>{fromAnchor(ch);grid.append(chartEl(sh,ch))});
+}
+/* edit a chart after making it: title, axis titles, the cells it draws (first row = names), line or bars */
+function editChart(ch,anchor){
+ const sh=cur();if(sh.live){lockedNote();return}
+ const c1=Math.min(...(ch.cat<0?[]:[ch.cat]),...ch.vals),c2=Math.max(ch.cat,...ch.vals);
+ pop(anchor,p=>{
+  p.append(el('div',{style:'padding:4px 4px 8px;font-weight:700',text:'Edit chart'}));
+  const f=(label,val,ph)=>{const i=el('input',{type:'text',value:val||'',placeholder:ph||'','aria-label':label,maxlength:80});p.append(el('div',{class:'fld'},el('span',{text:label}),i));return i};
+  const ti=f('Title',ch.title),xi=f('Horizontal axis title',ch.xaxis,'e.g. Day'),yi=f('Vertical axis title',ch.axis,'e.g. Time (s)'),ri=f('Data range (first row = names)',A1(ch.r0,c1)+':'+A1(ch.r1,c2),'A1:C10');
+  const ty=el('select',{'aria-label':'Chart type'},el('option',{value:'line',text:'Line'}),el('option',{value:'bar',text:'Bars'}));ty.value=ch.type==='bar'?'bar':'line';p.append(el('div',{class:'fld'},el('span',{text:'Type'}),ty));
+  const msg=el('div',{style:'color:var(--red);font-size:13px;padding:2px 6px;min-height:18px'});p.append(msg);
+  const go=()=>{const m=/^\s*\$?([A-Za-z]{1,3})\$?(\d+)\s*:\s*\$?([A-Za-z]{1,3})\$?(\d+)\s*$/.exec(ri.value);if(!m){msg.textContent='Write the range like A1:C10';return}
+   const R0=Math.min(+m[2],+m[4])-1,R1=Math.max(+m[2],+m[4])-1,C1=Math.min(colIdx(m[1]),colIdx(m[3])),C2=Math.max(colIdx(m[1]),colIdx(m[3]));
+   if(R1<=R0){msg.textContent='The range needs a name row and at least one row of numbers';return}
+   const sp=chartSpec(sh,R0,R1,C1,C2);if(!sp.vals.length){msg.textContent='No numbers in '+ri.value.trim().toUpperCase();return}
+   closePop();pushUndo();Object.assign(ch,{title:ti.value.trim(),xaxis:xi.value.trim(),axis:yi.value.trim(),r0:R0,r1:R1,cat:sp.cat,vals:sp.vals,type:ty.value});changed(false);selectChart(ch.id)};
+  p.querySelectorAll('input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}}));
+  p.append(el('div',{class:'row'},el('button',{class:'tb',text:'Cancel',onclick:closePop}),el('button',{class:'tb main',text:'Apply',onclick:go})));
+  setTimeout(()=>ti.focus(),0);
+ });
 }
 function niceTicks(lo,hi,n){if(lo===hi){lo-=1;hi+=1}const span=hi-lo,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0))),err=step0/mag,step=(err>=7.5?10:err>=3.5?5:err>=1.5?2:1)*mag;const a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step,t=[];for(let v=a;v<=b+step/2;v+=step)t.push(+v.toFixed(10));return t}
 function chartEl(sh,ch){
- const box=el('div',{class:'chart',style:`left:${ch.x}px;top:${ch.y}px;width:${ch.w}px;height:${ch.h}px`,role:'figure','aria-label':ch.title||'Chart'});
+ const box=el('div',{class:'chart'+(chartSel===ch.id?' sel':''),style:`left:${ch.x}px;top:${ch.y}px;width:${ch.w}px;height:${ch.h}px`,role:'figure','aria-label':ch.title||'Chart',tabindex:'0','data-id':ch.id});
  const head=el('div',{class:'ch'});
  const t=el('b',{text:ch.title||'Chart'});
  const typeB=el('button',{class:'tb',title:'Line or bars',text:ch.type==='bar'?'Line':'Bars'});
  const tblB=el('button',{class:'tb',title:'Show the numbers',text:'Table'});
  const menuB=el('button',{class:'tb more','aria-haspopup':'menu','aria-label':'Chart options',text:'⋯'});
- head.append(t,typeB,tblB,menuB);box.append(head);
- box.append(el('div',{class:'sub',text:ch.axis||''}));
+ const edB=el('button',{class:'tb',title:'Edit title, axis titles and data range','aria-label':'Edit chart',text:'✎'});
+ const delB=el('button',{class:'tb x',title:'Delete chart (Delete key)','aria-label':'Delete chart',text:'✕'});
+ head.append(t,typeB,tblB);if(!sh.live)head.append(edB);head.append(menuB);if(!sh.live)head.append(delB);box.append(head);
+ edB.onclick=()=>editChart(ch,edB);delB.onclick=()=>deleteChart(ch.id);
+ box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;if(editing)endEdit(true);selectChart(ch.id);box.focus({preventScroll:true})},true);
+ box.addEventListener('keydown',e=>{const mod=e.ctrlKey||e.metaKey;
+  if((e.key==='Delete'||e.key==='Backspace')&&!e.target.closest('input')){e.preventDefault();deleteChart(ch.id)}
+  else if(e.key==='Escape'){selectChart(null);grid.focus({preventScroll:true})}
+  else if(mod&&(e.key==='z'||e.key==='Z')){e.preventDefault();e.shiftKey?redo():undo()}else if(mod&&(e.key==='y'||e.key==='Y')){e.preventDefault();redo()}});
  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');box.append(svg);
  const lg=el('div',{class:'lg'});box.append(lg);
  const tip=el('div',{class:'tip hide'});box.append(tip);
@@ -880,7 +1418,7 @@ function chartEl(sh,ch){
   if(!all.length){const tx=document.createElementNS(NS,'text');tx.setAttribute('x',W/2);tx.setAttribute('y',H/2);tx.setAttribute('text-anchor','middle');tx.setAttribute('fill','#98A2B3');tx.setAttribute('font-size','13');tx.textContent='No numbers in these cells';svg.append(tx);return}
   let lo=Math.min(...all),hi=Math.max(...all);if(ch.type==='bar'){lo=Math.min(0,lo);hi=Math.max(0,hi)}else{const pad=(hi-lo)*.12||Math.abs(hi)*.05||1;lo-=pad;hi+=pad}
   const ticks=niceTicks(lo,hi,4);lo=ticks[0];hi=ticks[ticks.length-1];
-  const L=44,Rr=12,T=10,B=cats.length>8?40:26,pw=Math.max(10,W-L-Rr),ph=Math.max(10,H-T-B);
+  const L=ch.axis?60:44,Rr=12,T=10,B=(cats.length>8?40:26)+(ch.xaxis?16:0),pw=Math.max(10,W-L-Rr),ph=Math.max(10,H-T-B);
   const X=i=>ch.type==='bar'?L+(i+.5)*pw/cats.length:L+(cats.length===1?pw/2:i*pw/(cats.length-1)),Y=v=>T+ph-(v-lo)/(hi-lo)*ph;
   const mk=(n,a)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);svg.append(e);return e};
   ticks.forEach(v=>{mk('line',{x1:L,x2:L+pw,y1:Y(v),y2:Y(v),stroke:v===0&&ch.type==='bar'?'#3A4250':'#1E242D','stroke-width':1});const tx=mk('text',{x:L-6,y:Y(v)+4,'text-anchor':'end',fill:'#667085','font-size':10,'font-family':'JetBrains Mono,monospace'});tx.textContent=String(+v.toFixed(3))});
@@ -895,6 +1433,8 @@ function chartEl(sh,ch){
     s.v.forEach((v,i)=>{if(v!=null)mk('circle',{cx:X(i),cy:Y(v),r:4,fill:s.color,stroke:'#151920','stroke-width':2})})});
    if(series.length===1&&cats.length<=12)series[0].v.forEach((v,i)=>{if(v==null)return;const tx=mk('text',{x:X(i),y:Y(v)-9,'text-anchor':'middle',fill:'#F3F5F7','font-size':10,'font-family':'JetBrains Mono,monospace'});tx.textContent=String(+v.toFixed(2))});
   }
+  if(ch.axis){const tx=mk('text',{x:12,y:T+ph/2,'text-anchor':'middle',fill:'#98A2B3','font-size':11,transform:`rotate(-90 12 ${T+ph/2})`});tx.textContent=ch.axis}
+  if(ch.xaxis){const tx=mk('text',{x:L+pw/2,y:H-4,'text-anchor':'middle',fill:'#98A2B3','font-size':11});tx.textContent=ch.xaxis}
   const cross=mk('line',{x1:0,x2:0,y1:T,y2:T+ph,stroke:'#667085','stroke-width':1,'stroke-dasharray':'3 3',visibility:'hidden'});
   const hit=mk('rect',{x:L,y:T,width:pw,height:ph,fill:'transparent'});
   const near=ex=>{const b=svg.getBoundingClientRect(),x=(ex-b.left)*W/b.width;let bi=0,bd=1e9;cats.forEach((c,i)=>{const d=Math.abs(X(i)-x);if(d<bd){bd=d;bi=i}});return bi};
@@ -907,16 +1447,16 @@ function chartEl(sh,ch){
  typeB.onclick=()=>{pushUndo();ch.type=ch.type==='bar'?'line':'bar';typeB.textContent=ch.type==='bar'?'Line':'Bars';changed(false)};
  tblB.onclick=()=>{showTable=!showTable;tblB.textContent=showTable?'Chart':'Table';paint()};
  menuB.onclick=()=>pop(menuB,p=>{
-  p.append(mi('Rename chart',()=>{const n=prompt2('Chart title',ch.title||'',v=>{pushUndo();ch.title=v;changed(false)})}));
+  if(!sh.live)p.append(mi('Edit chart…',()=>setTimeout(()=>editChart(ch,menuB),0),{hint:'title, axes, range'}));
   p.append(mi('Select its cells',()=>{sel={r:ch.r0,c:Math.min(...(ch.cat<0?[]:[ch.cat]),...ch.vals),r2:ch.r1,c2:Math.max(ch.cat,...ch.vals)};paintSel();scrollToCell(ch.r0,sel.c)}));
   p.append(mi('Download as image',()=>chartPng(box,ch)));
-  p.append(el('hr'),mi('Delete chart',()=>{pushUndo();sh.charts=sh.charts.filter(x=>x!==ch);changed(false)},{danger:true}));
+  if(!sh.live)p.append(el('hr'),mi('Delete chart',()=>deleteChart(ch.id),{danger:true,hint:'Delete'}));
  });
  /* move and resize */
  const dragIt=(e,resize)=>{if(e.target.closest('button'))return;e.preventDefault();e.stopPropagation();const x0=e.clientX,y0=e.clientY,a=resize?ch.w:ch.x,b=resize?ch.h:ch.y;let moved=false;
   const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;if(!moved&&Math.hypot(dx,dy)>3){moved=true;pushUndo()}if(!moved)return;
    if(resize){ch.w=Math.max(260,a+dx);ch.h=Math.max(200,b+dy);box.style.width=ch.w+'px';box.style.height=ch.h+'px'}else{ch.x=Math.max(46,a+dx);ch.y=Math.max(HH,b+dy);box.style.left=ch.x+'px';box.style.top=ch.y+'px'}};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){save();btns();if(resize)paint()}};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(moved){setAnchor(ch);save();btns();if(resize)paint()}};
   addEventListener('pointermove',mv);addEventListener('pointerup',up)};
  head.addEventListener('pointerdown',e=>dragIt(e,false));
  box.querySelector('.rs').addEventListener('pointerdown',e=>dragIt(e,true));
@@ -947,8 +1487,8 @@ function lockIcon(){const s=document.createElementNS('http://www.w3.org/2000/svg
 const hhmm=t=>{const d=new Date(t),p=v=>String(v).padStart(2,'0');return p(d.getHours())+':'+p(d.getMinutes())};
 const snapText=s=>s.snap?'Snapshot from '+hhmm(s.snap)+(new Date(s.snap).toDateString()!==new Date().toDateString()?' on '+new Date(s.snap).toLocaleDateString():'')+'. A copy keeps the numbers it was made with; the locked tabs keep updating.':'';
 function copyTab(i,rankBy){
- const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;if(s.live||s.tdp)c.tdp=3; /* copies of results tabs keep showing times with 3 decimals */delete c.live;c.snap=Date.now();
- c.name=uniqueName(rankBy?s.name+' by '+rankBy.label:'My '+(s.live==='progress'&&book.ath?book.ath:s.name));c.charts.forEach(x=>{x.id=sid();x.user=true});
+ const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;if(s.live||s.tdp)c.tdp=3; /* copies of results tabs keep showing times with 3 decimals */delete c.live;if(s.live)c.snap=Date.now();
+ c.name=uniqueName(rankBy?s.name+' by '+rankBy.label:s.live?'My '+(s.live==='progress'&&book.ath?book.ath:s.name):s.name+' copy');c.charts.forEach(x=>{x.id=sid();x.user=true});
  if(rankBy){
   /* a ranked copy: rows sorted by the chosen category (best first, blanks last), times with 3 decimals, ranks as numbers */
   const head=c.cells[0],body=c.cells.slice(1).filter(r=>r&&r.some(v=>v!==''&&v!=null)),col=rankBy.c;
@@ -956,7 +1496,8 @@ function copyTab(i,rankBy){
   body.sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return String(a[0]).localeCompare(String(b[0]));if(x==null)return 1;if(y==null)return-1;return rankBy.low?x-y:y-x||String(a[0]).localeCompare(String(b[0]))});
   c.cells=[head].concat(body);c.filter={};c.filterOn=false;
  }
- book.sheets.push(c);book.active=book.sheets.length-1;save();renderTabs();layoutGrid();athBar();
+ pushUndo();if(s.live)book.sheets.push(c);else book.sheets.splice(i+1,0,c);book.active=book.sheets.indexOf(c);save();renderTabs();layoutGrid();athBar();
+ if(!s.live&&!rankBy){toast('Sheet duplicated');return}
  toast(rankBy?'Ranked by '+rankBy.label+'. It is a snapshot from '+hhmm(c.snap)+'; PRs keeps updating.':'Your copy is ready to edit. It keeps the numbers from '+hhmm(c.snap)+'; the locked tabs keep updating.');
 }
 function rankMenu(i,anchor){
@@ -972,6 +1513,12 @@ function renderTabs(){
  book.sheets.forEach((s,i)=>{
   const b=el('button',{class:'tab',role:'tab','aria-selected':i===book.active,title:s.live?'Fills in by itself from your runs':s.snap?snapText(s):'Your own sheet'},s.live?lockIcon():el('span',{class:'dot mine'}),s.name);
   if(s.snap)b.append(el('small',{class:'snapTag',text:' · '+hhmm(s.snap)}));
+  if(s.color){b.append(el('span',{class:'cbar',style:'background:'+s.color}));if(i===book.active)b.style.borderTopColor=s.color}
+  b.draggable=true;
+  b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/x-sheet',String(i));e.dataTransfer.effectAllowed='move'});
+  b.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('text/x-sheet')){e.preventDefault();b.classList.add('dragover')}});
+  b.addEventListener('dragleave',()=>b.classList.remove('dragover'));
+  b.addEventListener('drop',e=>{e.preventDefault();b.classList.remove('dragover');const from=+e.dataTransfer.getData('text/x-sheet');if(isNaN(from)||from===i)return;moveTab(from,i)});
   if(i===book.active)b.append(el('span',{class:'more','aria-haspopup':'menu','aria-label':'Sheet options',text:'⋯'}));
   b.addEventListener('click',e=>{if(e.target.closest('.more')){tabMenu(i,e.target);return}switchTab(i)});
   b.addEventListener('dblclick',()=>{if(!s.live)renameTab(i,b)});
@@ -980,6 +1527,11 @@ function renderTabs(){
  });
  const a=box.children[book.active];if(a)a.scrollIntoView({block:'nearest',inline:'nearest'});
 }
+function moveTab(from,to){const act=cur();pushUndo();const [x]=book.sheets.splice(from,1);book.sheets.splice(to,0,x);book.active=book.sheets.indexOf(act);save();renderTabs()}
+const TABCOLS=['#E8FF47','#12B76A','#2E90FA','#F79009','#F04438','#9E77ED','#EE46BC','#98A2B3'];
+function tabColour(i,anchor){const s=book.sheets[i];pop(anchor,p=>{p.append(el('div',{class:'sec',text:'Tab colour'}));const d=el('div',{class:'bgrid'});
+ TABCOLS.forEach(c=>d.append(el('button',{class:'sw',style:'background:'+c,'aria-label':'Colour '+c,onclick:()=>{closePop();pushUndo();s.color=c;save();renderTabs()}})));
+ d.append(el('button',{class:'sw none','aria-label':'No colour',onclick:()=>{closePop();pushUndo();delete s.color;save();renderTabs()}}));p.append(d)})}
 function switchTab(i){
  if(editing)endEdit(true);if(i===book.active)return;
  book.active=i;sel={r:0,c:0,r2:0,c2:0};recalc();save();
@@ -994,19 +1546,21 @@ function tabMenu(i,anchor){
   if(!s.live)p.append(mi('Rename',()=>renameTab(i,$('tabs').children[i])));
   p.append(mi(s.live?'Make my own copy':'Duplicate',()=>copyTab(i),{hint:s.live?'to type in':''}));
   if(s.live==='prs')p.append(mi('Make a ranked copy…',()=>setTimeout(()=>rankMenu(i,$('tabs').children[i]||anchor),0),{hint:'sorted by one category'}));
-  if(i>0)p.append(mi('Move left',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i-1,0,x);book.active=i-1;save();renderTabs()}));
-  if(i<book.sheets.length-1)p.append(mi('Move right',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i+1,0,x);book.active=i+1;save();renderTabs()}));
+  if(!s.live)p.append(mi('Tab colour…',()=>setTimeout(()=>tabColour(i,$('tabs').children[i]||anchor),0)));
+  if(i>0)p.append(mi('Move left',()=>moveTab(i,i-1),{hint:'or drag the tab'}));
+  if(i<book.sheets.length-1)p.append(mi('Move right',()=>moveTab(i,i+1)));
+  p.append(mi('Print or save as PDF…',()=>setTimeout(()=>printMenu($('tabs').children[i]||anchor),0)));
   p.append(mi('Download this sheet as CSV',()=>csv(s)));
   if(!s.live)p.append(el('hr'),mi('Delete sheet',()=>{if(!confirmDel(s))return},{danger:true}));
  });
 }
 function confirmDel(s){
  pop($('tabs').children[book.active]||$('addTab'),p=>{
-  p.append(el('div',{style:'padding:6px 8px 10px;font-size:14px',text:'Delete “'+s.name+'”? Undo can’t bring a deleted sheet back.'}));
-  p.append(el('div',{class:'row'},el('button',{class:'tb',text:'Cancel',onclick:closePop}),el('button',{class:'tb main',style:'background:var(--red);border-color:var(--red)',text:'Delete',onclick:()=>{closePop();const i=book.sheets.indexOf(s);book.sheets.splice(i,1);book.active=Math.max(0,Math.min(i,book.sheets.length-1));undoS.length=0;redoS.length=0;btns();recalc();save();renderTabs();layoutGrid()}})));
+  p.append(el('div',{style:'padding:6px 8px 10px;font-size:14px',text:'Delete “'+s.name+'”? Undo (Ctrl+Z) brings it back.'}));
+  p.append(el('div',{class:'row'},el('button',{class:'tb',text:'Cancel',onclick:closePop}),el('button',{class:'tb main',style:'background:var(--red);border-color:var(--red)',text:'Delete',onclick:()=>{closePop();pushUndo();const i=book.sheets.indexOf(s);book.sheets.splice(i,1);book.active=Math.max(0,Math.min(i,book.sheets.length-1));recalc();save();renderTabs();layoutGrid();athBar();toast('Sheet deleted. Undo brings it back.')}})));
  });
 }
-$('addTab').onclick=()=>{if(editing)endEdit(true);book.sheets.push(blankSheet(uniqueName('My sheet '+(book.sheets.filter(s=>!s.gen).length+1))));book.active=book.sheets.length-1;sel={r:0,c:0,r2:0,c2:0};save();renderTabs();layoutGrid();grid.focus()};
+$('addTab').onclick=()=>{if(editing)endEdit(true);pushUndo();book.sheets.push(blankSheet(uniqueName('My sheet '+(book.sheets.filter(s=>!s.gen).length+1))));book.active=book.sheets.length-1;sel={r:0,c:0,r2:0,c2:0};save();renderTabs();layoutGrid();grid.focus()};
 
 /* ================= sync with results ================= */
 /* live: whenever a run is saved (on a timer page, in another tab, or while this page sat in the background) the locked tabs refresh */
@@ -1035,13 +1589,20 @@ window.addEventListener('storage',e=>{if(e.key&&/^sgr\.(runs|athletes|frames)$/.
 
 /* ================= download ================= */
 function exportSheet(s){
- const lr=lastRow(s),d=dims(s),rows=[];
- for(let r=0;r<=lr;r++){const row=[];for(let c=0;c<d.cols;c++){const v=raw(s,r,c);if(typeof v==='string'&&v[0]==='='){let cv=value(s,r,c);if(isErr(cv))cv=cv.err;row.push({f:v,v:cv})}else row.push(v==null?'':v)}rows.push(row)}
+ const lr=lastRow(s),d=dims(s),rows=[],styles={};
+ for(let r=0;r<=lr;r++){const row=[];for(let c=0;c<d.cols;c++){const v=raw(s,r,c);let cv=v;
+  if(typeof v==='string'&&v[0]==='='){cv=value(s,r,c);if(isErr(cv))cv=cv.err;row.push({f:v,v:cv})}else row.push(v==null?'':v);
+  /* the number format shown here goes to Excel as is, plus bold, italic, colours, borders, alignment and wrap */
+  const fm=s.fmt[r+':'+c]||{},st={};if(typeof cv==='number')st.nf=numCode(s,r,c,cv);else if(fm.nf==='@')st.nf='@';
+  ['b','i','bg','fc','al','wr','bd'].forEach(k=>{if(fm[k])st[k]=fm[k]});if(Object.keys(st).length)styles[r+':'+c]=st}rows.push(row)}
  const bold=Object.keys(s.fmt).filter(k=>s.fmt[k].b);
- const xcol=x=>{let acc=46,c=0;while(c<60&&acc+colW(s,c)<x){acc+=colW(s,c);c++}return c},yrow=y=>Math.max(0,Math.round((y-HH)/RH));
- const charts=s.charts.map(c=>Object.assign({},c,{ax:c.x!=null?xcol(c.x):null,ay:c.y!=null?yrow(c.y):null}));
- return{name:s.name,rows,first:s.first,ints:s.ints,dp1:s.dp1||[],bold,charts,plain:!s.hdr,width:13};
+ const colW=Array.from({length:Math.max(d.cols,1)},(_,c)=>colW0(s,c));
+ const charts=s.charts.map(c=>{const ax=c.ac!=null?c.ac:xcolOf(s,c.x),ay=c.ar!=null?c.ar:Math.max(0,Math.round(((c.y||HH)-HH)/RH));
+  return Object.assign({},c,{ax,ay,bx:xcolOf(s,(c.x||0)+(c.w||480)),by:ay+Math.max(6,Math.round((c.h||300)/RH))})});
+ return{name:s.name,rows,first:s.first,ints:s.ints,dp1:s.dp1||[],bold,charts,plain:!s.hdr,width:13,styles,colW,rowH:s.h||{},frow:frozenRows(s),cf:s.cf||[],tabColor:s.color||null};
 }
+const colW0=(s,c)=>s.w[c]||DEFW;
+function xcolOf(s,x){let acc=46,c=0;while(c<200&&acc+colW0(s,c)<=x){acc+=colW0(s,c);c++}return c}
 function csv(s){
  const lr=lastRow(s),d=dims(s),q=v=>/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
  const out=[];for(let r=0;r<=lr;r++){const a=[];for(let c=0;c<d.cols;c++){const v=value(s,r,c);a.push(q(isErr(v)?v.err:typeof v==='number'?String(+v.toPrecision(12)):toStr(v)))}out.push(a.join(','))}
@@ -1050,7 +1611,50 @@ function csv(s){
 $('dlBtn').onclick=e=>pop(e.currentTarget,p=>{
  p.append(mi('Excel file (.xlsx), every sheet',()=>{if(editing)endEdit(true);const sb=X.simpleBook();X.download(X.xlsx(book.sheets.flatMap(s=>{if(!s.live)return[exportSheet(s)];const m=sb.find(x=>x.name===LIVE_NAMES[s.live]);return m?[m]:[]}).concat(sb.filter(x=>x.name==='Log'))),'sprintgate-sheets-'+new Date().toISOString().slice(0,10)+'.xlsx')},{hint:'opens in Excel, Numbers, Google Sheets'}));
  p.append(mi('CSV, this sheet only',()=>csv(cur())));
+ p.append(mi('Print or save as PDF…',()=>setTimeout(()=>printMenu($('dlBtn')),0),{hint:'this sheet'}));
 });
+/* ================= print / PDF =================
+   A clean page of the sheet's used cells (formats and colour rules kept), the header row repeated on every page,
+   charts after the table. The browser's print dialog saves it as a PDF. */
+function printMenu(anchor){
+ const sh=cur();
+ pop(anchor,p=>{
+  p.append(el('div',{style:'padding:4px 4px 8px;font-weight:700',text:'Print “'+sh.name+'”'}));
+  const o=el('select',{'aria-label':'Orientation'},el('option',{value:'auto',text:'Automatic'}),el('option',{value:'portrait',text:'Portrait'}),el('option',{value:'landscape',text:'Landscape'}));
+  const z=el('select',{'aria-label':'Paper'},el('option',{value:'A4',text:'A4'}),el('option',{value:'letter',text:'US Letter'}));
+  p.append(el('div',{class:'fld'},el('span',{text:'Orientation'}),o),el('div',{class:'fld'},el('span',{text:'Paper'}),z));
+  const ck=(t,on)=>{const i=el('input',{type:'checkbox'});i.checked=on;p.append(el('label',{class:'ck'},i,el('span',{text:t})));return i};
+  const fit=ck('Fit all columns on the page width',true),gl=ck('Gridlines',true),hd=ck('Repeat the frozen rows on every page',true),chs=ck('Include charts',sh.charts.length>0);
+  p.append(el('div',{class:'row'},el('button',{class:'tb',text:'Cancel',onclick:closePop}),el('button',{class:'tb main',text:'Print',onclick:()=>{closePop();doPrint({orient:o.value,paper:z.value,fit:fit.checked,grid:gl.checked,head:hd.checked,charts:chs.checked})}})));
+ });
+}
+function doPrint(opt){
+ const sh=cur(),lr=lastRow(sh),d=dims(sh);if(lr<0&&!sh.charts.length){toast('Nothing to print on this sheet yet');return}
+ const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const F=Math.min(frozenRows(sh),lr+1),cols=d.cols,tw=Array.from({length:cols},(_,c)=>colW(sh,c)).reduce((a,b)=>a+b,0);
+ const orient=opt.orient==='auto'?(tw>700?'landscape':'portrait'):opt.orient;
+ const pageW=(opt.paper==='A4'?(orient==='landscape'?277:190):(orient==='landscape'?259:196))*96/25.4;
+ const zoom=opt.fit&&tw>pageW?pageW/tw:1;
+ const cell=(r,c,tag)=>{const v=value(sh,r,c),f=fmtVal(sh,r,c,v),fm=sh.fmt[r+':'+c]||{},cf=cfStyle(r,c,v);let st='';
+  const bg=fm.bg||cf&&cf.bg;if(bg)st+='background:'+(fm.bg||(cf.top?'#F4FFB0':bg+'55'))+';';if(fm.fc)st+='color:'+fm.fc+';';if(fm.b||sh.hdr&&r===0||cf&&cf.top)st+='font-weight:700;';if(fm.i)st+='font-style:italic;';
+  st+='text-align:'+(fm.al?{l:'left',c:'center',r:'right'}[fm.al]:f.cls==='n'?'right':'left')+';';if(fm.wr)st+='white-space:normal;';
+  if(fm.bd){['t','r','b','l'].forEach(k=>{if(fm.bd[k])st+='border-'+{t:'top',r:'right',b:'bottom',l:'left'}[k]+':1px solid #333;'})}
+  if(f.cls==='err')st+='color:#C2453F;';
+  return'<'+tag+' style="'+st+'">'+esc(f.t)+'</'+tag+'>'};
+ const row=(r,tag)=>'<tr>'+Array.from({length:cols},(_,c)=>cell(r,c,tag)).join('')+'</tr>';
+ let head='',body='';for(let r=0;r<=lr;r++){if(r>=F&&hiddenRow(sh,r))continue;if(r<F&&opt.head)head+=row(r,'th');else body+=row(r,'td')}
+ const charts=opt.charts?[...grid.querySelectorAll('.chart')].map(b=>{const svg=b.querySelector('svg');if(!svg||svg.style.display==='none')return'';const t=b.querySelector('.ch b');
+  const c=svg.cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',svg.clientWidth);c.setAttribute('height',svg.clientHeight);
+  return'<figure><figcaption>'+esc(t?t.textContent:'Chart')+'</figcaption>'+c.outerHTML+'</figure>'}).join(''):'';
+ const css='@page{size:'+(opt.paper==='A4'?'A4':'letter')+' '+orient+';margin:10mm}body{font:11px/1.3 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#111;margin:0}h1{font-size:15px;margin:0 0 6px}p.m{color:#666;margin:0 0 10px;font-size:10px}'+
+  'table{border-collapse:collapse;zoom:'+zoom.toFixed(3)+'}th,td{padding:3px 6px;white-space:nowrap;'+(opt.grid?'border:1px solid #cfd4dc;':'')+'font-variant-numeric:tabular-nums}thead th{background:#F2F4F7}thead{display:table-header-group}tr{page-break-inside:avoid}'+
+  'figure{display:inline-block;margin:12px 12px 0 0;padding:8px;background:#151920;border-radius:8px;page-break-inside:avoid;vertical-align:top}figcaption{color:#F3F5F7;font-weight:700;font-size:12px;margin-bottom:4px}svg{max-width:'+Math.round(pageW-20)+'px;height:auto}';
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc(sh.name)+'</title><style>'+css+'</style></head><body><h1>'+esc(sh.name)+'</h1><p class="m">SV KoachKit™ Sheets · printed '+new Date().toLocaleString()+(sh.snap?' · '+esc(snapText(sh).split('.')[0]):'')+'</p>'+
+  (lr>=0?'<table>'+(head?'<thead>'+head+'</thead>':'')+'<tbody>'+body+'</tbody></table>':'')+charts+'</body></html>';
+ const fr=el('iframe',{style:'position:fixed;right:0;bottom:0;width:0;height:0;border:0','aria-hidden':'true'});document.body.append(fr);
+ const w=fr.contentWindow;w.document.open();w.document.write(html);w.document.close();
+ setTimeout(()=>{try{w.focus();w.print()}catch(e){toast('Printing is not available in this browser')}setTimeout(()=>fr.remove(),60000)},250);
+}
 
 /* ================= misc ================= */
 let toastT=0;

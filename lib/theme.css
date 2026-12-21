@@ -129,7 +129,7 @@ main details[open]:not(.ath)>summary::after{transform:rotate(-135deg);margin-top
 .timer .place .thumb img{height:100%;object-fit:cover}
 
 /* photo viewer */
-.pv{background:rgba(8,9,11,.96)!important}
+.pv{background:rgba(8,9,11,.96)}
 .pvBox .row{flex-wrap:nowrap;align-items:stretch}
 .pvBox .row>*{flex:1 1 0;margin:0;min-height:52px;border-radius:var(--r-ctl)}
 
@@ -139,7 +139,7 @@ main details[open]:not(.ath)>summary::after{transform:rotate(-135deg);margin-top
 .data details.ath>summary{padding:16px;min-height:64px;align-items:center}
 .data details.ath>summary .nm{font:700 19px/1.2 var(--f-head);letter-spacing:-.02em}
 .data .chip{font-size:14px;letter-spacing:-.02em}
-.data td small{font-size:13px}.data td small{font-family:var(--f-body);letter-spacing:0}
+.data td small{font-family:var(--f-body);font-size:13px;letter-spacing:0}
 .data .hist li{padding:14px 0;border-color:var(--line)}
 .data .hist .h1 b{font-size:18px;letter-spacing:-.03em}
 .data .hist .acts{flex-wrap:nowrap}.data .hist .acts select{flex:1;min-height:44px}.data .hist .acts button{flex:none}

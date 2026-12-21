@@ -145,7 +145,8 @@ tr.sp td{padding:0;border:0;height:auto;background:transparent}
  <button class="tb" id="chartBtn" title="Chart from the selected cells"><svg><use href="#i-chart"/></svg>Chart</button>
  <button class="tb" id="rangeBtn" title="Tap a second cell to select a range" aria-pressed="false"><svg><use href="#i-range"/></svg>Select range</button>
  <span class="sep"></span>
- <button class="tb main" id="dlBtn" aria-haspopup="menu"><svg><use href="#i-down"/></svg>Download</button>
+ <button class="tb main hide" id="copyBtn" title="Make an editable copy of this tab">Make a copy to edit</button>
+ <button class="tb" id="dlBtn" aria-haspopup="menu"><svg><use href="#i-down"/></svg>Download</button>
 </div>
 <div class="banner hide" id="athBar"><label for="athSel" style="color:var(--mut)">Athlete</label><select id="athSel" aria-label="Athlete to show"></select><span id="athNote" style="color:var(--mut);font-size:13px"></span></div>
 <div class="fbar">
@@ -186,15 +187,7 @@ function mkLive(live,rows,o){
 /* the tabs that fill themselves in from the saved runs. They are locked: only sorting, filtering and charts. */
 function liveSheets(){
  const S=X.simple(),out=[mkLive('prs',S.prs,{first:1})];
- const names=S.prog.map(p=>p.athlete);
- if(!names.includes(book&&book.ath))book.ath=names[0]||'';
- const p=S.prog.find(x=>x.athlete===book.ath);
- const pr=p?p.rows:[['Day'],[],['Time a few runs and each athlete’s progress shows up here.']];
- const ps=mkLive('progress',pr,{first:1});
- if(p){ps.charts=p.charts.map(c=>Object.assign({id:sid()},c));p.rows[p.sumAt].forEach((v,c)=>ps.fmt[p.sumAt+':'+c]={b:1});for(let r=p.sumAt+1;r<p.rows.length;r++)ps.fmt[r+':1']={dp:0};ps.w[0]=Math.max(ps.w[0],110)}
- out.push(ps);
  out.push(mkLive('runs',S.runs,{first:3}));
- if(S.frames)out.push(mkLive('frames',S.frames,{first:3,ints:[5,6,10,11,12,16]}));
  return out;
 }
 function blankSheet(name){return{id:sid(),name,gen:false,cells:[],first:0,ints:[],charts:[],fmt:{},w:{},filter:{},hdr:false}}
@@ -210,14 +203,13 @@ function rebuild(){
  fresh.forEach((f,i)=>{if(!used.has(f.live)){let at=0;for(let j=0;j<i;j++){const k=res.findIndex(x=>x.live===fresh[j].live);if(k>=0)at=k+1}res.splice(at,0,f)}});
  const names=new Set(fresh.map(s=>s.name.toLowerCase()));
  res.forEach(s=>{if(!s.live){while(names.has(s.name.toLowerCase()))s.name=s.name.slice(0,26)+' (mine)';names.add(s.name.toLowerCase())}});
- if(!res.some(s=>!s.gen))res.push(blankSheet('My sheet'));
  book.sheets=res;book.sig=sig();
  const i=res.findIndex(s=>s.id===was);book.active=i>=0?i:0;
 }
 function load(){
  const b=R.get('book',null);
- if(b&&b.v===2&&Array.isArray(b.sheets)&&b.sheets.length){book=b;book.sheets.forEach(s=>{s.cells=s.cells||[];s.charts=s.charts||[];s.fmt=s.fmt||{};s.w=s.w||{};s.filter=s.filter||{};s.ints=s.ints||[]});if(!(book.active<book.sheets.length))book.active=0}
- else{book={v:2,sig:'',active:0,ath:'',sheets:b&&Array.isArray(b.sheets)?b.sheets.filter(s=>!s.gen):[]};rebuild();book.active=0}
+ if(b&&b.v===3&&Array.isArray(b.sheets)&&b.sheets.length){book=b;book.sheets.forEach(s=>{s.cells=s.cells||[];s.charts=s.charts||[];s.fmt=s.fmt||{};s.w=s.w||{};s.filter=s.filter||{};s.ints=s.ints||[]});if(!(book.active<book.sheets.length))book.active=0}
+ else{book={v:3,sig:'',active:0,ath:'',sheets:b&&Array.isArray(b.sheets)?b.sheets.filter(s=>!s.gen&&(s.cells||[]).some(r=>r&&r.some(v=>v!==''&&v!=null))):[]};rebuild();book.active=0}
 }
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{if(!R.put('book',book))toast('Could not save: this phone’s storage is full')},250)}
@@ -478,7 +470,9 @@ function paintSel(){
  const fm=sh.fmt[sel.r+':'+sel.c];$('boldBtn').setAttribute('aria-pressed',!!(fm&&fm.b));
  status();
 }
-function status(){
+function toolState(){const L=locked();['boldBtn','sumBtn','sortBtn','filterBtn','chartBtn','rangeBtn'].forEach(id=>{$(id).disabled=L});$('copyBtn').classList.toggle('hide',!L);$('dlBtn').classList.toggle('main',!L)}
+$('copyBtn').onclick=()=>copyTab(book.active);
+function status(){toolState();
  const sh=cur(),g=rng(),cells=(g.r2-g.r1+1)*(g.c2-g.c1+1);
  if(cells>1){const n=[];for(let r=g.r1;r<=Math.min(g.r2,sh.cells.length-1);r++)for(let c=g.c1;c<=g.c2;c++){const v=value(sh,r,c);if(typeof v==='number')n.push(v)}
   $('stR').textContent=n.length?'Sum '+fmtNum(n.reduce((a,b)=>a+b,0))+' · Avg '+fmtNum(n.reduce((a,b)=>a+b,0)/n.length)+' · Min '+fmtNum(Math.min(...n))+' · Max '+fmtNum(Math.max(...n))+' · Count '+n.length:'Count '+cells;}
@@ -546,7 +540,7 @@ function lockedNote(){
  if(popEl)return;
  pop($('refBox'),p=>{
   p.append(el('div',{style:'padding:6px 8px 4px;font-weight:700',text:'This tab fills itself in'}));
-  p.append(el('div',{style:'padding:0 8px 10px;font-size:14px;color:var(--mut);max-width:280px',text:'It updates by itself every time you time a run, so it can’t be typed in. You can still sort, filter and add charts. To work with the numbers, make your own copy.'}));
+  p.append(el('div',{style:'padding:0 8px 10px;font-size:14px;color:var(--mut);max-width:280px',text:'PRs and Runs update by themselves every time you time a run, so they can’t be changed. Make your own copy to edit, sort, filter or add charts.'}));
   p.append(el('div',{class:'row'},el('button',{class:'tb',text:'OK',onclick:()=>{closePop();grid.focus()}}),el('button',{class:'tb main',text:'Make my own copy',onclick:()=>{closePop();copyTab(book.active)}})));
  });
 }
@@ -614,6 +608,7 @@ $('fx').addEventListener('blur',()=>setTimeout(()=>{if(editing&&editing.from==='
 let drag=null,rangeMode=false,lastTap={t:0,r:-1,c:-1};
 grid.addEventListener('pointerdown',e=>{
  const rz=e.target.closest('[data-rz]');
+ if(rz&&locked()){e.preventDefault();return}
  if(rz){e.preventDefault();const c=+rz.dataset.rz,sh=cur(),x0=e.clientX,w0=colW(sh,c);pushUndo();
   const mv=ev=>{(sh.wSet=sh.wSet||{})[c]=1;sh.w[c]=Math.max(36,Math.round(w0+ev.clientX-x0));cg.children[c+1].style.width=sh.w[c]+'px';$('tbl').style.width=(46+Array.from({length:nC},(_,i)=>colW(sh,i)).reduce((a,b)=>a+b,0))+'px'};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save();layoutGrid()};
@@ -761,7 +756,7 @@ function insertFn(f){
  select(sel.r,sel.c);startEdit('='+f+'(','cell');
 }
 /* sort by the column of the selected cell; the header row stays on top */
-$('sortBtn').onclick=e=>pop(e.currentTarget,p=>{
+$('sortBtn').onclick=e=>locked()?lockedNote():pop(e.currentTarget,p=>{
  const c=sel.c,sh=cur(),h=sh.hdr&&sh.cells[0]&&sh.cells[0][c];
  p.append(el('div',{class:'mut',style:'padding:6px 12px;color:var(--mut);font-size:12px',text:'Column '+colName(c)+(h?' · '+h:'')}));
  p.append(mi('Sort A → Z, smallest first',()=>sortBy(c,1)),mi('Sort Z → A, largest first',()=>sortBy(c,-1)));
@@ -778,8 +773,9 @@ function sortBy(c,dir){
 }
 /* filter: ▾ on each column letter; pick which values to show */
 const filterOn=()=>{const sh=cur();return!!(sh&&sh.filterOn)};
-$('filterBtn').onclick=()=>{const sh=cur();sh.filterOn=!sh.filterOn;if(!sh.filterOn)sh.filter={};$('filterBtn').setAttribute('aria-pressed',sh.filterOn);recalc();save();layoutGrid();if(sh.filterOn)toast('Tap ▾ on a column letter to filter it')};
+$('filterBtn').onclick=()=>{if(locked()){lockedNote();return}const sh=cur();sh.filterOn=!sh.filterOn;if(!sh.filterOn)sh.filter={};$('filterBtn').setAttribute('aria-pressed',sh.filterOn);recalc();save();layoutGrid();if(sh.filterOn)toast('Tap ▾ on a column letter to filter it')};
 function openFilter(c,anchor){
+ if(locked())return;
  const sh=cur(),lr=lastRow(sh),start=sh.hdr?1:0,cnt=new Map();
  for(let r=start;r<=lr;r++){const t=shown(sh,r,c);cnt.set(t,(cnt.get(t)||0)+1)}
  const vals=[...cnt.keys()].sort((a,b)=>{const x=parseFloat(a),y=parseFloat(b);return isFinite(x)&&isFinite(y)?x-y:a.localeCompare(b)});
@@ -800,6 +796,7 @@ function openFilter(c,anchor){
 
 /* ================= charts ================= */
 $('chartBtn').onclick=()=>{
+ if(locked()){lockedNote();return}
  const sh=cur(),g=rng(),lr=lastRow(sh);if(lr<1){toast('Put some numbers in the sheet first');return}
  let r0=g.r1,r1=Math.min(g.r2,lr),c1=g.c1,c2=g.c2;
  if(g.r1===g.r2&&g.c1===g.c2){r0=0;r1=lr;c1=0;c2=Math.max(g.c1,1)}
@@ -922,7 +919,7 @@ function prompt2(label,val,ok,anchor){
 
 /* ================= tabs ================= */
 function lockIcon(){const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-label','Locked');s.innerHTML='<rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/>';return s}
-function copyTab(i){const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;delete c.live;c.name=uniqueName((s.live==='progress'&&book.ath?book.ath:s.name)+' copy');c.charts.forEach(x=>{x.id=sid();x.user=true});book.sheets.splice(i+1,0,c);book.active=i+1;save();renderTabs();layoutGrid();athBar();toast('Your copy is ready. Type in it like any spreadsheet.')}
+function copyTab(i){const s=book.sheets[i];const c=JSON.parse(JSON.stringify(s));c.id=sid();c.gen=false;delete c.live;c.name=uniqueName('My '+s.name);c.charts.forEach(x=>{x.id=sid();x.user=true});book.sheets.push(c);book.active=book.sheets.length-1;save();renderTabs();layoutGrid();athBar();toast('Your copy is ready to edit. It keeps today’s numbers; PRs and Runs keep updating.')}
 function renderTabs(){
  const box=$('tabs');box.innerHTML='';
  book.sheets.forEach((s,i)=>{
@@ -951,7 +948,7 @@ function tabMenu(i,anchor){
   if(i>0)p.append(mi('Move left',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i-1,0,x);book.active=i-1;save();renderTabs()}));
   if(i<book.sheets.length-1)p.append(mi('Move right',()=>{const [x]=book.sheets.splice(i,1);book.sheets.splice(i+1,0,x);book.active=i+1;save();renderTabs()}));
   p.append(mi('Download this sheet as CSV',()=>csv(s)));
-  if(!s.live&&book.sheets.filter(x=>!x.live).length>1)p.append(el('hr'),mi('Delete sheet',()=>{if(!confirmDel(s))return},{danger:true}));
+  if(!s.live)p.append(el('hr'),mi('Delete sheet',()=>{if(!confirmDel(s))return},{danger:true}));
  });
 }
 function confirmDel(s){

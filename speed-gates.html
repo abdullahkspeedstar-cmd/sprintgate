@@ -265,7 +265,7 @@ function drawQR(text){
   for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);
  }catch(e){c.classList.add('hide')}
 }
-let tStart=0,startShot=null;
+let tStart=0,startShot=null,startFrz=0;
 $('bG1').onclick=()=>{
  role='start';show('vGate');wake();
  $('athPick').classList.remove('hide');SGR.mountPicker($('athPick'));
@@ -282,7 +282,7 @@ function onG1Msg(m){
  else if(m.k==='result'){
   const T=+m.T,d=+m.d||0;fstate='done';$('cancelRun').classList.add('hide');showResult(T,d);
   const li=addRes(T,d);
-  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'fly',d,T,du:SGR.okDU(m.du||du),se:syncErr!=null?Math.round(syncErr*10)/10:undefined}));
+  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'fly',d,T,frz:Math.max(+m.frz||0,startFrz)||undefined,du:SGR.okDU(m.du||du),se:syncErr!=null?Math.round(syncErr*10)/10:undefined}));
   if(syncErr!=null){const s=document.createElement('small');s.style.cssText='display:block;color:var(--mut)';s.textContent='clock sync ±'+Math.max(1,Math.round(syncErr))+' ms (bound) · each gate ±1–3 ms';li.append(s)}
   if(startShot){const c=startShot;startShot=null;try{stamp(c,0,0,false,'Gate 1');attachPhoto(li,c,T,false,'Gate 1 photo')}catch(e){}}
   if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for the gate 2 photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No photo came from gate 2')},12000)}}
@@ -377,14 +377,14 @@ function crossed(tf,shot){
  }
  if(role==='start'){
   /* gate 1: this crossing starts the clock on both phones */
-  tStart=tf;startShot=shot;sendTwice({k:'go',ta:tf});fstate='go';fUI();
+  tStart=tf;startShot=shot;startFrz=freezeGap(peak);sendTwice({k:'go',ta:tf});fstate='go';fUI();
   $('fSpeed').textContent='';$('cancelRun').classList.remove('hide');return;
  }
  const T=(tf-tEmit)/1000,d=distM();
  $('cancelRun').classList.add('hide');fstate='done';showResult(T,d);
  const li=addRes(T,d);
  if(shot&&li)try{stamp(shot,T,d,false,'Gate 2');attachPhoto(li,shot,T,false,'Gate 2 photo')}catch(e){}
- const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,du,mid});
+ const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,du,mid,frz:freezeGap(peak)});
  shareMedia(tf,shot,T,d,mid);
  setTimeout(doSync,2500);
 }

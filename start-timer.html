@@ -297,7 +297,7 @@ function onStartMsg(m){
  else if(m.k==='result'){
   firing=false;$('cancel').classList.add('hide');
   const T=+m.T,rd=+m.d||0,rdu=SGR.okDU(m.du);$('sTime').textContent=T.toFixed(2);const li=addRes('sRes',T,rd,false,rdu);
-  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'start',d:rd,T,du:rdu,se:syncErr!=null?Math.round(syncErr*10)/10:undefined,gc:goGc}));
+  if(T>0)SGR.savedNote($('athPick'),SGR.addRun({timer:'start',d:rd,T,frz:+m.frz||undefined,du:rdu,se:syncErr!=null?Math.round(syncErr*10)/10:undefined,gc:goGc}));
   li.append(accLine((syncErr!=null?'clock sync ±'+Math.max(1,Math.round(syncErr))+' ms (bound) · ':'')+gunTxt(goGc)));
   if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=li;const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for finish photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'No finish photo came from the finish phone')},12000)}}
   setT('sState','Finish: '+T.toFixed(2)+' s','ok');fArmed=false;setTimeout(updFire,1500);
@@ -476,7 +476,7 @@ function crossed(tf,shot){
  if(shot&&li)try{stamp(shot,T,test?0:d,test);attachPhoto(li,shot,T,test)}catch(e){}
  if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
  if(test){arm();setT('fState','Test: line triggered ✓','ok');return}
- const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,du,mid});fstate='done';fUI();
+ const mid=me+'.'+Date.now().toString(36);sendTwice({k:'result',T,d,du,mid,frz:freezeGap(peak)});fstate='done';fUI();
  shareMedia(tf,shot,T,d,mid);
  setTimeout(doSync,2500);
 }

@@ -182,6 +182,7 @@ function historyList(list,athletes){
   ul.append(el('li',null,
    el('div',{class:'h1'},el('b',{class:'mono',text:tx.head}),el('span',{class:'mut',style:'margin:0',text:dateText(r.at)+' '+new Date(r.at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})})),
    el('div',{class:'mut',style:'margin:2px 0 0',text:tx.sub}),
+   r.frz?el('div',{style:'margin:2px 0 0;font-size:14px;color:var(--amb)',text:'Camera froze for '+Math.round(r.frz)+' ms at the line · not counted in PRs or rankings'}):null,
    el('div',{class:'acts'},el('span',{class:'mut',style:'margin:0',text:'Athlete'}),sel,confirmBtn('Delete run',()=>{R.deleteRun(r.id);render()}))));
  });
  return ul;

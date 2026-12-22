@@ -663,7 +663,7 @@ function onRaceResult(m){
  r.seen.add(key);
  $('cancel').classList.add('hide');
  const se=isFinite(+m.se)?+m.se:syncErr;
- const run=SGR.addRun({timer:'race',d:r.d,T,du:r.du,place,n:r.n,race:r.id,aid:'',se:se!=null?Math.round(se*10)/10:undefined,gc:r.gc});
+ const run=SGR.addRun({timer:'race',d:r.d,T,du:r.du,place,n:r.n,race:r.id,aid:'',frz:+m.gap||undefined,se:se!=null?Math.round(se*10)/10:undefined,gc:r.gc});
  const p={place,T,run:run.id,lane:-1,aid:'',tw:!!m.tw,gap:+m.gap||0,se};r.places.push(p);
  renumber(r);drawPlaces(r);
  if(typeof m.mid==='string'){const mid=m.mid;medLi[mid]=medLi[mid+'.f']=p.row;medRace[mid]=medRace[mid+'.f']=r;{const ef=medIn[mid+'.f'];if(ef&&ef.pkg)showMedia(mid+'.f',ef.pkg)}const e=medIn[mid];if(e&&e.pkg)showMedia(mid,e.pkg);else{medStatus(mid,e?'':'Waiting for finish photo…');setTimeout(()=>{if(!medIn[mid])medStatus(mid,'')},12000)}}
@@ -712,7 +712,7 @@ function drawPlaces(r){
   sm.textContent=(i?'+'+(p.T-win).toFixed(3)+' s · ':'Winner · ')+(r.d>0?SGR.speedText(r.d,p.T,unit):'no distance')+(p.se!=null?' · clock sync ±'+Math.max(1,Math.round(p.se))+' ms':'')+(p.manual?' · added from playback':'');
   p.el.pt.append(sm);
   if(p.tw){const w=document.createElement('small');w.style.color='var(--acc)';w.textContent='Almost together with the place above: two athletes, or one seen twice? Check the photos; ✕ removes a duplicate.';p.el.pt.append(w)}
-  if(p.gap){const w=document.createElement('small');w.style.color='var(--amb)';w.textContent='The camera skipped '+p.gap+' ms at the line, so this time is less certain. Check the photos.';p.el.pt.append(w)}
+  if(p.gap){const w=document.createElement('small');w.style.color='var(--amb)';w.textContent='The camera skipped '+p.gap+' ms at the line, so this time is less certain and does not count as a PR. Check the photos.';p.el.pt.append(w)}
   p.el.pt.dataset.t=p.T;
   fillWho(r,p);
  });

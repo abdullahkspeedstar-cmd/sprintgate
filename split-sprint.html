@@ -395,7 +395,7 @@ function onStartMsg(m){
   /* a gate's crossing time, already on this phone's clock */
   if(!run||!firing||!tStart||!isFinite(+m.tS))return;
   const i=run.g.indexOf(m.g);if(i<0||run.ts[i]!=null)return;
-  run.ts[i]=+m.tS;run.mids[i]=m.mid;calc();
+  run.ts[i]=+m.tS;run.mids[i]=m.mid;run.frz=Math.max(run.frz||0,+m.frz||0);calc();
   const n=run.g.length,miss=run.g.filter((g,k)=>run.ts[k]==null);
   if(!miss.length){finish();return}
   if(i===n-1){setT('sState','Finish crossed, waiting for '+miss.map(g=>GN[g]).join(', ')+'…','warn');clearTimeout(run.wait);run.wait=setTimeout(finish,2000);return}
@@ -412,7 +412,7 @@ function finish(){
  $('sTime').textContent=Tt!=null?Tt.toFixed(2):'–';$('sLab').textContent=Tt!=null?'Total':'Last gate missed';
  sendTwice({k:'result',d:r.d,t:r.t,u:unit,du});
  const se=run.g.map(g=>gSync[g]!=null?Math.round(gSync[g]*10)/10:null);
- if(r.t.some(x=>x>0))SGR.savedNote($('athPick'),SGR.addRun({timer:'splits',d:r.d,t:r.t,du,se:se.some(x=>x!=null)?Math.max(...se.filter(x=>x!=null)):undefined,gc:run.gc}));
+ if(r.t.some(x=>x>0))SGR.savedNote($('athPick'),SGR.addRun({timer:'splits',frz:run.frz||undefined,d:r.d,t:r.t,du,se:se.some(x=>x!=null)?Math.max(...se.filter(x=>x!=null)):undefined,gc:run.gc}));
  const li=document.createElement('li');li._r=r;li._du=du;li.append('Total '+fmt(Tt)+' · '+SGR.distText(tot,du)+' ');const s=document.createElement('small');s.className='spd';s.style.display='block';s.textContent=resSmall(r);li.append(s);
  li.append(accLine('clock sync '+run.g.map((g,i)=>GN[g]+' '+(se[i]!=null?'±'+Math.max(1,Math.round(se[i])):'?')).join(', ')+' ms (bound; a split between two gates can be off by both) · '+gunTxt(run.gc||0)));
  const det=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Every split';li._d=document.createElement('div');det.append(sum,li._d);drawSplits(li._d,r,unit,du);li.append(det);$('sRes').prepend(li);
@@ -609,7 +609,7 @@ function crossed(tf,shot){
  if(navigator.vibrate)try{navigator.vibrate(80)}catch(e){}
  if(test){$('fTime').textContent=T.toFixed(2);const li=addRes('fRes',T,true);if(shot&&li)try{stamp(shot,T,0,true);attachPhoto(li,shot,T,true)}catch(e){}arm();setT('fState','Test: line triggered ✓','ok');return}
  const tS=tf+offset,mid=me+'.'+Date.now().toString(36);myCross=tf;
- sendTwice({k:'cross',tS,mid},'start');
+ sendTwice({k:'cross',tS,mid,frz:freezeGap(peak)},'start');
  if(gi<G.length)sendTwice({k:'px',j:gi,tS},G[gi]);
  const own=ownSplit(),shown=own?(tf-tPrevL)/1000:T;
  $('fTime').textContent=shown.toFixed(2);

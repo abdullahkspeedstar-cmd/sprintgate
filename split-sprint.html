@@ -186,6 +186,7 @@ h1{letter-spacing:-.02em}
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.js"></script>
 <script src="lib/results.js"></script>
+<script src="lib/freeze.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -389,6 +390,7 @@ function onStartMsg(m){
  if(m.k==='hb'){gArm[m.g]=!!m.armed;updFire()}
  else if(m.k==='synced'){gSync[m.g]=+m.e||0;linkUI()}
  else if(m.k==='mc')onMediaChunk(m);
+ else if(m.k==='froze')freezeNote('sRes','sState',m);
  else if(m.k==='cross'){
   /* a gate's crossing time, already on this phone's clock */
   if(!run||!firing||!tStart||!isFinite(+m.tS))return;
@@ -595,7 +597,8 @@ function onFinishMsg(m){
   const j=+m.j;
   if(gi>1&&j===gi-1&&tPrevL==null&&isFinite(+m.tS)&&tEmit&&fstate==='run'){tPrevL=+m.tS-offset;prevJ=j;lockUntil=Math.max(lockUntil,tPrevL+lockAfter(segD));$('fLab').textContent='Split '+gi;fUI()}
  }
- else if(m.k==='result'){if(fstate==='done'||fstate==='sync'||fstate==='armed')drawSplits($('fInfo'),m,m.u,m.du)}
+ else if(m.k==='result'){if(fstate==='run')arm(); /* the run is over and this gate missed it: get ready for the next one */
+  if(fstate==='done'||fstate==='sync'||fstate==='armed')drawSplits($('fInfo'),m,m.u,m.du)}
  else if(m.k==='cancel'){if(fstate==='set'||fstate==='run'){$('fTime').textContent='0.00';arm();setT('fState','False start, cancelled. Armed again.','warn')}}
 }
 $('wave').onclick=()=>{if(!stream)return;tEmit=performance.now();lockUntil=tEmit+300;hit=0;clear=false;fstate='test';fUI();recStart()};
@@ -616,6 +619,7 @@ function crossed(tf,shot){
  shareMedia(tf,shot,shown,0,mid);
  setTimeout(doSync,2500);
 }
+function froze(m){m.k='froze';m.w=GN[gid];sendTwice(m,'start');freezeNote('fRes','fState',m)}
 function addRes(id,T,test,what){
  const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
  const s=document.createElement('small');s.textContent=test?'test':what||'';li.append(s);$(id).prepend(li);
@@ -912,9 +916,15 @@ function frame(t){
    appr=null;clear=false;if(nmEv)nmEv.trig=true;
    row.tc=tc.toFixed(1);out(gate?'TRIGGER':'TRIGGER(jump)');
    if(rp){rp.trig.push({i:fIdx,tc});return}
-   const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
+   const shot=takeShot(useOld?prev:t),skip=dt>FZ_MS&&fstate!=='test';crossed(tc,shot);if(skip)froze({ms:Math.round(dt),got:1});return;
   }
  }
+ /* a freeze may have hidden a crossing: time it if the frames around it show one, otherwise say it may be missing */
+ {let P=null;const fz=freezeCheck(timing&&!rp&&fstate!=='test'&&t>lockUntil&&!gate,t,prev,appr,s=>{
+   P=P||changed(L,bg); /* without the last frame, whose picture of the runner is still in C */
+   let n=null;for(let o=W+1;o<=R;o++)if(cover(P,R+s*o,R+s*o)>=sens)n=[n?n[0]:o,o];return n},R);
+  if(fz&&fz.tc>lockUntil&&clear){appr=null;clear=false;if(nmEv)nmEv.trig=true;row.tc=fz.tc.toFixed(1);out('TRIGGER(after freeze)');crossed(fz.tc,takeShot(fz.tc-prev<t-fz.tc?prev:t));froze({ms:fz.ms,got:1});return}
+  if(fz)froze({ms:fz.ms});}
  /* approaching: something lit on one side only, not yet on the line */
  if(!gate&&(neg===null)!==(pos===null)){const s=neg!==null?-1:1;appr={t,s,u:-s*(s<0?neg:pos)}}
  else if(gate||neg!==null&&pos!==null)appr=null;

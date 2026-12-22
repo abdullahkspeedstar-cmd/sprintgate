@@ -171,6 +171,7 @@ h1{letter-spacing:-.02em}
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/jsQR.js"></script>
 <script src="lib/results.js"></script>
+<script src="lib/freeze.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -292,6 +293,7 @@ function onStartMsg(m){
  else if(m.k==='hb'){fArmed=!!m.armed;updFire()}
  else if(m.k==='synced'){syncErr=+m.e||0;linkUI()}
  else if(m.k==='mc')onMediaChunk(m);
+ else if(m.k==='froze')freezeNote('sRes','sState',m);
  else if(m.k==='result'){
   firing=false;$('cancel').classList.add('hide');
   const T=+m.T,rd=+m.d||0,rdu=SGR.okDU(m.du);$('sTime').textContent=T.toFixed(2);const li=addRes('sRes',T,rd,false,rdu);
@@ -478,6 +480,7 @@ function crossed(tf,shot){
  shareMedia(tf,shot,T,d,mid);
  setTimeout(doSync,2500);
 }
+function froze(m){m.k='froze';m.w='Finish phone';sendTwice(m);freezeNote('fRes','fState',m)}
 function addRes(id,T,d,test,u){
  const li=document.createElement('li');li.append(T.toFixed(2)+' s ');
  const s=document.createElement('small');s.textContent=test?'test':resText(T,d,u);li.append(s);$(id).prepend(li);
@@ -773,9 +776,15 @@ function frame(t){
    appr=null;clear=false;if(nmEv)nmEv.trig=true;
    row.tc=tc.toFixed(1);out(gate?'TRIGGER':'TRIGGER(jump)');
    if(rp){rp.trig.push({i:fIdx,tc});return}
-   const shot=takeShot(useOld?prev:t);crossed(tc,shot);return;
+   const shot=takeShot(useOld?prev:t),skip=dt>FZ_MS&&fstate!=='test';crossed(tc,shot);if(skip)froze({ms:Math.round(dt),got:1});return;
   }
  }
+ /* a freeze may have hidden a crossing: time it if the frames around it show one, otherwise say it may be missing */
+ {let P=null;const fz=freezeCheck(timing&&!rp&&fstate!=='test'&&t>lockUntil&&!gate,t,prev,appr,s=>{
+   P=P||changed(L,bg); /* without the last frame, whose picture of the runner is still in C */
+   let n=null;for(let o=W+1;o<=R;o++)if(cover(P,R+s*o,R+s*o)>=sens)n=[n?n[0]:o,o];return n},R);
+  if(fz&&fz.tc>lockUntil&&clear){appr=null;clear=false;if(nmEv)nmEv.trig=true;row.tc=fz.tc.toFixed(1);out('TRIGGER(after freeze)');crossed(fz.tc,takeShot(fz.tc-prev<t-fz.tc?prev:t));froze({ms:fz.ms,got:1});return}
+  if(fz)froze({ms:fz.ms});}
  /* approaching: something lit on one side only, not yet on the line */
  if(!gate&&(neg===null)!==(pos===null)){const s=neg!==null?-1:1;appr={t,s,u:-s*(s<0?neg:pos)}}
  else if(gate||neg!==null&&pos!==null)appr=null;

@@ -339,6 +339,7 @@ function onStartMsg(m){
  else if(m.k==='synced'){syncErr=+m.e||0;linkUI()}
  else if(m.k==='mc')onMediaChunk(m);
  else if(m.k==='result')onRaceResult(m);
+ else if(m.k==='froze'&&race&&+m.T>0&&!(race.froze||(race.froze=new Set())).has(m.T)){race.froze.add(m.T);frozeNote(race.el.warn,m,'p')}
  else if(m.k==='end')endRace(true);
 }
 async function unlockAudio(){
@@ -523,11 +524,12 @@ function crossed(tf,shot,tw,dt){
  const li=addRes('fRes',T,d,false,finDU);li.firstChild.textContent='P'+place+'  '+T.toFixed(3)+' s '+(tw?'(almost together with the one above: two athletes or one seen twice?) ':'');
  if(shot&&li)try{stamp(shot,T,d,false,place);attachPhoto(li,shot,T,false)}catch(e){}
  if(navigator.vibrate)try{navigator.vibrate(60)}catch(e){}
- const mid=me+'.'+Date.now().toString(36)+'.'+place;sendTwice({k:'result',T,d,du:finDU,mid,place,n:finN,tw:tw?1:0,gap:dt>40?Math.round(dt):0/* one skipped frame at 60 fps costs nothing; longer gaps can be 25 ms out or more */,se:syncErr});
+ const mid=me+'.'+Date.now().toString(36)+'.'+place;sendTwice({k:'result',T,d,du:finDU,mid,place,n:finN,tw:tw?1:0,gap:dt>GAP_MS?Math.round(dt):0/* one skipped frame at 60 fps costs nothing; longer gaps can be 25 ms out or more */,se:syncErr});
  shareMedia(tf,shot,T,d,mid,place);
  if(place>=finN+finTw)finishRace(true);
  else{if(place>=finN)twinEnd=performance.now()+10000; /* field complete unless a flagged pair was one athlete: wait 10 s for one more */fUI()}
 }
+function frozeNote(box,m,tag){const e=document.createElement(tag);e.className='mut';e.style.color='var(--amb)';e.textContent='The camera froze for '+(+m.ms||0)+' ms at '+(+m.T).toFixed(2)+' s. Check that no finisher is missing.';box.prepend(e)}
 function raceHead(){
  $('fRace').textContent=finN+' athletes · '+(finD>0?SGR.distText(finD,finDU):'no distance set');
  const li=document.createElement('li');li.style.listStyle='none';li.style.marginLeft='-24px';li.className='mut';li.textContent='Race · '+finN+' athletes · '+new Date().toLocaleTimeString();$('fRes').prepend(li);
@@ -645,7 +647,7 @@ function newRace(){
  races.unshift(race);
  const el=document.createElement('div');el.className='race';
  const h=document.createElement('h3');const sub=document.createElement('p');sub.className='mut';const list=document.createElement('div');
- el.append(h,sub,list);$('races').prepend(el);race.el={h,sub,list};raceTitle(race);
+ const warn=document.createElement('div');el.append(h,sub,warn,list);$('races').prepend(el);race.el={h,sub,list,warn};raceTitle(race);
 }
 function raceTitle(r){
  r.el.h.textContent='Race · '+(r.d>0?SGR.distText(r.d,r.du):'no distance')+' · '+new Date(r.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+(r.gc!=null?' · '+gunTxt(r.gc):'');
@@ -979,6 +981,8 @@ function frame(t){
  /* one track per body along the line: each finisher is timed on their own, so two athletes crossing side by side (or a few
     hundredths apart in different lanes) give two places, two times and two photos instead of one */
  const trig=raceTracks(C,changed(L,bg),t,prev,sens,timing);
+ /* nobody was timed in a gap that could hide a finisher (someone was at the line, or it was long enough to pass the whole band unseen): say so on both phones */
+ if(!rp&&!trig.length&&fstate==='run'&&t>lockUntil&&(dt>75||dt>60&&tracks.length)){const m={k:'froze',T:(t-tEmit)/1000,ms:Math.round(dt)};sendTwice(m);frozeNote($('fRes'),m,'li')}
  if(trig.length){
   trig.sort((a,b)=>a.tc-b.tc);
   /* two bodies touching along the line that cross in the same frame: a dead heat, or one athlete whose outline has a gap
@@ -991,13 +995,18 @@ function frame(t){
      crossing), because adjacent lanes that touch in the picture can finish 20 ms apart. Any other crossing within 15 ms of one
      touching it along the line is flagged the same way. */
   const rel=(x,y)=>y.k===x.k.from||x.k===y.k.from||x.k.from&&x.k.from===y.k.from;
-  for(let i=trig.length-1;i>=0;i--){const x=trig[i];if(recentTrig.some(y=>rel(x,y)&&Math.abs(x.tc-y.tc)<15)||trig.some((y,j)=>j<i&&rel(x,y)&&Math.abs(x.tc-y.tc)<15))trig.splice(i,1)}
+  /* a head above a thin neck, or a leg, next to a body more than twice its size is part of that body even when a gap separates them.
+     The 15 ms stands for about 15 cm at full speed; at walking pace the same 15 cm takes longer, so there it grows with the time */
+  const part=(x,y)=>{const p=x.k.b-x.k.a+1,q=y.b-y.a+1;return x.k!==y.k&&(rel(x,y)||Math.max(x.k.a,y.a)-Math.min(x.k.b,y.b)<=7)&&Math.min(p,q)*2<Math.max(p,q)&&Math.abs(x.tc-y.tc)<Math.max(x.lag||15,y.lag||15)};
+  trig.forEach(x=>{x.a=x.k.a;x.b=x.k.b;x.lag=x.gap&&!x.tw?100:x.k.v<.6?Math.min(120,24/x.k.v):15});
+  const dup=(x,y)=>{if(part(x,y)){y.a=Math.min(y.a,x.a);y.b=Math.max(y.b,x.b);return true}return rel(x,y)&&Math.abs(x.tc-y.tc)<15}; /* a dropped piece widens the body it belongs to, so a leg below the torso still touches it */
+  for(let i=trig.length-1;i>=0;i--){const x=trig[i];if(recentTrig.some(y=>dup(x,y))||trig.some((y,j)=>j<i&&dup(x,y)))trig.splice(i,1)}
   trig.forEach(x=>{if(!x.tw&&recentTrig.some(y=>x.tc-y.tc<35&&rel(x,y)||x.tc-y.tc<15&&Math.max(x.k.a,y.a)-Math.min(x.k.b,y.b)<=4))x.tw=true});
-  trig.forEach(x=>recentTrig.push({a:x.k.a,b:x.k.b,tc:x.tc,k:x.k}));recentTrig=recentTrig.filter(y=>t-y.tc<200);
+  trig.forEach(x=>recentTrig.push({a:x.a,b:x.b,tc:x.tc,k:x.k,lag:x.lag}));recentTrig=recentTrig.filter(y=>t-y.tc<200);
   if(!trig.length){out(row.ev);return}
   row.tc=trig.map(x=>x.tc.toFixed(1)).join('|');out(trig.length>1?'TRIGGER x'+trig.length:'TRIGGER');
   if(rp){trig.forEach(x=>rp.trig.push({i:fIdx,tc:x.tc}));return}
-  for(const x of trig){if(fstate!=='run'&&fstate!=='test')break;crossed(x.tc,takeShot(x.useOld?prev:t),x.tw,dt)}
+  for(const x of trig){if(fstate!=='run'&&fstate!=='test')break;crossed(x.tc,takeShot(x.useOld?prev:t),x.tw,x.gap||dt)}
   return;
  }
  out(row.ev);
@@ -1015,6 +1024,7 @@ function frame(t){
    it touches, it is flagged as a possible duplicate (a late head) rather than counted silently. Two athletes at the same place along the line
    (one behind the other, seen from the side) share a track: see behind(). */
 const SEG_GAP=0; /* any clear gap along the line separates two bodies: athletes side by side in adjacent lanes are often only a few pixels apart */
+const GAP_MS=40; /* longer than one skipped frame at 60 fps: a body can jump far enough to be missed or mistimed */
 let tracks=[],stopZones=[],recentTrig=[];
 function solidCols(C){const s=new Uint8Array(N);for(let i=0;i<N;i++){let run=0;for(let r=0;r<ROWS;r++){if(C[r*N+i]){if(++run>=3){s[i]=1;break}}else run=0}}return s}
 function segments(s,minLen){
@@ -1037,30 +1047,51 @@ const newTrack=(a,b,t)=>({a,b,born:t,st:'new',appr:null});
    athlete, and only the first second counts, so a finisher who stops on the line cannot fire again.
    shortcut: needs a visible gap between the two (about 0.03 s at full speed); closer than that they are one shape in the picture,
    and the coach adds the finisher from the playback. */
-function behind(k,now,sens,t,timing,out){ /* now: this frame against the background only; the last frame's bodies would fill the gap */
- const cov=Array.from({length:ROWS},(_,r)=>coverAB(now,r,r,k.a,k.b)),len=k.b-k.a+1; /* the stretch shrinks onto a trailing leg, so sizes are compared in points, not percent */
- k.peak=Math.max(k.peak||0,k.from&&k.from.peak||0,Math.max(...cov)*len); /* a leg that grew its own track is measured against its body */
+function behind(k,now,sens,t,prev,timing,out){ /* now: this frame against the background only; the last frame's bodies would fill the gap */
+ const cov=Array.from({length:ROWS},(_,r)=>coverAB(now,r,r,k.a,k.b));
+ k.peak=Math.max(k.peak||0,k.from&&k.from.peak||0,Math.max(...cov)); /* a leg that grew its own track is measured against its body */
  if(k.st!=='done'||!k.s||t-k.doneT>1000){k.next=null;k.lead=0;return}
- const min=Math.max(sens,k.peak*.6/len),fronts=[];let run=0,miss=0,last=0;
+ const min=Math.max(sens,k.peak*.6),fronts=[];let run=0,miss=0,last=0;
  for(let u=-R;u<=R;u++){ /* u: rows past the line in the running direction */
   if(cov[R-k.s*u]>=min){run++;miss=0;last=u}
   else if(run&&++miss>GAP){if(run>2)fronts.push(last);run=miss=0}
  }
  if(run>2)fronts.push(last);
- for(let u=0;u<=R;u++)k.lead=Math.max(k.lead||0,cov[R-k.s*u]*len);
+ for(let u=0;u<=R;u++)k.lead=Math.max(k.lead||0,cov[R-k.s*u]);
+ const past1=t-prev>GAP_MS&&k.v?(t-k.tc)*k.v:0; /* after skipped frames: how far past the line the first one must be by now */
+ if(past1>R)k.lead=k.peak;
  if(k.lead<k.peak*.6){k.next=null;return} /* only the head is past the line so far: what follows is the same athlete's torso */
  const n=k.next,u=n?fronts.find(f=>f>=n.u):undefined;k.next=null;
  if(u>=0){
   k.doneT=t;k.two=true;
-  if(timing&&t>lockUntil){const f=-n.u/(u-n.u);out.push({tc:n.t+f*(t-n.t),useOld:f<.5,k,tw:true})}
+  if(timing&&t>lockUntil){const f=-n.u/(u-n.u);k.tc=n.t+f*(t-n.t);out.push({tc:k.tc,useOld:f<.5,k,tw:true})}
+ }else if(past1&&!fronts.some(f=>f<0)){ /* frames were skipped: the second one crossed meanwhile and is gone, or shows up past the line but well behind the first. Timed with the first one's speed */
+  const f=n?null:fronts.find(f=>f+(f<R?12:50)<past1),tc=n?Math.min(t,n.t-n.u/k.v):f===undefined?null:Math.max(prev,t-f/k.v);
+  if(tc!==null&&timing&&t>lockUntil){k.doneT=t;k.tc=tc;k.two=true;out.push({tc,useOld:false,k,tw:true,gap:t-prev})}
  }else if(u<0)k.next={t,u};
- if(!k.next&&fronts[0]<-W)k.next={t,u:fronts[0]};
+ if(!k.next&&(fronts[0]<-W||fronts[0]<0&&fronts[0]+12<past1))k.next={t,u:fronts[0]};
+}
+/* the camera skipped frames while a body went over the line, and it is already gone or on its way out when the picture comes back.
+   k.seen: last sighting on the approach before the gap; k.born0: first sighting after it, when there was none before */
+function frozen(k,now,sens,t,prev,out){
+ let near=false,inner=null,outer=0;
+ for(let r=0;r<ROWS;r++)if(coverAB(now,r,r,k.a,k.b)>=sens){const o=r-R;if(Math.abs(o)<=W||k.seen&&o*k.seen.s>0)near=true;if(inner===null||Math.abs(o)<inner)inner=Math.abs(o);outer=Math.max(outer,Math.abs(o))}
+ let tc=null,gap=t-prev;
+ if(k.seen){ /* it was coming: gone from that side of the line means it crossed in the gap */
+  if(!near){const v=k.first&&k.first.t<k.seen.t?(k.seen.u-k.first.u)/(k.seen.t-k.first.t):0;tc=v>0?Math.min(t,k.seen.t-k.seen.u/v):(prev+t)/2}
+ }else if(k.born0){const g=k.born0;gap=g.t-g.from; /* first seen beyond the line and moving away from it */
+  if(inner===null||inner>=g.inner+3)tc=Math.max(g.from,g.t-g.outer/(((inner===null?R+1:inner)-g.inner)/(t-g.t)));
+  else if(inner<g.inner||t-g.t>150)k.born0=null;
+ }else if(t-prev>GAP_MS&&inner>W)k.born0={t,from:prev,inner,outer};
+ if(tc!==null){k.st='done';k.born0=null;out.push({tc,useOld:false,k,gap})}
 }
 function raceTracks(C,now,t,prev,sens,timing){
+ const skip=prev&&t-prev>GAP_MS;for(const k of tracks)k.seen=skip&&k.st==='appr'&&k.appr&&k.appr.t===prev?k.appr:null;
  const minLen=Math.max(3,Math.ceil(sens/100*N)),sg=segments(solidCols(C),minLen),keep=[],used=new Set();
  for(const k of tracks){k.pa=k.a;k.pb=k.b}
- /* a piece splitting off a stretch that is following, or has timed, a second athlete is one of those two, not a third */
- const piece=(a,b)=>{const p=tracks.find(k=>(k.two||k.next)&&used.has(k)&&k.pa<=b&&k.pb>=a);return p?{...p,a,b}:newTrack(a,b,t)};
+ /* a piece splitting off a stretch that is following, or has timed, a second athlete is one of those two, not a third;
+    a piece under half the size of a body that has crossed is its trailing foot */
+ const piece=(a,b)=>{const p=tracks.find(k=>(k.two||k.next||k.st==='done'&&(b-a+1)*200<k.peak*N)&&used.has(k)&&k.pa<=b&&k.pb>=a);return p?{...p,a,b}:newTrack(a,b,t)};
  for(const g of sg){
   const own=tracks.filter(k=>!used.has(k)&&k.b+SEG_GAP>=g.a&&k.a-SEG_GAP<=g.b).sort((x,y)=>x.a-y.a);
   if(!own.length){keep.push(piece(g.a,g.b));continue}
@@ -1070,6 +1101,7 @@ function raceTracks(C,now,t,prev,sens,timing){
   /* a long new stretch on one side in one frame: a second body arriving next to this one (adjacent lanes often touch in the
      picture), or part of the same athlete arriving late (a head entering the band a frame after the torso). It gets its own
      track, remembered as touching the one it grew from; see the twin check where triggers are handled. */
+  for(let i=1;i<own.length;i++)if(own[i].a-own[i-1].b>minLen){const n=piece(own[i-1].b+1,own[i].a-1);n.from=own[i-1];keep.push(n)} /* a body arriving between two pieces of the last one */
   if(L.a-g.a>=minLen){const n=piece(g.a,L.a-1);n.from=L;keep.push(n)}else L.a=g.a;
   if(g.b-Rt.b>=minLen){const n=piece(Rt.b+1,g.b);n.from=Rt;keep.push(n)}else Rt.b=g.b;
  }
@@ -1104,13 +1136,15 @@ function raceTracks(C,now,t,prev,sens,timing){
     const start=gate?R:R+(s<0?pos:neg),step=s<0?1:-1;let gapN=0;
     for(let r=start;r>=0&&r<ROWS;r+=step){if(on[r]||Math.abs(r-R)<=W&&gate){c=u(r-R);gapN=0}else if(++gapN>GAP)break}
     if(c!==null&&c>k.appr.u){const f=Math.min(1,Math.max(0,-k.appr.u/(c-k.appr.u)));tc=k.appr.t+f*(t-k.appr.t);useOld=f<.5&&k.appr.t===prev}
+    k.tc=tc;if(tc>k.first.t)k.v=-k.first.u/(tc-k.first.t); /* rows per ms */
    }
    out.push({tc,useOld,k});continue;
   }
-  if((neg===null)!==(pos===null)){const s=neg!==null?-1:1;k.appr={t,s,u:-s*(s<0?neg:pos)}}
+  if((neg===null)!==(pos===null)){const s=neg!==null?-1:1,u=-s*(s<0?neg:pos);if(!k.first||k.first.s!==s)k.first={t,s,u};k.appr={t,s,u}}
   else if(neg!==null&&pos!==null)k.appr=null;
  }
- for(const k of tracks)behind(k,now,sens,t,timing,out);
+ if(timing&&t>lockUntil)for(const k of tracks)if(k.st==='appr'&&(k.seen||k.born0||k.born===t&&skip))frozen(k,now,sens,t,prev,out);
+ for(const k of tracks)behind(k,now,sens,t,prev,timing,out);
  return out;
 }
 function logRow(r){
